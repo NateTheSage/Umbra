@@ -28,8 +28,8 @@ the rest are open.
 | S-10 | Low | A Redlib instance can make the app fetch any URL | **Fixed** |
 | S-11 | Low | HTTP Redlib instances (LAN, .onion) are accepted but can't work | **Fixed** (.onion); LAN needs HTTPS |
 | S-12 | Low | Error logging stays in release builds | **Fixed** |
-| S-13 | Info | Local data relies on Android's storage encryption | Phase 5 (options) |
-| S-14 | Info | No screenshot / recent-apps protection option | Phase 5 |
+| S-13 | Info | Local data relies on Android's storage encryption | **Options added** |
+| S-14 | Info | No screenshot / recent-apps protection option | **Fixed** |
 | S-15 | Info | Anonymous token and device identity: handled; residual linkability | **Fixed** (optional rotation) |
 | S-16 | Info | Supply chain: good start, verification metadata missing | **Fixed** |
 | S-17 | Info | Exported activity accepts deep links from any app | Covered by S-09 |
@@ -258,12 +258,20 @@ useful errors to `SourceDiagnostics` (already redacted, in memory only).
 
 ## S-13 · Info · Local data relies on Android's storage encryption
 
+**Status: options added.** Settings → Privacy: "Remember read posts" (on by default) and
+"Clear history and caches" (read posts in every profile, the image memory and disk caches,
+the video cache). Saved posts and subscriptions are kept.
+
 The Room database (history, saved items), Coil's image disk cache and the media cache are
 stored unencrypted in the app sandbox. That is normal and protected by file-based encryption
 on modern devices. Options for Phase 5: turn off history, clear caches on exit, and "panic
 clear" (wipe history, caches and identity).
 
 ## S-14 · Info · No screenshot / recent-apps protection option
+
+**Status: fixed.** Settings → Privacy → "Hide content in recent apps" sets `FLAG_SECURE` on
+the main window and on every dialog window (media viewer, menus) through a fragment
+lifecycle callback.
 
 There's no option to set `FLAG_SECURE`, so content shows in the recent-apps preview and can
 be screenshotted. Add an opt-in setting.

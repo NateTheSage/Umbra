@@ -188,6 +188,11 @@ class PostListRepository @Inject constructor(
         return redditDatabase.historyDao().getHistoryIdsFromProfile(profileId)
     }
 
+    /** Forgets read posts in every profile. */
+    suspend fun clearHistory() {
+        redditDatabase.historyDao().deleteAll()
+    }
+
     suspend fun insertPostInHistory(postId: String, profileId: Int) {
         redditDatabase.historyDao().upsert(History(postId, System.currentTimeMillis(), profileId))
     }

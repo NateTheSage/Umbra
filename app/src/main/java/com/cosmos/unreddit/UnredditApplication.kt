@@ -51,6 +51,10 @@ class UnredditApplication : Application(), SingletonImageLoader.Factory, Configu
     @CoroutinesScopesModule.ApplicationScope
     lateinit var applicationScope: CoroutineScope
 
+    /** Read at start, before any screen draws; screens are recreated when they change. */
+    var textScalePercent: Int = UiPreferences.TextScale.DEFAULT
+    var secureScreen: Boolean = false
+
     var appTheme: Int = -1
         set(mode) {
             field = if (!UiPreferences.NightMode.isAmoled(mode)) {
@@ -69,6 +73,8 @@ class UnredditApplication : Application(), SingletonImageLoader.Factory, Configu
         runBlocking {
             val nightMode = preferencesRepository.getNightMode().first()
             appTheme = nightMode
+            textScalePercent = preferencesRepository.getTextScale().first()
+            secureScreen = preferencesRepository.getSecureScreen().first()
         }
 
         Thread.setDefaultUncaughtExceptionHandler(

@@ -86,6 +86,14 @@ class ExoPlayerHelper(context: Context) {
     }
 
     companion object {
+        /** Empties the shared video cache, e.g. from Settings. */
+        fun clearSharedCache(context: Context) {
+            val shared = getCache(context.applicationContext)
+            ioScope.launch {
+                for (key in shared.keys) shared.removeResource(key)
+            }
+        }
+
         /**
          * SimpleCache owns its folder: it deletes files it doesn't recognise there. It must
          * never be given the app's cache directory itself, which also holds the image and

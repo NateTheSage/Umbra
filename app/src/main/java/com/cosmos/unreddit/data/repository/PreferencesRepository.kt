@@ -39,6 +39,27 @@ class PreferencesRepository @Inject constructor(
         return preferencesDatastore.getValue(UiPreferences.PreferencesKeys.NIGHT_MODE, defaultValue)
     }
 
+    suspend fun setTextScale(percent: Int) {
+        preferencesDatastore.setValue(UiPreferences.PreferencesKeys.TEXT_SCALE, percent)
+    }
+
+    fun getTextScale(): Flow<Int> =
+        preferencesDatastore.getValue(UiPreferences.PreferencesKeys.TEXT_SCALE, UiPreferences.TextScale.DEFAULT)
+
+    suspend fun setSecureScreen(enabled: Boolean) {
+        preferencesDatastore.setValue(UiPreferences.PreferencesKeys.SECURE_SCREEN, enabled)
+    }
+
+    fun getSecureScreen(): Flow<Boolean> =
+        preferencesDatastore.getValue(UiPreferences.PreferencesKeys.SECURE_SCREEN, false)
+
+    suspend fun setRememberRead(enabled: Boolean) {
+        preferencesDatastore.setValue(UiPreferences.PreferencesKeys.REMEMBER_READ, enabled)
+    }
+
+    fun getRememberRead(): Flow<Boolean> =
+        preferencesDatastore.getValue(UiPreferences.PreferencesKeys.REMEMBER_READ, true)
+
     suspend fun setLeftHandedMode(leftHandedMode: Boolean) {
         preferencesDatastore.setValue(
             UiPreferences.PreferencesKeys.LEFT_HANDED_MODE,

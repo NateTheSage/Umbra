@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 abstract class HistoryDao : BaseDao<History> {
 
+    @Query("DELETE FROM history")
+    abstract suspend fun deleteAll()
+
     @Query("DELETE FROM history WHERE profile_id = :profileId")
     abstract suspend fun deleteFromProfile(profileId: Int)
 

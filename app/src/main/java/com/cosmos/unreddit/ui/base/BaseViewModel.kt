@@ -12,13 +12,14 @@ import com.cosmos.unreddit.util.extension.latest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
 
 open class BaseViewModel(
-    preferencesRepository: PreferencesRepository,
+    private val preferencesRepository: PreferencesRepository,
     private val postListRepository: PostListRepository
 ) : ViewModel() {
 
@@ -45,7 +46,9 @@ open class BaseViewModel(
     fun insertPostInHistory(postId: String) {
         viewModelScope.launch {
             currentProfile.latest?.let {
-                postListRepository.insertPostInHistory(postId, it.id)
+                if (preferencesRepository.getRememberRead().first()) {
+                    postListRepository.insertPostInHistory(postId, it.id)
+                }
             }
         }
     }

@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
 import android.view.View
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.addCallback
 import androidx.annotation.StringRes
@@ -22,6 +23,7 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
 import androidx.recyclerview.widget.RecyclerView
+import coil3.SingletonImageLoader
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.preferences.ContentPreferences.PreferencesKeys
 import com.cosmos.unreddit.data.model.preferences.DataPreferences
@@ -32,6 +34,7 @@ import com.cosmos.unreddit.data.remote.api.redlib.RedlibInstances
 import com.cosmos.unreddit.databinding.DialogRedlibInstancesBinding
 import com.cosmos.unreddit.databinding.LayoutPreferenceListBinding
 import com.cosmos.unreddit.ui.policydisclaimer.PolicyDisclaimerDialogFragment
+import com.cosmos.unreddit.util.ExoPlayerHelper
 import com.cosmos.unreddit.util.extension.applyWindowInsets
 import com.cosmos.unreddit.util.extension.getNavOptions
 import com.cosmos.unreddit.util.extension.latest
@@ -60,6 +63,9 @@ class PreferencesFragment : PreferenceFragmentCompat() {
     private var sourcePreference: Preference? = null
     private var redlibPreference: Preference? = null
     private var proxyPreference: Preference? = null
+    private var textScalePreference: Preference? = null
+    private var secureScreenPreference: SwitchPreferenceCompat? = null
+    private var rememberReadPreference: SwitchPreferenceCompat? = null
     private var redlibInAutoPreference: SwitchPreferenceCompat? = null
     private var imagesViaRedlibPreference: SwitchPreferenceCompat? = null
     private var videosViaRedlibPreference: SwitchPreferenceCompat? = null
@@ -204,6 +210,40 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             }
         }
 
+        textScalePreference = findPreference<Preference>(UiPreferences.PreferencesKeys.TEXT_SCALE.name)?.apply {
+            setOnPreferenceClickListener {
+                showTextScaleDialog()
+                true
+            }
+        }
+
+        secureScreenPreference = findPreference<SwitchPreferenceCompat>(
+            UiPreferences.PreferencesKeys.SECURE_SCREEN.name
+        )?.apply {
+            setOnPreferenceChangeListener { _, newValue ->
+                val enabled = newValue as Boolean
+                viewModel.setSecureScreen(enabled) {
+                    unredditApplication?.secureScreen = enabled
+                    activity?.recreate()
+                }
+                true
+            }
+        }
+
+        rememberReadPreference = findPreference<SwitchPreferenceCompat>(
+            UiPreferences.PreferencesKeys.REMEMBER_READ.name
+        )?.apply {
+            setOnPreferenceChangeListener { _, newValue ->
+                viewModel.setRememberRead(newValue as Boolean)
+                true
+            }
+        }
+
+        findPreference<Preference>("clear_data")?.setOnPreferenceClickListener {
+            confirmClearData()
+            true
+        }
+
         findPreference<Preference>("open_links")?.setOnPreferenceClickListener {
             openLinkSettings()
             true
@@ -286,6 +326,20 @@ class PreferencesFragment : PreferenceFragmentCompat() {
                 viewModel.redditSource.collect { value ->
                     sourcePreference?.summary = getString(RedditSource.fromValue(value).label)
                 }
+            }
+
+            launch {
+                viewModel.textScale.collect { percent ->
+                    textScalePreference?.summary = getString(textScaleLabel(percent))
+                }
+            }
+
+            launch {
+                viewModel.secureScreen.collect { secureScreenPreference?.isChecked = it }
+            }
+
+            launch {
+                viewModel.rememberRead.collect { rememberReadPreference?.isChecked = it }
             }
 
             launch {
@@ -406,6 +460,55 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             RedditSource.REDDIT -> R.string.preference_reddit_source_reddit
             RedditSource.REDDIT_SCRAP -> R.string.preference_reddit_source_reddit_scrap
         }
+
+    private fun textScaleLabel(percent: Int) = when (percent) {
+        90 -> R.string.preference_text_scale_90
+        115 -> R.string.preference_text_scale_115
+        130 -> R.string.preference_text_scale_130
+        else -> R.string.preference_text_scale_100
+    }
+
+    private fun showTextScaleDialog() {
+        val choices = UiPreferences.TextScale.CHOICES
+        val current = viewModel.textScale.latest ?: UiPreferences.TextScale.DEFAULT
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.preference_text_scale)
+            .setSingleChoiceItems(
+                choices.map { getString(textScaleLabel(it)) }.toTypedArray(),
+                choices.indexOf(current).coerceAtLeast(0)
+            ) { dialog, which ->
+                dialog.dismiss()
+                val percent = choices[which]
+                if (percent != current) {
+                    viewModel.setTextScale(percent) {
+                        unredditApplication?.textScalePercent = percent
+                        activity?.recreate()
+                    }
+                }
+            }
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .show()
+    }
+
+    /** Forgets read posts and empties the image and video caches, after confirmation. */
+    private fun confirmClearData() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.preference_clear_data)
+            .setMessage(R.string.dialog_clear_data_message)
+            .setPositiveButton(R.string.dialog_clear_data_confirm) { _, _ ->
+                val context = requireContext().applicationContext
+                SingletonImageLoader.get(context).run {
+                    memoryCache?.clear()
+                    diskCache?.clear()
+                }
+                ExoPlayerHelper.clearSharedCache(context)
+                viewModel.clearHistory {
+                    Toast.makeText(context, R.string.toast_clear_data_done, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .show()
+    }
 
     /**
      * Android 12+ only lets an app open web links by default when the user allows it

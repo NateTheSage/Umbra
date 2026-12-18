@@ -11,6 +11,25 @@ data class UiPreferences(
     object PreferencesKeys {
         val NIGHT_MODE = intPreferencesKey("night_mode")
         val LEFT_HANDED_MODE = booleanPreferencesKey("left_handed_mode")
+
+        /** Text size as a percentage of Android's own setting. */
+        val TEXT_SCALE = intPreferencesKey("text_scale")
+
+        /** Hide content in recent apps and block screenshots (FLAG_SECURE). */
+        val SECURE_SCREEN = booleanPreferencesKey("secure_screen")
+
+        /** Remember opened posts so they show as read. */
+        val REMEMBER_READ = booleanPreferencesKey("remember_read")
+    }
+
+    /** Offered text sizes, in percent of the system size. */
+    object TextScale {
+        val CHOICES = listOf(90, 100, 115, 130)
+        const val DEFAULT = 100
+
+        /** Android's font scale with the app's text size applied on top. */
+        fun fontScale(systemScale: Float, percent: Int): Float =
+            systemScale * (percent.takeIf { it in CHOICES } ?: DEFAULT) / 100f
     }
 
     enum class NightMode(val index: Int, val mode: Int) {

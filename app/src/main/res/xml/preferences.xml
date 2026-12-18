@@ -15,6 +15,11 @@
             app:title="@string/preference_left_handed_mode"
             app:persistent="false"/>
 
+        <Preference
+            app:key="text_scale"
+            app:title="@string/preference_text_scale"
+            app:persistent="false"/>
+
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -35,6 +40,30 @@
         <SwitchPreferenceCompat
             app:key="show_spoiler_preview"
             app:title="@string/preference_show_spoiler_preview"
+            app:persistent="false"/>
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:key="privacy_category"
+        app:title="@string/preference_category_privacy">
+
+        <SwitchPreferenceCompat
+            app:key="remember_read"
+            app:title="@string/preference_remember_read"
+            app:summary="@string/preference_remember_read_summary"
+            app:persistent="false"/>
+
+        <SwitchPreferenceCompat
+            app:key="secure_screen"
+            app:title="@string/preference_secure_screen"
+            app:summary="@string/preference_secure_screen_summary"
+            app:persistent="false"/>
+
+        <Preference
+            app:key="clear_data"
+            app:title="@string/preference_clear_data"
+            app:summary="@string/preference_clear_data_summary"
             app:persistent="false"/>
 
     </PreferenceCategory>

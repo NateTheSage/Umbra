@@ -3,6 +3,7 @@ package com.cosmos.unreddit.ui.preferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cosmos.unreddit.data.model.preferences.DataPreferences
+import com.cosmos.unreddit.data.repository.PostListRepository
 import com.cosmos.unreddit.data.repository.PreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
@@ -15,8 +16,42 @@ import javax.inject.Inject
 
 @HiltViewModel
 class PreferencesViewModel @Inject constructor(
-    private val preferencesRepository: PreferencesRepository
+    private val preferencesRepository: PreferencesRepository,
+    private val postListRepository: PostListRepository
 ) : ViewModel() {
+
+    val textScale: SharedFlow<Int> = preferencesRepository.getTextScale()
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(), 1)
+    val secureScreen: SharedFlow<Boolean> = preferencesRepository.getSecureScreen()
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(), 1)
+    val rememberRead: SharedFlow<Boolean> = preferencesRepository.getRememberRead()
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(), 1)
+
+    /** [onSaved] runs once the value is stored, e.g. to recreate the screen. */
+    fun setTextScale(percent: Int, onSaved: () -> Unit) {
+        viewModelScope.launch {
+            preferencesRepository.setTextScale(percent)
+            onSaved()
+        }
+    }
+
+    fun setSecureScreen(enabled: Boolean, onSaved: () -> Unit) {
+        viewModelScope.launch {
+            preferencesRepository.setSecureScreen(enabled)
+            onSaved()
+        }
+    }
+
+    fun setRememberRead(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setRememberRead(enabled) }
+    }
+
+    fun clearHistory(onDone: () -> Unit) {
+        viewModelScope.launch {
+            postListRepository.clearHistory()
+            onDone()
+        }
+    }
 
     val nightMode: SharedFlow<Int> = preferencesRepository.getNightMode()
         .shareIn(viewModelScope, SharingStarted.WhileSubscribed(), 1)

@@ -1,10 +1,13 @@
 package com.cosmos.unreddit
 
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -13,6 +16,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.updateLayoutParams
+import androidx.fragment.app.DialogFragment
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
@@ -22,6 +28,7 @@ import androidx.navigation.ui.setupWithNavController
 import com.cosmos.unreddit.MainActivity.BottomNavigationState.LEFT_HANDED
 import com.cosmos.unreddit.MainActivity.BottomNavigationState.NOT_INITIALIZED
 import com.cosmos.unreddit.MainActivity.BottomNavigationState.RIGHT_HANDED
+import com.cosmos.unreddit.data.model.preferences.UiPreferences
 import com.cosmos.unreddit.data.remote.api.reddit.source.SourceDiagnostics
 import com.cosmos.unreddit.databinding.ActivityMainBinding
 import com.cosmos.unreddit.di.NetworkModule
@@ -75,9 +82,24 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
 
     private var policyDisclaimerSnackbar: Snackbar? = null
 
+    /** Applies the app's text size on top of Android's own font size. */
+    override fun attachBaseContext(newBase: Context) {
+        val percent = (newBase.applicationContext as? UnredditApplication)?.textScalePercent
+            ?: UiPreferences.TextScale.DEFAULT
+        if (percent == UiPreferences.TextScale.DEFAULT) {
+            super.attachBaseContext(newBase)
+            return
+        }
+        val configuration = Configuration(newBase.resources.configuration).apply {
+            fontScale = UiPreferences.TextScale.fontScale(fontScale, percent)
+        }
+        super.attachBaseContext(newBase.createConfigurationContext(configuration))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(unredditApplication.appTheme)
         super.onCreate(savedInstanceState)
+        applySecureScreen()
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
@@ -288,6 +310,24 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
                 slideOut(binding.bottomNavigation, animate)
             }
         }
+    }
+
+    /**
+     * Hides the app in recent apps and blocks screenshots when the user asked for it.
+     * Dialogs (media viewer, menus) have their own windows, so they get the flag too.
+     */
+    private fun applySecureScreen() {
+        if (!unredditApplication.secureScreen) return
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        supportFragmentManager.registerFragmentLifecycleCallbacks(
+            object : FragmentManager.FragmentLifecycleCallbacks() {
+                override fun onFragmentStarted(manager: FragmentManager, fragment: Fragment) {
+                    (fragment as? DialogFragment)?.dialog?.window
+                        ?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            },
+            true
+        )
     }
 
     private fun showFallbackNotice(text: FallbackNotice.Text) {
