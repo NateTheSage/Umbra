@@ -65,6 +65,15 @@ class PreferencesViewModel @Inject constructor(
     }
 
     /** Takes effect on the next request; the source router reads the preference each time. */
+    val redlibInstances: SharedFlow<String> = preferencesRepository.getRedlibInstances()
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(), 1)
+
+    fun setRedlibInstances(instances: String) {
+        viewModelScope.launch {
+            preferencesRepository.setRedlibInstances(instances)
+        }
+    }
+
     fun setRedditSource(source: Int) {
         viewModelScope.launch {
             preferencesRepository.setRedditSource(source)

@@ -295,6 +295,14 @@ class AboutFragment : BaseFragment() {
                     "https://github.com/jhy/jsoup/blob/master/LICENSE"
                 ),
                 CreditItem.Credit(
+                    "Redlib",
+                    "Redlib contributors",
+                    "Private front-end for Reddit. Its approach to anonymous app tokens informed this app's Reddit source, and the app can read Redlib instances. No Redlib code is included.",
+                    "https://github.com/redlib-org/redlib",
+                    CreditItem.Credit.LicenseType.AGPL_V3,
+                    "https://github.com/redlib-org/redlib/blob/main/LICENSE"
+                ),
+                CreditItem.Credit(
                     "FullDraggableDrawer",
                     "Drakeet Xu",
                     "Make Android DrawerLayout can be dragged out in real-time within the range of fullscreen",

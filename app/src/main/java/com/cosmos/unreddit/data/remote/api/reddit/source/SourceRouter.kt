@@ -6,6 +6,8 @@ import com.cosmos.unreddit.data.model.preferences.DataPreferences.RedditSource a
 import com.cosmos.unreddit.data.remote.api.reddit.model.Child
 import com.cosmos.unreddit.data.remote.api.reddit.model.Listing
 import com.cosmos.unreddit.data.remote.api.reddit.model.MoreChildren
+import com.cosmos.unreddit.data.remote.api.redlib.RedlibParser
+import com.cosmos.unreddit.data.remote.api.redlib.RedlibSource
 import com.cosmos.unreddit.data.repository.PreferencesRepository
 import com.squareup.moshi.JsonDataException
 import kotlinx.coroutines.flow.Flow
@@ -18,7 +20,8 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Sends each request to the source the user picked. In [SourceChoice.AUTO] it tries
- * the sources in order and moves on when one fails in a way another source might not
+ * the sources in order (Reddit's app API, the user's Redlib instances, the legacy JSON
+ * pages, old.reddit scraping) and moves on when one fails in a way another source might not
  * (blocked, rate-limited, token trouble, unreadable reply), so a Reddit-side change
  * degrades the app instead of breaking it. A source that failed is skipped for a
  * while, with a growing delay, unless no other source is left.
@@ -30,6 +33,7 @@ import kotlin.coroutines.cancellation.CancellationException
 class SourceRouter internal constructor(
     private val selectedSource: () -> Flow<Int>,
     private val oauthSource: BaseRedditSource,
+    private val redlibSource: BaseRedditSource,
     private val legacySource: BaseRedditSource,
     private val scrapingSource: BaseRedditSource,
     private val clock: () -> Long
@@ -39,11 +43,13 @@ class SourceRouter internal constructor(
     constructor(
         preferencesRepository: PreferencesRepository,
         oauthSource: RedditOAuthSource,
+        redlibSource: RedlibSource,
         legacySource: RedditSource,
         scrapingSource: RedditScrapingSource
     ) : this(
         { preferencesRepository.getRedditSource() },
         oauthSource,
+        redlibSource,
         legacySource,
         scrapingSource,
         System::currentTimeMillis
@@ -56,6 +62,7 @@ class SourceRouter internal constructor(
 
     private val health = mapOf(
         oauthSource to Health(),
+        redlibSource to Health(),
         legacySource to Health(),
         scrapingSource to Health()
     )
@@ -71,18 +78,30 @@ class SourceRouter internal constructor(
         val chain = chain(scrapingSupported)
         val now = clock()
         val ready = chain.filter { health.getValue(it).retryAtMillis <= now }
-        val attempts = ready.ifEmpty { chain }
+        val backingOff = chain - ready.toSet()
 
         var lastFailure: Throwable? = null
-        for (source in attempts) {
-            try {
-                return source.request().also { recordSuccess(source) }
-            } catch (e: Throwable) {
-                if (!isSourceFailure(e)) throw e
-                recordFailure(source)
-                lastFailure = e
+        var attempted = false
+        suspend fun tryAll(sources: List<BaseRedditSource>): T? {
+            for (source in sources) {
+                try {
+                    return source.request().also { recordSuccess(source) }
+                } catch (e: UnsupportedBySourceException) {
+                    // Not a failure: this source never does this. Try the next one.
+                    if (lastFailure == null) lastFailure = e
+                } catch (e: Throwable) {
+                    if (!isSourceFailure(e)) throw e
+                    attempted = true
+                    recordFailure(source)
+                    lastFailure = e
+                }
             }
+            return null
         }
+
+        tryAll(ready)?.let { return it }
+        // No ready source could even try: better a source that failed a moment ago than none.
+        if (!attempted) tryAll(backingOff)?.let { return it }
         throw lastFailure ?: IOException("No source available")
     }
 
@@ -90,10 +109,12 @@ class SourceRouter internal constructor(
         return when (SourceChoice.fromValue(selectedSource().first())) {
             SourceChoice.AUTO -> listOfNotNull(
                 oauthSource,
+                redlibSource, // Skipped unless the user added an instance.
                 legacySource,
                 scrapingSource.takeIf { scrapingSupported }
             )
             SourceChoice.REDDIT_APP -> listOf(oauthSource)
+            SourceChoice.REDLIB -> listOf(redlibSource)
             SourceChoice.REDDIT -> listOf(legacySource)
             // The scraper has no implementation for these; upstream used the JSON
             // source for them as well.
@@ -143,7 +164,12 @@ class SourceRouter internal constructor(
         route { getPost(permalink, limit, sort) }
 
     override suspend fun getMoreChildren(children: String, linkId: String): MoreChildren =
-        route(scrapingSupported = false) { getMoreChildren(children, linkId) }
+        if (children.startsWith(RedlibParser.MORE_PREFIX)) {
+            // A "More replies" stub from a Redlib page: only Redlib can expand it.
+            redlibSource.getMoreChildren(children, linkId)
+        } else {
+            route(scrapingSupported = false) { getMoreChildren(children, linkId) }
+        }
 
     override suspend fun getUserInfo(user: String): Child = route { getUserInfo(user) }
 

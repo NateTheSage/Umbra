@@ -23,6 +23,7 @@ sealed class CreditItem {
             APACHE_V2("Apache License 2.0"),
             MIT("MIT License"),
             OPEN_FONT_V1_1("SIL Open Font License v1.10"),
+            AGPL_V3("GNU AGPL v3.0"),
             OTHER("")
         }
     }

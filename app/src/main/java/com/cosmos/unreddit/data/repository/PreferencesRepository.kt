@@ -108,6 +108,14 @@ class PreferencesRepository @Inject constructor(
         )
     }
 
+    suspend fun setRedlibInstances(instances: String) {
+        preferencesDatastore.setValue(DataPreferences.PreferencesKeys.REDLIB_INSTANCES, instances)
+    }
+
+    fun getRedlibInstances(defaultValue: String = ""): Flow<String> {
+        return preferencesDatastore.getValue(DataPreferences.PreferencesKeys.REDLIB_INSTANCES, defaultValue)
+    }
+
     suspend fun setPrivacyEnhancerEnabled(enablePrivacyEnhancer: Boolean) {
         preferencesDatastore.setValue(
             DataPreferences.PreferencesKeys.PRIVACY_ENHANCER,

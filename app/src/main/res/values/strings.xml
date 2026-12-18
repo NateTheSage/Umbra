@@ -150,6 +150,15 @@
     <string name="preference_reddit_source_auto">Automatic (recommended)</string>
     <string name="preference_reddit_source_app">Reddit app API (no login)</string>
     <string name="preference_reddit_source_reddit">Reddit website JSON (legacy)</string>
+    <string name="preference_reddit_source_redlib">Redlib (your instances only)</string>
+    <string name="preference_redlib_instances">Redlib instances</string>
+    <string name="preference_redlib_instances_none">None added. Redlib is skipped.</string>
+    <string name="dialog_redlib_instances_title">Redlib instances</string>
+    <string name="dialog_redlib_instances_message">Redlib loads Reddit for you, so Reddit never sees your phone\'s IP. That helps when Reddit limits or blocks your connection, for example on a VPN. Add one instance address per line; the first is tried first. Your own instance, or a friend\'s, is the most reliable: many public instances turn away apps.</string>
+    <string name="dialog_redlib_instances_hint">e.g. redlib.example.org</string>
+    <string name="dialog_redlib_instances_public">Public list</string>
+    <string name="dialog_redlib_instances_invalid">Not a valid HTTPS address: %1$s</string>
+    <string name="dialog_redlib_public_title">Public Redlib instances</string>
     <string name="preference_reddit_source_reddit_scrap">Reddit (Web Scraping)</string>
 
     <string name="preference_backup">Import/Export</string>

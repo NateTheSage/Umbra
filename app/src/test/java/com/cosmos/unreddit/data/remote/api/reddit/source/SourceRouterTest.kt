@@ -4,6 +4,8 @@ import com.cosmos.unreddit.data.model.Sort
 import com.cosmos.unreddit.data.model.TimeSorting
 import com.cosmos.unreddit.data.model.preferences.DataPreferences.RedditSource
 import com.cosmos.unreddit.data.remote.api.reddit.model.Child
+import com.cosmos.unreddit.data.remote.api.reddit.model.Data
+import com.cosmos.unreddit.data.remote.api.reddit.model.JsonMore
 import com.cosmos.unreddit.data.remote.api.reddit.model.Listing
 import com.cosmos.unreddit.data.remote.api.reddit.model.ListingData
 import com.cosmos.unreddit.data.remote.api.reddit.model.MoreChildren
@@ -25,10 +27,11 @@ class SourceRouterTest {
     private var choice = RedditSource.AUTO
 
     private val oauth = FakeSource("oauth")
+    private val redlib = FakeSource("redlib").apply { unsupported = true }
     private val legacy = FakeSource("legacy")
     private val scraping = FakeSource("scraping")
 
-    private val router = SourceRouter({ flowOf(choice.value) }, oauth, legacy, scraping, { now })
+    private val router = SourceRouter({ flowOf(choice.value) }, oauth, redlib, legacy, scraping, { now })
 
     private suspend fun fetch() = router.getSubreddit("pics", Sort.HOT, null)
 
@@ -132,6 +135,31 @@ class SourceRouterTest {
     }
 
     @Test
+    fun redlibIsTriedAfterTheAppApiOnceConfigured() = runTest {
+        redlib.unsupported = false
+        oauth.failWith = http(429)
+        assertSame(redlib.listing, fetch())
+        assertEquals(0, legacy.calls)
+    }
+
+    @Test
+    fun unconfiguredRedlibIsSkippedWithoutPenalty() = runTest {
+        oauth.failWith = http(429)
+        assertSame(legacy.listing, fetch())
+        // Once configured, it's used straight away: skipping it didn't start a backoff.
+        redlib.unsupported = false
+        assertSame(redlib.listing, fetch())
+    }
+
+    @Test
+    fun redlibMoreRepliesGoStraightToRedlib() = runTest {
+        redlib.unsupported = false
+        router.getMoreChildren("redlib:c1:2", "t3_x")
+        assertEquals(1, redlib.calls)
+        assertEquals(0, oauth.calls)
+    }
+
+    @Test
     fun unknownStoredValueMeansAuto() {
         assertEquals(RedditSource.AUTO, RedditSource.fromValue(1)) // old Teddit value
         assertEquals(RedditSource.AUTO, RedditSource.fromValue(42))
@@ -149,9 +177,11 @@ class SourceRouterTest {
     private class FakeSource(name: String) : BaseRedditSource {
         val listing = Listing(name, ListingData(null, null, emptyList(), null, null))
         var failWith: Throwable? = null
+        var unsupported = false
         var calls = 0
 
         private fun answer(): Listing {
+            if (unsupported) throw UnsupportedBySourceException("not set up")
             calls++
             failWith?.let { throw it }
             return listing
@@ -161,7 +191,10 @@ class SourceRouterTest {
         override suspend fun getSubredditInfo(subreddit: String): Child = throw UnsupportedOperationException()
         override suspend fun searchInSubreddit(subreddit: String, query: String, sort: Sort?, timeSorting: TimeSorting?, after: String?) = answer()
         override suspend fun getPost(permalink: String, limit: Int?, sort: Sort) = listOf(answer())
-        override suspend fun getMoreChildren(children: String, linkId: String): MoreChildren = throw UnsupportedOperationException()
+        override suspend fun getMoreChildren(children: String, linkId: String): MoreChildren {
+            answer()
+            return MoreChildren(JsonMore(Data(emptyList())))
+        }
         override suspend fun getUserInfo(user: String): Child = throw UnsupportedOperationException()
         override suspend fun getUserPosts(user: String, sort: Sort, timeSorting: TimeSorting?, after: String?) = answer()
         override suspend fun getUserComments(user: String, sort: Sort, timeSorting: TimeSorting?, after: String?) = answer()

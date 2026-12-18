@@ -20,6 +20,8 @@ import com.cosmos.unreddit.data.model.preferences.ContentPreferences.Preferences
 import com.cosmos.unreddit.data.model.preferences.DataPreferences
 import com.cosmos.unreddit.data.model.preferences.DataPreferences.RedditSource
 import com.cosmos.unreddit.data.model.preferences.UiPreferences
+import com.cosmos.unreddit.data.remote.api.redlib.RedlibInstances
+import com.cosmos.unreddit.databinding.DialogRedlibInstancesBinding
 import com.cosmos.unreddit.databinding.LayoutPreferenceListBinding
 import com.cosmos.unreddit.ui.policydisclaimer.PolicyDisclaimerDialogFragment
 import com.cosmos.unreddit.util.extension.applyWindowInsets
@@ -46,6 +48,7 @@ class PreferencesFragment : PreferenceFragmentCompat() {
     private var showSpoilerPreviewPreference: SwitchPreferenceCompat? = null
     private var backupPreference: Preference? = null
     private var sourcePreference: Preference? = null
+    private var redlibPreference: Preference? = null
     private var privacyEnhancerPreference: Preference? = null
     private var aboutPreference: Preference? = null
     private var policyDisclaimerPreference: Preference? = null
@@ -151,6 +154,15 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             }
         }
 
+        redlibPreference = findPreference<Preference?>(
+            DataPreferences.PreferencesKeys.REDLIB_INSTANCES.name
+        )?.apply {
+            setOnPreferenceClickListener {
+                showRedlibInstancesDialog()
+                true
+            }
+        }
+
         privacyEnhancerPreference = findPreference<Preference?>(
             DataPreferences.PreferencesKeys.PRIVACY_ENHANCER.name
         )?.apply {
@@ -219,6 +231,17 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             }
 
             launch {
+                viewModel.redlibInstances.collect { stored ->
+                    val instances = RedlibInstances.parseList(stored)
+                    redlibPreference?.summary = if (instances.isEmpty()) {
+                        getString(R.string.preference_redlib_instances_none)
+                    } else {
+                        instances.joinToString(", ") { it.host }
+                    }
+                }
+            }
+
+            launch {
                 viewModel.privacyEnhancerEnabled.collect { enabled ->
                     privacyEnhancerPreference?.summary = if (enabled) {
                         getString(R.string.preference_privacy_enhancer_enabled)
@@ -267,6 +290,15 @@ class PreferencesFragment : PreferenceFragmentCompat() {
                         R.string.dialog_reddit_source_legacy_disclaimer_body,
                         source
                     )
+                    RedditSource.REDLIB -> {
+                        val stored = viewModel.redlibInstances.latest.orEmpty()
+                        if (RedlibInstances.parseList(stored).isEmpty()) {
+                            // Nothing to use yet: ask for an instance, then switch.
+                            showRedlibInstancesDialog { updateRedditSource(source.value) }
+                        } else {
+                            updateRedditSource(source.value)
+                        }
+                    }
                     else -> updateRedditSource(source.value)
                 }
             }
@@ -279,9 +311,71 @@ class PreferencesFragment : PreferenceFragmentCompat() {
         get() = when (this) {
             RedditSource.AUTO -> R.string.preference_reddit_source_auto
             RedditSource.REDDIT_APP -> R.string.preference_reddit_source_app
+            RedditSource.REDLIB -> R.string.preference_reddit_source_redlib
             RedditSource.REDDIT -> R.string.preference_reddit_source_reddit
             RedditSource.REDDIT_SCRAP -> R.string.preference_reddit_source_reddit_scrap
         }
+
+    /** Edits the Redlib instance list; [onSaved] runs if at least one instance was saved. */
+    private fun showRedlibInstancesDialog(onSaved: (() -> Unit)? = null) {
+        val binding = DialogRedlibInstancesBinding.inflate(layoutInflater)
+        val current = RedlibInstances.parseList(viewModel.redlibInstances.latest.orEmpty())
+        binding.editInstances.setText(RedlibInstances.formatList(current))
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.dialog_redlib_instances_title)
+            .setView(binding.root)
+            .setPositiveButton(R.string.save, null)
+            .setNeutralButton(R.string.dialog_redlib_instances_public, null)
+            .setNegativeButton(R.string.dialog_cancel) { dialog, _ -> dialog.dismiss() }
+            .show()
+            .apply {
+                getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener {
+                    showPublicRedlibInstances { url ->
+                        val text = binding.editInstances.text?.toString().orEmpty().trimEnd()
+                        binding.editInstances.setText(if (text.isEmpty()) url else "$text\n$url")
+                    }
+                }
+                getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                    val lines = binding.editInstances.text?.toString().orEmpty()
+                        .lines().map { it.trim() }.filter { it.isNotEmpty() }
+                    val invalid = lines.firstOrNull { RedlibInstances.normalize(it) == null }
+                    if (invalid != null) {
+                        binding.inputInstances.error =
+                            getString(R.string.dialog_redlib_instances_invalid, invalid)
+                        return@setOnClickListener
+                    }
+                    val instances = lines.mapNotNull { RedlibInstances.normalize(it) }.distinct()
+                    viewModel.setRedlibInstances(RedlibInstances.formatList(instances))
+                    if (instances.isNotEmpty()) onSaved?.invoke()
+                    dismiss()
+                }
+            }
+    }
+
+    private fun showPublicRedlibInstances(onPicked: (String) -> Unit) {
+        val instances = try {
+            requireContext().assets.open(RedlibInstances.ASSET).use(RedlibInstances::parseBundled)
+        } catch (e: java.io.IOException) {
+            emptyList()
+        }
+        val labels = instances.map { instance ->
+            listOfNotNull(
+                instance.url.removePrefix("https://"),
+                instance.country,
+                instance.version
+            ).joinToString(" · ")
+        }.toTypedArray()
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.dialog_redlib_public_title)
+            .setItems(labels) { dialog, which ->
+                onPicked(instances[which].url)
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.dialog_cancel) { dialog, _ -> dialog.dismiss() }
+            .show()
+    }
 
     private fun showRedditSourceDisclaimer(
         @StringRes message: Int,

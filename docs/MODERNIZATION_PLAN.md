@@ -72,11 +72,11 @@ Redlib has **no JSON API**, so this is an HTML scraper (jsoup, already a depende
 - **Instance settings via request headers or cookies** (avoids persisting server-side preferences): `use_hls=on`, `show_nsfw=on`, `autoplay_videos=off`, `hide_hls_notification=on`, `fixed_navbar=off`. Theme and layout don't matter for parsing.
 - **Scraper versioning.** Key parsers on Redlib's version (from the footer or `/info`). Keep fixture HTML from each supported Redlib version for tests.
 - **Media URLs** come back as instance proxies (`/img/…`, `/vid/…`, `/hls/…`). A setting decides whether media also goes through the instance (more private) or directly to Reddit's CDN (faster).
-- **Instance manager.**
-  - Ships with a bundled snapshot of `redlib-org/redlib-instances/instances.json`. Refreshing it is optional and needs an explicit user action.
-  - User-added instances are allowed (self-hosted strongly encouraged; the docs say so).
-  - Health check: `HEAD /` plus a cheap page, measuring latency and the instance's Redlib version. Cloudflare-fronted instances are marked in the list.
-  - Choice of "pinned instance" or "rotate healthy instances."
+- **Instance manager** *(revised 2026-12-18)*.
+  - **Only instances the user adds are used**, in their order (last working one first, failing ones backed off). Public instances were tested from a script: one answered with an Anubis bot wall, another with a decoy page of generated text served as HTTP 200. Their operators turn away apps on purpose, so the app doesn't rotate through them by itself and doesn't pose as a browser.
+  - A bundled snapshot of `redlib-org/redlib-instances` is offered as suggestions in Settings, next to the advice to self-host or use a friend's instance.
+  - Every page is checked for Redlib's own markup before parsing, so a bot wall or decoy is treated as instance failure, never shown as content.
+  - Requests send an honest user agent (`Stealth/<version> (Android; Redlib client)`) and Redlib's display settings as cookies, so nothing is stored on the instance.
 - **Expected gaps vs. the OAuth source:** "load more comments" (Redlib renders a link to a deeper thread page; follow it), fewer sorting options on some pages, and no subreddit rules endpoint. The UI must handle a missing capability: sources declare a `Capabilities` set and the UI hides what isn't supported.
 
 ### 1.3 `LegacyJsonSource`
@@ -153,7 +153,9 @@ Order matters. Do each step as its own PR with the app running at the end.
 
 **Done when:** feeds, posts and comments (including "more"), subreddit info, user pages and search all work on the OAuth source, *and* on Redlib with the documented capability gaps. Killing the OAuth source mid-session falls back without a visible error.
 
-**Status 2026-12-18 (steps 1, 2, 3 and 5 done in code; 4, 6 and 7 open):**
+**Status 2026-12-18 (steps 1–5 done in code; 6 and 7 open):**
+- **Redlib (step 4):** `data/remote/api/redlib/`. `RedlibSource` (HTML via jsoup, up to 3 of the user's instances per request), `RedlibParser` (listings, post page with nested comments, "More replies" sub-threads, subreddit sidebar, user page, post and subreddit search, Redlib's error page mapped to Reddit-style 403/404), `RedlibUrls` (media back to Reddit's CDN so the app's media handling works), `RedlibInstances`. Automatic order is now app API → Redlib → legacy JSON → scraper; a "Redlib only" choice keeps Reddit from ever seeing the phone's IP. Settings: instance list editor with the public list as suggestions. Gaps: no user search, no top-level "load more comments", counts on user pages are totals only.
+- The parsers are tested against **hand-written fixtures derived from Redlib's templates** (public instances refuse scripts, and running a local Redlib binary wasn't possible here). `LiveRedlibTest` (`STEALTH_REDLIB_INSTANCE=…`) must be run against a real instance before release.
 - `data/remote/api/reddit/oauth/`: per-install `DeviceIdentity`, `RedditTokenFetcher` (loid endpoint, app client ID, no login), `RedditTokenManager` (lazy refresh 2 min before expiry; one shared refresh after a 401; rotation when the rate limit is low; 30 s cooldown after a failure), `RedditOAuthInterceptor` (API host, `raw_json`, shuffled app headers, redirects kept on Reddit with the token, `%2F` comment-route encoding), Keystore-encrypted DataStore excluded from backups. The planned coroutine refresh scheduler wasn't needed: lazy refresh on use does the same with no background work.
 - `SourceRouter` replaces `CurrentSource`: Automatic = app API → legacy JSON → old.reddit scraper, falling back only on source failures, with per-source backoff. `ContentSource`/`Capabilities` is deferred to the Redlib step; for now the scraper's stubbed operations are skipped explicitly.
 - Teddit removed, with a one-time preference migration. The settings picker is simplified.

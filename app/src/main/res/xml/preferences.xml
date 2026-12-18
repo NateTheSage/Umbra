@@ -49,6 +49,11 @@
             app:persistent="false"/>
 
         <Preference
+            app:key="redlib_instances"
+            app:title="@string/preference_redlib_instances"
+            app:persistent="false"/>
+
+        <Preference
             app:key="privacy_enhancer"
             app:title="@string/preference_privacy_enhancer"
             app:persistent="false"/>

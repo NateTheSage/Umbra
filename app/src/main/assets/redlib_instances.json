@@ -1,0 +1,58 @@
+{
+  "_comment": "Snapshot of public Redlib instances. Source: github.com/redlib-org/redlib-instances (instances.json, updated 2026-12-17). Users can add their own instance in Settings.",
+  "instances": [
+    {
+      "url": "https://redlib.catsarch.com",
+      "country": "US",
+      "version": "v0.69.0"
+    },
+    {
+      "url": "https://redlib.r4fo.com",
+      "country": "DE",
+      "version": "v2026.1210.1",
+      "cloudflare": true
+    },
+    {
+      "url": "https://redlib.cow.rip",
+      "country": "IN",
+      "version": "v0.69.0",
+      "cloudflare": true
+    },
+    {
+      "url": "https://redlib.nadeko.net",
+      "country": "CL",
+      "version": "v0.40.0"
+    },
+    {
+      "url": "https://redlib.reallyaweso.me",
+      "country": "DE",
+      "version": "v0.69.0"
+    },
+    {
+      "url": "https://redlib.privadency.com",
+      "country": "DE",
+      "version": "v0.40.0"
+    },
+    {
+      "url": "https://redlib.tiekoetter.com",
+      "country": "DE",
+      "version": "v0.40.0"
+    },
+    {
+      "url": "https://redlib.hbubli.cc",
+      "country": "DE",
+      "version": "v0.36.0"
+    },
+    {
+      "url": "https://redlib.utilibre.org",
+      "country": "DE",
+      "version": "v0.36.0",
+      "cloudflare": true
+    },
+    {
+      "url": "https://reddit.jeremyh.xyz",
+      "country": "US",
+      "version": "v0.31.0"
+    }
+  ]
+}

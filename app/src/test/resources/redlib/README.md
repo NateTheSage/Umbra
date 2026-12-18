@@ -1,0 +1,10 @@
+Redlib page fixtures for the Redlib source tests.
+
+These were written by hand from Redlib's own templates (redlib-org/redlib `templates/*.html`,
+main branch, 2026-12-18), keeping its element structure, ids, classes and attributes, with
+made-up content. Public instances refuse non-browser clients, so real pages could not be
+saved from them. `anubis.html` and `decoy.html` are shortened copies of what two public
+instances actually returned to a script.
+
+Update them when Redlib changes its templates. `LiveRedlibTest` checks a real instance
+(`STEALTH_REDLIB_INSTANCE=your.instance ./gradlew testDebugUnitTest --tests '*LiveRedlibTest' --rerun`).

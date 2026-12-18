@@ -14,6 +14,9 @@ data class DataPreferences(
         val REDDIT_SOURCE = intPreferencesKey("reddit_source")
         val PRIVACY_ENHANCER = booleanPreferencesKey("privacy_enhancer")
 
+        /** Redlib instances the user added, one URL per line. Empty: Redlib isn't used. */
+        val REDLIB_INSTANCES = stringPreferencesKey("redlib_instances")
+
         /** Teddit instance, no longer used; removed by [RedditSourceMigration]. */
         internal val LEGACY_TEDDIT_INSTANCE = stringPreferencesKey("reddit_source_instance")
         internal val REDDIT_SOURCE_MIGRATED = booleanPreferencesKey("reddit_source_migrated_v2")
@@ -24,11 +27,17 @@ data class DataPreferences(
      * Teddit (shut down) and now reads as [AUTO].
      */
     enum class RedditSource(val value: Int) {
-        /** The app-token API first, then the other sources if it fails. */
+        /**
+         * The app-token API first, then the user's Redlib instances (if any), then the
+         * other sources if it fails.
+         */
         AUTO(3),
 
         /** Only Reddit's API with the anonymous app token. */
         REDDIT_APP(4),
+
+        /** Only the user's Redlib instances; Reddit never sees the phone's IP. */
+        REDLIB(5),
 
         /** Only the public www.reddit.com JSON pages (legacy, mostly blocked now). */
         REDDIT(0),
@@ -40,7 +49,7 @@ data class DataPreferences(
             val DEFAULT = AUTO
 
             /** Order shown in Settings. */
-            val SELECTABLE = listOf(AUTO, REDDIT_APP, REDDIT, REDDIT_SCRAP)
+            val SELECTABLE = listOf(AUTO, REDDIT_APP, REDLIB, REDDIT, REDDIT_SCRAP)
 
             fun fromValue(value: Int): RedditSource = entries.find { it.value == value } ?: DEFAULT
         }
