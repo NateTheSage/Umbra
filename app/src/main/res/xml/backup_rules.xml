@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. The anonymous Reddit token and device identity are not backed up:
+     they are encrypted with a key that only exists on this device. -->
+<full-backup-content>
+    <exclude domain="file" path="datastore/reddit_auth.preferences_pb" />
+</full-backup-content>
