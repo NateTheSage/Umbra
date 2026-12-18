@@ -33,9 +33,10 @@ class RedlibMediaProxyTest {
         instance.close()
     }
 
-    private fun proxy(setting: Boolean?, source: RedditSource) = RedlibMediaProxy(
+    private fun proxy(setting: Boolean?, source: RedditSource, videos: Boolean? = setting) = RedlibMediaProxy(
         RedlibInstances({ flowOf(instance.url("/").toString()) }),
         { flowOf(setting) },
+        { flowOf(videos) },
         { flowOf(source.value) }
     )
 
@@ -65,10 +66,39 @@ class RedlibMediaProxyTest {
 
     @Test
     fun onByDefaultOnlyInRedlibOnlyMode() = runTest {
-        assertTrue(proxy(null, RedditSource.REDLIB).isEnabled())
-        assertFalse(proxy(null, RedditSource.AUTO).isEnabled())
-        assertTrue(proxy(true, RedditSource.AUTO).isEnabled())
-        assertFalse(proxy(false, RedditSource.REDLIB).isEnabled())
+        val image = RedlibMediaProxy.Kind.IMAGE
+        assertTrue(proxy(null, RedditSource.REDLIB).isEnabled(image))
+        assertFalse(proxy(null, RedditSource.AUTO).isEnabled(image))
+        assertTrue(proxy(true, RedditSource.AUTO).isEnabled(image))
+        assertFalse(proxy(false, RedditSource.REDLIB).isEnabled(image))
+    }
+
+    @Test
+    fun imagesAndVideosAreSeparateSettings() = runTest {
+        val proxy = proxy(setting = true, source = RedditSource.AUTO, videos = false)
+        assertTrue(proxy.isEnabled(RedlibMediaProxy.Kind.IMAGE))
+        assertFalse(proxy.isEnabled(RedlibMediaProxy.Kind.VIDEO))
+    }
+
+    @Test
+    fun mediaKindIsRecognised() {
+        fun kind(url: String) = RedlibMediaProxy.kindOf(url.toHttpUrl())
+        val video = RedlibMediaProxy.Kind.VIDEO
+        val image = RedlibMediaProxy.Kind.IMAGE
+        assertEquals(video, kind("https://v.redd.it/abc/HLSPlaylist.m3u8"))
+        assertEquals(video, kind("https://v.redd.it/abc/DASH_720.mp4"))
+        assertEquals(video, kind("https://preview.redd.it/abc.gif?format=mp4&s=x"))
+        assertEquals(video, kind("https://external-preview.redd.it/abc.mp4?s=x"))
+        assertEquals(image, kind("https://preview.redd.it/abc.gif?width=640&s=x"))
+        assertEquals(image, kind("https://i.redd.it/abc.jpeg"))
+        assertEquals(image, kind("https://styles.redditmedia.com/t5_x/icon.png"))
+    }
+
+    @Test
+    fun videoIsDirectWhenOnlyImagesAreProxied() = runTest {
+        val proxy = proxy(setting = true, source = RedditSource.AUTO, videos = false)
+        assertNull(proxy.instance(RedlibMediaProxy.Kind.VIDEO))
+        assertEquals(instance.url("/"), proxy.instance(RedlibMediaProxy.Kind.IMAGE))
     }
 
     @Test

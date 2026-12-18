@@ -25,6 +25,7 @@ class SourceRouterTest {
 
     private var now = 0L
     private var choice = RedditSource.AUTO
+    private var redlibInAuto = true
     private var legacyInAuto = true
     private var scraperInAuto = true
     private val diagnostics = SourceDiagnostics { now }
@@ -35,7 +36,12 @@ class SourceRouterTest {
     private val scraping = FakeSource("scraping")
 
     private val router = SourceRouter(
-        { flowOf(SourceRouter.RoutingPreferences(choice.value, legacyInAuto, scraperInAuto)) },
+        { flowOf(SourceRouter.RoutingPreferences(
+            source = choice.value,
+            redlibInAuto = redlibInAuto,
+            legacyInAuto = legacyInAuto,
+            scraperInAuto = scraperInAuto
+        )) },
         oauth, redlib, legacy, scraping, diagnostics, { now }
     )
 
@@ -154,6 +160,19 @@ class SourceRouterTest {
         assertSame(legacy.listing, fetch())
         // Once configured, it's used straight away: skipping it didn't start a backoff.
         redlib.unsupported = false
+        assertSame(redlib.listing, fetch())
+    }
+
+    @Test
+    fun redlibCanBeLeftOutOfAutomatic() = runTest {
+        redlib.unsupported = false
+        redlibInAuto = false
+        oauth.failWith = http(429)
+        assertSame(legacy.listing, fetch())
+        assertEquals(0, redlib.calls)
+
+        // The "Redlib only" choice still uses it.
+        choice = RedditSource.REDLIB
         assertSame(redlib.listing, fetch())
     }
 

@@ -17,7 +17,9 @@ data class SourcesSnapshot(
     val choice: RedditSource,
     val legacyInAuto: Boolean,
     val scraperInAuto: Boolean,
-    val mediaViaRedlib: Boolean,
+    val redlibInAuto: Boolean,
+    val imagesViaRedlib: Boolean,
+    val videosViaRedlib: Boolean,
     val status: Map<SourceKind, SourceDiagnostics.Status>,
     val rateLimit: RateLimitTracker.State?,
     val identityAppVersion: String?,
@@ -43,13 +45,16 @@ object SourcesReport {
         appendLine("Mode: ${snapshot.choice.reportName}")
         if (snapshot.choice == RedditSource.AUTO) {
             appendLine(
-                "Automatic falls back to: Redlib" +
-                    (if (snapshot.legacyInAuto) ", legacy JSON" else "") +
-                    (if (snapshot.scraperInAuto) ", scraping" else "")
+                "Automatic falls back to: " + listOfNotNull(
+                    "Redlib".takeIf { snapshot.redlibInAuto },
+                    "legacy JSON".takeIf { snapshot.legacyInAuto },
+                    "scraping".takeIf { snapshot.scraperInAuto }
+                ).ifEmpty { listOf("nothing") }.joinToString(", ")
             )
         }
 
-        appendLine("Media: " + if (snapshot.mediaViaRedlib) "through Redlib" else "from Reddit's CDN")
+        fun via(redlib: Boolean) = if (redlib) "through Redlib" else "from Reddit's CDN"
+        appendLine("Images: ${via(snapshot.imagesViaRedlib)}; videos: ${via(snapshot.videosViaRedlib)}")
 
         SourceKind.entries.forEach { kind ->
             val status = snapshot.status[kind]

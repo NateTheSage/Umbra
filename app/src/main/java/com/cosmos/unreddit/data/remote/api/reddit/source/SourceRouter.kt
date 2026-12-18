@@ -61,6 +61,8 @@ class SourceRouter internal constructor(
     /** What the router reads from Settings on every request. */
     data class RoutingPreferences(
         val source: Int,
+        /** In Automatic, fall back to the user's Redlib instances (if any were added). */
+        val redlibInAuto: Boolean = true,
         /** In Automatic, fall back to the public www.reddit.com JSON pages. */
         val legacyInAuto: Boolean = true,
         /** In Automatic, fall back to old.reddit.com scraping. */
@@ -142,7 +144,8 @@ class SourceRouter internal constructor(
         return when (SourceChoice.fromValue(settings.source)) {
             SourceChoice.AUTO -> listOfNotNull(
                 oauthSource,
-                redlibSource, // Skipped unless the user added an instance.
+                // Skipped too when no instance was added.
+                redlibSource.takeIf { settings.redlibInAuto },
                 legacySource.takeIf { settings.legacyInAuto },
                 scrapingSource.takeIf { scrapingSupported && settings.scraperInAuto }
             )

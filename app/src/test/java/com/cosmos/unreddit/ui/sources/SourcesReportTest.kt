@@ -32,7 +32,9 @@ class SourcesReportTest {
         choice = RedditSource.AUTO,
         legacyInAuto = false,
         scraperInAuto = true,
-        mediaViaRedlib = true,
+        redlibInAuto = true,
+        imagesViaRedlib = true,
+        videosViaRedlib = false,
         status = mapOf(
             SourceKind.REDDIT_APP to SourceDiagnostics.Status(
                 lastSuccessAtMillis = now - 90_000,
@@ -62,7 +64,7 @@ class SourcesReportTest {
         val text = SourcesReport.status(snapshot)
         assertTrue(text, text.contains("Mode: Automatic"))
         assertTrue(text, text.contains("falls back to: Redlib, scraping"))
-        assertTrue(text, text.contains("Media: through Redlib"))
+        assertTrue(text, text.contains("Images: through Redlib; videos: from Reddit's CDN"))
         assertTrue(text, text.contains("last worked: 1m 30s ago"))
         assertTrue(text, text.contains("paused for 25s"))
         assertTrue(text, text.contains("rate limit: 87 left, resets in 420s"))

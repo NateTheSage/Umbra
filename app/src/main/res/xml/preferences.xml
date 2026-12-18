@@ -49,11 +49,6 @@
             app:persistent="false"/>
 
         <Preference
-            app:key="redlib_instances"
-            app:title="@string/preference_redlib_instances"
-            app:persistent="false"/>
-
-        <Preference
             app:key="proxy"
             app:title="@string/preference_proxy"
             app:persistent="false"/>
@@ -72,6 +67,35 @@
         <Preference
             app:key="backup"
             app:title="@string/preference_backup"
+            app:persistent="false"/>
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:key="redlib_category"
+        app:title="@string/preference_category_redlib">
+
+        <Preference
+            app:key="redlib_instances"
+            app:title="@string/preference_redlib_instances"
+            app:persistent="false"/>
+
+        <SwitchPreferenceCompat
+            app:key="redlib_in_auto"
+            app:title="@string/preference_redlib_in_auto"
+            app:summary="@string/preference_redlib_in_auto_summary"
+            app:persistent="false"/>
+
+        <SwitchPreferenceCompat
+            app:key="images_via_redlib"
+            app:title="@string/preference_images_via_redlib"
+            app:summary="@string/preference_images_via_redlib_summary"
+            app:persistent="false"/>
+
+        <SwitchPreferenceCompat
+            app:key="videos_via_redlib"
+            app:title="@string/preference_videos_via_redlib"
+            app:summary="@string/preference_videos_via_redlib_summary"
             app:persistent="false"/>
 
     </PreferenceCategory>

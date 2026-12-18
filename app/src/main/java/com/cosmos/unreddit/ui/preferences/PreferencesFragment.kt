@@ -55,6 +55,9 @@ class PreferencesFragment : PreferenceFragmentCompat() {
     private var sourcePreference: Preference? = null
     private var redlibPreference: Preference? = null
     private var proxyPreference: Preference? = null
+    private var redlibInAutoPreference: SwitchPreferenceCompat? = null
+    private var imagesViaRedlibPreference: SwitchPreferenceCompat? = null
+    private var videosViaRedlibPreference: SwitchPreferenceCompat? = null
     private var privacyEnhancerPreference: Preference? = null
     private var aboutPreference: Preference? = null
     private var policyDisclaimerPreference: Preference? = null
@@ -169,6 +172,33 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             }
         }
 
+        redlibInAutoPreference = findPreference<SwitchPreferenceCompat>(
+            DataPreferences.PreferencesKeys.REDLIB_IN_AUTO.name
+        )?.apply {
+            setOnPreferenceChangeListener { _, newValue ->
+                viewModel.setRedlibInAuto(newValue as Boolean)
+                true
+            }
+        }
+
+        imagesViaRedlibPreference = findPreference<SwitchPreferenceCompat>(
+            DataPreferences.PreferencesKeys.IMAGES_VIA_REDLIB.name
+        )?.apply {
+            setOnPreferenceChangeListener { _, newValue ->
+                viewModel.setImagesViaRedlib(newValue as Boolean)
+                true
+            }
+        }
+
+        videosViaRedlibPreference = findPreference<SwitchPreferenceCompat>(
+            DataPreferences.PreferencesKeys.VIDEOS_VIA_REDLIB.name
+        )?.apply {
+            setOnPreferenceChangeListener { _, newValue ->
+                viewModel.setVideosViaRedlib(newValue as Boolean)
+                true
+            }
+        }
+
         proxyPreference = findPreference<Preference>("proxy")?.apply {
             setOnPreferenceClickListener {
                 showProxyDialog()
@@ -267,7 +297,29 @@ class PreferencesFragment : PreferenceFragmentCompat() {
                     } else {
                         instances.joinToString(", ") { it.host }
                     }
+                    // The switches only mean something once there is an instance to use.
+                    listOf(redlibInAutoPreference, imagesViaRedlibPreference, videosViaRedlibPreference)
+                        .forEach { preference ->
+                            preference?.isEnabled = instances.isNotEmpty()
+                            preference?.summaryOff = if (instances.isEmpty()) {
+                                getString(R.string.preference_redlib_needs_instance)
+                            } else {
+                                null
+                            }
+                        }
                 }
+            }
+
+            launch {
+                viewModel.redlibInAuto.collect { redlibInAutoPreference?.isChecked = it }
+            }
+
+            launch {
+                viewModel.imagesViaRedlib.collect { imagesViaRedlibPreference?.isChecked = it }
+            }
+
+            launch {
+                viewModel.videosViaRedlib.collect { videosViaRedlibPreference?.isChecked = it }
             }
 
             launch {

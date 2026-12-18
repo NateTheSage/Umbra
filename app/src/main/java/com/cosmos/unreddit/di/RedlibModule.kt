@@ -36,7 +36,8 @@ object RedlibModule {
     ): RedlibMediaProxy {
         return RedlibMediaProxy(
             instances,
-            { preferencesRepository.getMediaViaRedlib() },
+            { preferencesRepository.getImagesViaRedlib() },
+            { preferencesRepository.getVideosViaRedlib() },
             { preferencesRepository.getRedditSource() }
         )
     }

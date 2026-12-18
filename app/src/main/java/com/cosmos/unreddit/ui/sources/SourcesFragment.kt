@@ -55,9 +55,6 @@ class SourcesFragment : BaseFragment() {
         binding.switchScraper.setOnCheckedChangeListener { button, checked ->
             if (button.isPressed) sourcesViewModel.setScraperInAuto(checked)
         }
-        binding.switchMediaRedlib.setOnCheckedChangeListener { button, checked ->
-            if (button.isPressed) sourcesViewModel.setMediaViaRedlib(checked)
-        }
         binding.buttonResetIdentity.setOnClickListener { confirmReset() }
         binding.textRotation.setOnClickListener { chooseRotation() }
         binding.buttonClear.setOnClickListener { sourcesViewModel.clearLog() }
@@ -71,7 +68,6 @@ class SourcesFragment : BaseFragment() {
                 binding.textLog.text = SourcesReport.log(snapshot)
                 binding.switchLegacy.isChecked = snapshot.legacyInAuto
                 binding.switchScraper.isChecked = snapshot.scraperInAuto
-                binding.switchMediaRedlib.isChecked = snapshot.mediaViaRedlib
                 binding.textRotation.text = getString(
                     R.string.sources_identity_rotation,
                     getString(rotationLabel(snapshot.identityRotationDays))

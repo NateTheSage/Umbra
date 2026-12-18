@@ -27,8 +27,18 @@ data class DataPreferences(
         /** Proxy for all connections; see ProxyConfig. Empty: direct. */
         val PROXY = stringPreferencesKey("proxy")
 
-        /** Load Reddit media through the Redlib instance. Unset: only in "Redlib only". */
-        val MEDIA_VIA_REDLIB = booleanPreferencesKey("media_via_redlib")
+        /** Whether Automatic tries the user's Redlib instances. */
+        val REDLIB_IN_AUTO = booleanPreferencesKey("redlib_in_auto")
+
+        /**
+         * Load Reddit images / videos through the Redlib instance. Unset: on only in
+         * "Redlib only" mode.
+         */
+        val IMAGES_VIA_REDLIB = booleanPreferencesKey("images_via_redlib")
+        val VIDEOS_VIA_REDLIB = booleanPreferencesKey("videos_via_redlib")
+
+        /** Earlier single setting for both; read as the default for the two above. */
+        internal val LEGACY_MEDIA_VIA_REDLIB = booleanPreferencesKey("media_via_redlib")
 
         /** Teddit instance, no longer used; removed by [RedditSourceMigration]. */
         internal val LEGACY_TEDDIT_INSTANCE = stringPreferencesKey("reddit_source_instance")

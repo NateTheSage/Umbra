@@ -114,8 +114,8 @@ an OkHttp interceptor on the image, media and download clients (Media3 now plays
 OkHttp) that rewrites Reddit CDN requests to the instance's proxy routes
 (`RedlibUrls.toInstance`, the inverse of `toReddit`). Posts keep their Reddit media URLs,
 so media type detection is unchanged, and posts from Reddit's own API are proxied too.
-Setting: Sources & diagnostics → "Load images and videos through Redlib". Unset means on
-in "Redlib only" mode. When it's on, Reddit media the instance can't carry is refused, not
+Settings → Redlib has separate switches for images and videos (an earlier single setting
+carries over to both). Unset means on in "Redlib only" mode. When it's on, Reddit media the instance can't carry is refused, not
 fetched directly. Not verified against a live instance yet.
 
 **Fix:** Add "Load media through the instance". Keep the instance's `/img`, `/vid`,

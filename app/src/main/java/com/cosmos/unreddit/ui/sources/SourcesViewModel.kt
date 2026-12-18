@@ -63,7 +63,9 @@ class SourcesViewModel @Inject constructor(
             choice = RedditSource.fromValue(routing.source),
             legacyInAuto = routing.legacyInAuto,
             scraperInAuto = routing.scraperInAuto,
-            mediaViaRedlib = mediaProxy.isEnabled(),
+            redlibInAuto = routing.redlibInAuto,
+            imagesViaRedlib = mediaProxy.isEnabled(RedlibMediaProxy.Kind.IMAGE),
+            videosViaRedlib = mediaProxy.isEnabled(RedlibMediaProxy.Kind.VIDEO),
             status = status,
             rateLimit = rateLimitTracker.state,
             identityAppVersion = identity?.appVersion,
@@ -78,13 +80,6 @@ class SourcesViewModel @Inject constructor(
 
     fun setLegacyInAuto(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setAutoUseLegacyJson(enabled) }
-    }
-
-    fun setMediaViaRedlib(enabled: Boolean) {
-        viewModelScope.launch {
-            preferencesRepository.setMediaViaRedlib(enabled)
-            refresh.value++
-        }
     }
 
     fun setScraperInAuto(enabled: Boolean) {

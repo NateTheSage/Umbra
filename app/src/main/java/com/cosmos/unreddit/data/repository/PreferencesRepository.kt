@@ -126,9 +126,12 @@ class PreferencesRepository @Inject constructor(
 
     fun getRoutingPreferences(): Flow<SourceRouter.RoutingPreferences> = combine(
         getRedditSource(),
+        getRedlibInAuto(),
         getAutoUseLegacyJson(),
         getAutoUseScraper()
-    ) { source, legacy, scraper -> SourceRouter.RoutingPreferences(source, legacy, scraper) }
+    ) { source, redlib, legacy, scraper ->
+        SourceRouter.RoutingPreferences(source, redlib, legacy, scraper)
+    }
 
     suspend fun setIdentityRotationDays(days: Int) {
         preferencesDatastore.setValue(DataPreferences.PreferencesKeys.IDENTITY_ROTATION_DAYS, days)
@@ -144,15 +147,31 @@ class PreferencesRepository @Inject constructor(
     fun getProxy(): Flow<String> =
         preferencesDatastore.getValue(DataPreferences.PreferencesKeys.PROXY, "")
 
-    suspend fun setMediaViaRedlib(enabled: Boolean) {
-        preferencesDatastore.setValue(DataPreferences.PreferencesKeys.MEDIA_VIA_REDLIB, enabled)
+    suspend fun setRedlibInAuto(enabled: Boolean) {
+        preferencesDatastore.setValue(DataPreferences.PreferencesKeys.REDLIB_IN_AUTO, enabled)
+    }
+
+    fun getRedlibInAuto(): Flow<Boolean> =
+        preferencesDatastore.getValue(DataPreferences.PreferencesKeys.REDLIB_IN_AUTO, true)
+
+    suspend fun setImagesViaRedlib(enabled: Boolean) {
+        preferencesDatastore.setValue(DataPreferences.PreferencesKeys.IMAGES_VIA_REDLIB, enabled)
+    }
+
+    suspend fun setVideosViaRedlib(enabled: Boolean) {
+        preferencesDatastore.setValue(DataPreferences.PreferencesKeys.VIDEOS_VIA_REDLIB, enabled)
     }
 
     /** Null while the user hasn't chosen; see RedlibMediaProxy. */
-    fun getMediaViaRedlib(): Flow<Boolean?> =
+    fun getImagesViaRedlib(): Flow<Boolean?> = mediaSetting(DataPreferences.PreferencesKeys.IMAGES_VIA_REDLIB)
+
+    /** Null while the user hasn't chosen; see RedlibMediaProxy. */
+    fun getVideosViaRedlib(): Flow<Boolean?> = mediaSetting(DataPreferences.PreferencesKeys.VIDEOS_VIA_REDLIB)
+
+    private fun mediaSetting(key: Preferences.Key<Boolean>): Flow<Boolean?> =
         preferencesDatastore.data
             .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-            .map { it[DataPreferences.PreferencesKeys.MEDIA_VIA_REDLIB] }
+            .map { it[key] ?: it[DataPreferences.PreferencesKeys.LEGACY_MEDIA_VIA_REDLIB] }
 
     suspend fun setRedlibInstances(instances: String) {
         preferencesDatastore.setValue(DataPreferences.PreferencesKeys.REDLIB_INSTANCES, instances)
