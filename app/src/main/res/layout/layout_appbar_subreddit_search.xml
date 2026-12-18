@@ -9,6 +9,7 @@
 
     <com.cosmos.unreddit.ui.common.widget.CardButton
         android:id="@+id/back_card"
+        android:contentDescription="@string/a11y_back"
         android:layout_width="@dimen/app_bar_button_size"
         android:layout_height="@dimen/app_bar_button_size"
         app:layout_constraintTop_toTopOf="parent"
@@ -62,6 +63,7 @@
 
     <com.cosmos.unreddit.ui.common.widget.CardButton
         android:id="@+id/sort_card"
+        android:contentDescription="@string/a11y_sort"
         android:layout_width="@dimen/app_bar_button_size"
         android:layout_height="@dimen/app_bar_button_size"
         app:layout_constraintTop_toTopOf="parent"
@@ -83,6 +85,7 @@
 
     <com.cosmos.unreddit.ui.common.widget.CardButton
         android:id="@+id/cancel_card"
+        android:contentDescription="@string/a11y_close"
         android:layout_width="@dimen/app_bar_button_size"
         android:layout_height="@dimen/app_bar_button_size"
         app:layout_constraintTop_toTopOf="parent"

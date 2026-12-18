@@ -66,18 +66,21 @@
 
     <ImageView
         android:id="@+id/pinned_icon"
+        android:contentDescription="@string/a11y_pinned"
         android:layout_width="@dimen/post_icon_size"
         android:layout_height="@dimen/post_icon_size"
         app:srcCompat="@drawable/ic_pin" />
 
     <ImageView
         android:id="@+id/archived_icon"
+        android:contentDescription="@string/a11y_archived"
         android:layout_width="@dimen/post_icon_size"
         android:layout_height="@dimen/post_icon_size"
         app:srcCompat="@drawable/ic_archive" />
 
     <ImageView
         android:id="@+id/locked_icon"
+        android:contentDescription="@string/a11y_locked"
         android:layout_width="@dimen/post_icon_size"
         android:layout_height="@dimen/post_icon_size"
         app:srcCompat="@drawable/ic_lock" />

@@ -83,6 +83,7 @@
 
         <ImageButton
             android:id="@+id/button_download"
+            android:contentDescription="@string/a11y_download"
             android:layout_width="@dimen/media_button_size"
             android:layout_height="@dimen/media_button_size"
             android:background="?attr/selectableItemBackgroundBorderless"

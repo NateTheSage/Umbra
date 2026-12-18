@@ -31,7 +31,7 @@
         android:scaleType="centerCrop"
         android:elevation="@dimen/post_elevation"
         app:shapeAppearanceOverlay="@style/RoundedImageViewStyle"
-        android:contentDescription="Post preview image"
+        android:contentDescription="@string/a11y_post_image"
         tools:src="@tools:sample/backgrounds/scenic"/>
 
     <TextView
@@ -83,6 +83,8 @@
 
     <com.cosmos.unreddit.ui.common.widget.CardButton
         android:id="@+id/button_type_indicator"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
         android:layout_width="@dimen/app_bar_button_size"
         android:layout_height="@dimen/app_bar_button_size"
         app:layout_constraintStart_toStartOf="@id/image_post_preview"

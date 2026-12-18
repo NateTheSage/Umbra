@@ -2,7 +2,8 @@
  * Vendored from TouchImageView 3.0.3 (https://github.com/MikeOrtiz/TouchImageView).
  * Copyright (c) Michael Ortiz and TouchImageView contributors.
  * Changes: package and R import renamed; gesture overrides updated for
- * the non-null MotionEvent parameters in current Android SDKs.
+ * the non-null MotionEvent parameters in current Android SDKs; accessibility lint
+ * suppressions explained.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy of this software
  * and associated documentation files (the "Software"), to deal in the Software without
@@ -23,6 +24,7 @@ package com.cosmos.unreddit.thirdparty.touchview
 
 import com.cosmos.unreddit.R
 
+import android.annotation.SuppressLint
 import android.annotation.TargetApi
 import android.content.Context
 import android.content.res.Configuration
@@ -146,6 +148,7 @@ open class TouchImageView @JvmOverloads constructor(context: Context, attrs: Att
         scaleType = ScaleType.MATRIX
         setState(State.NONE)
         onDrawReady = false
+        @SuppressLint("ClickableViewAccessibility") // See PrivateOnTouchListener.
         super.setOnTouchListener(PrivateOnTouchListener())
         val attributes = context.theme.obtainStyledAttributes(attrs, R.styleable.TouchImageView, defStyle, 0)
         try {
@@ -898,6 +901,9 @@ open class TouchImageView @JvmOverloads constructor(context: Context, attrs: Att
      * Responsible for all touch events. Handles the heavy lifting of drag and also sends
      * touch events to Scale Detector and Gesture Detector.
      */
+    // Taps reach performClick() through GestureListener.onSingleTapConfirmed, and
+    // TalkBack's activate action calls performClick() directly.
+    @SuppressLint("ClickableViewAccessibility")
     private inner class PrivateOnTouchListener : OnTouchListener {
 
         // Remember last point position for dragging

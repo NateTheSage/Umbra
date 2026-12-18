@@ -9,6 +9,7 @@
          app:pause_icon on the PlayerView in item_video.xml. -->
     <ImageButton
         android:id="@id/exo_play_pause"
+        android:contentDescription="@string/a11y_play_pause"
         style="@style/ExoStyledControls.Button.Center.PlayPause"
         android:layout_width="@dimen/exoplayer_button_size"
         android:layout_height="@dimen/exoplayer_button_size"

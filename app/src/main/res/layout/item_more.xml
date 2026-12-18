@@ -10,6 +10,8 @@
 
     <ImageView
         android:id="@+id/comment_color_indicator"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
         android:layout_width="2dp"
         android:layout_height="0dp"
         app:layout_constraintStart_toStartOf="parent"

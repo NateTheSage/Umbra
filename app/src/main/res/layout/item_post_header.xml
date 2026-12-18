@@ -50,6 +50,8 @@
 
     <com.cosmos.unreddit.ui.common.widget.CardButton
         android:id="@+id/button_type_indicator"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
         android:layout_width="@dimen/app_bar_button_size"
         android:layout_height="@dimen/app_bar_button_size"
         app:layout_constraintStart_toStartOf="@id/image_post"

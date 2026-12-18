@@ -14,7 +14,7 @@
         app:layout_constraintTop_toTopOf="parent"
         android:layout_marginStart="@dimen/post_padding_horizontal"
         android:layout_marginTop="@dimen/post_margin_top_small"
-        android:contentDescription="Upvote icon"
+        android:contentDescription="@string/a11y_score"
         app:srcCompat = "@drawable/ic_votes"/>
 
     <TextView
@@ -46,7 +46,7 @@
         app:layout_constraintBottom_toBottomOf="@id/image_vote_icon"
         app:layout_constraintStart_toEndOf="@id/text_post_ratio"
         android:layout_marginStart="24dp"
-        android:contentDescription="Comments icon"
+        android:contentDescription="@string/a11y_comments"
         app:srcCompat="@drawable/ic_comments"/>
 
     <TextView
@@ -61,6 +61,7 @@
 
     <ImageButton
         android:id="@+id/button_more"
+        android:contentDescription="@string/a11y_more_options"
         android:layout_width="@dimen/post_icon_size"
         android:layout_height="@dimen/post_icon_size"
         app:layout_constraintTop_toTopOf="@id/image_vote_icon"

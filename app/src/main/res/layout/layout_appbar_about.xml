@@ -7,6 +7,7 @@
 
     <com.cosmos.unreddit.ui.common.widget.CardButton
         android:id="@+id/back_card"
+        android:contentDescription="@string/a11y_back"
         android:layout_width="@dimen/app_bar_button_size"
         android:layout_height="@dimen/app_bar_button_size"
         app:layout_constraintTop_toTopOf="parent"
@@ -29,6 +30,7 @@
 
     <ImageButton
         android:id="@+id/button_gitlab"
+        android:contentDescription="@string/a11y_source_code"
         android:layout_width="@dimen/app_bar_button_size"
         android:layout_height="@dimen/app_bar_button_size"
         app:layout_constraintTop_toTopOf="parent"
@@ -40,6 +42,7 @@
 
     <ImageButton
         android:id="@+id/button_matrix"
+        android:contentDescription="@string/a11y_chat"
         android:layout_width="@dimen/app_bar_button_size"
         android:layout_height="@dimen/app_bar_button_size"
         app:layout_constraintTop_toTopOf="parent"
@@ -51,6 +54,7 @@
 
     <ImageButton
         android:id="@+id/button_mail"
+        android:contentDescription="@string/a11y_email"
         android:layout_width="@dimen/app_bar_button_size"
         android:layout_height="@dimen/app_bar_button_size"
         app:layout_constraintTop_toTopOf="parent"
