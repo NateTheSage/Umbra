@@ -103,6 +103,7 @@ class SourceRouter internal constructor(
         val backingOff = chain - ready.toSet()
 
         var lastFailure: Throwable? = null
+        var firstFailure: Pair<BaseRedditSource, Throwable>? = null
         var attempted = false
         suspend fun tryAll(sources: List<BaseRedditSource>): T? {
             for (source in sources) {
@@ -113,6 +114,9 @@ class SourceRouter internal constructor(
                     return source.request().also {
                         recordSuccess(source)
                         log(SourceDiagnostics.Outcome.OK)
+                        firstFailure?.let { (failed, error) ->
+                            diagnostics.reportFallback(kinds.getValue(failed), error, kinds.getValue(source))
+                        }
                     }
                 } catch (e: UnsupportedBySourceException) {
                     // Not a failure: this source never does this. Try the next one.
@@ -128,6 +132,7 @@ class SourceRouter internal constructor(
                     attempted = true
                     log(SourceDiagnostics.Outcome.FAILED, e, recordFailure(source))
                     lastFailure = e
+                    if (firstFailure == null) firstFailure = source to e
                 }
             }
             return null

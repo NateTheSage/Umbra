@@ -11,6 +11,7 @@ import com.cosmos.unreddit.data.remote.api.reddit.model.ListingData
 import com.cosmos.unreddit.data.remote.api.reddit.model.MoreChildren
 import com.squareup.moshi.JsonEncodingException
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
@@ -217,6 +218,25 @@ class SourceRouterTest {
         assertEquals(now + 30_000, status.getValue(SourceKind.REDDIT_APP).pausedUntilMillis)
         assertEquals(now, status.getValue(SourceKind.REDDIT_JSON).lastSuccessAtMillis)
         assertEquals(null, status[SourceKind.REDLIB]) // Unsupported doesn't count either way.
+    }
+
+    @Test
+    fun fallbackIsAnnounced() = runTest {
+        val announced = mutableListOf<SourceDiagnostics.Fallback>()
+        val job = launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) {
+            diagnostics.fallbacks.collect { announced += it }
+        }
+        oauth.failWith = http(429)
+        fetch()
+        job.cancel()
+        assertEquals(
+            listOf(
+                SourceDiagnostics.Fallback(
+                    SourceKind.REDDIT_APP, SourceDiagnostics.FailureKind.RATE_LIMITED, SourceKind.REDDIT_JSON
+                )
+            ),
+            announced
+        )
     }
 
     @Test

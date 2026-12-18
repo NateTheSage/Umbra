@@ -22,10 +22,12 @@ import androidx.navigation.ui.setupWithNavController
 import com.cosmos.unreddit.MainActivity.BottomNavigationState.LEFT_HANDED
 import com.cosmos.unreddit.MainActivity.BottomNavigationState.NOT_INITIALIZED
 import com.cosmos.unreddit.MainActivity.BottomNavigationState.RIGHT_HANDED
+import com.cosmos.unreddit.data.remote.api.reddit.source.SourceDiagnostics
 import com.cosmos.unreddit.databinding.ActivityMainBinding
 import com.cosmos.unreddit.di.NetworkModule
 import com.cosmos.unreddit.ui.policydisclaimer.PolicyDisclaimerDialogFragment
 import com.cosmos.unreddit.ui.postlist.PostListFragment
+import com.cosmos.unreddit.ui.sources.FallbackNotice
 import com.cosmos.unreddit.util.Browsers
 import com.cosmos.unreddit.util.HideBottomViewBehavior
 import com.cosmos.unreddit.util.IncomingLinks
@@ -64,6 +66,11 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     @NetworkModule.GenericOkHttp
     lateinit var okHttpClient: OkHttpClient
 
+    @Inject
+    lateinit var sourceDiagnostics: SourceDiagnostics
+
+    private val fallbackNotice = FallbackNotice()
+
     private var bottomNavigationState: BottomNavigationState = NOT_INITIALIZED
 
     private var policyDisclaimerSnackbar: Snackbar? = null
@@ -98,6 +105,12 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
                         RIGHT_HANDED -> if (leftHandedMode) initBottomNavigationView(true)
                         LEFT_HANDED -> if (!leftHandedMode) initBottomNavigationView(false)
                     }
+                }
+            }
+
+            launch {
+                sourceDiagnostics.fallbacks.collect { fallback ->
+                    fallbackNotice.next(fallback)?.let(::showFallbackNotice)
                 }
             }
 
@@ -275,6 +288,13 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
                 slideOut(binding.bottomNavigation, animate)
             }
         }
+    }
+
+    private fun showFallbackNotice(text: FallbackNotice.Text) {
+        val message = getString(text.reason, getString(text.source)) + " " + getString(text.servedBy)
+        Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG)
+            .apply { if (binding.bottomNavigation.isShown) anchorView = binding.bottomNavigation }
+            .show()
     }
 
     private fun showPolicyDisclaimerSnackbar() {

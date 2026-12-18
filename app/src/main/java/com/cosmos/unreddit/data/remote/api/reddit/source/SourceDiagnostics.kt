@@ -1,6 +1,10 @@
 package com.cosmos.unreddit.data.remote.api.reddit.source
 
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -54,6 +58,24 @@ class SourceDiagnostics(private val clock: () -> Long = System::currentTimeMilli
         val pausedUntilMillis: Long? = null
     )
 
+    /** Why a source was passed over, in terms a user can act on. */
+    enum class FailureKind { RATE_LIMITED, REFUSED, UNREACHABLE, SERVER_ERROR, OTHER }
+
+    /** A request that one source failed and another answered. */
+    data class Fallback(val failed: SourceKind, val reason: FailureKind, val servedBy: SourceKind)
+
+    private val _fallbacks = MutableSharedFlow<Fallback>(
+        extraBufferCapacity = 8,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+
+    /** For the "Reddit is limiting requests; loaded through Redlib" notice. */
+    val fallbacks: SharedFlow<Fallback> = _fallbacks.asSharedFlow()
+
+    fun reportFallback(failed: SourceKind, error: Throwable, servedBy: SourceKind) {
+        _fallbacks.tryEmit(Fallback(failed, failureKind(error), servedBy))
+    }
+
     private val _attempts = MutableStateFlow<List<Attempt>>(emptyList())
 
     /** Newest first. */
@@ -98,6 +120,16 @@ class SourceDiagnostics(private val clock: () -> Long = System::currentTimeMilli
     companion object {
         const val MAX_RECORDS = 100
         private const val MAX_DETAIL = 160
+
+        fun failureKind(error: Throwable): FailureKind = when {
+            error is HttpException && error.code() == 429 -> FailureKind.RATE_LIMITED
+            error is HttpException && error.code() in setOf(401, 403) -> FailureKind.REFUSED
+            error is HttpException && error.code() >= 500 -> FailureKind.SERVER_ERROR
+            error.message?.contains("rate limit", ignoreCase = true) == true -> FailureKind.RATE_LIMITED
+            error is java.net.UnknownHostException || error is java.net.ConnectException ||
+                error is java.net.SocketTimeoutException -> FailureKind.UNREACHABLE
+            else -> FailureKind.OTHER
+        }
 
         private fun describe(error: Throwable): String {
             val text = when (error) {
