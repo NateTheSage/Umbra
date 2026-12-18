@@ -92,6 +92,12 @@ android {
     testOptions {
         // Robolectric needs merged Android resources to inflate layouts in unit tests.
         unitTests.isIncludeAndroidResources = true
+        // ./gradlew testDebugUnitTest --tests '*ThemeRenderTest' -PthemeRenderDir=/tmp/x
+        // draws every layout to a PNG for before/after theme comparisons.
+        val themeRenderDir = providers.gradleProperty("themeRenderDir").orNull
+        unitTests.all { test ->
+            themeRenderDir?.let { test.systemProperty("themeRenderDir", it) }
+        }
     }
 
     buildFeatures {

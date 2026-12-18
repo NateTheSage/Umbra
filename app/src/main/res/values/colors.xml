@@ -93,4 +93,18 @@
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
     <color name="black_25">#40000000</color>
+
+    <!-- Material 3 roles that have no counterpart above. Values reproduce what the old
+         Material Components theme derived, so the migration doesn't change the look. -->
+    <!-- MDC drew text fields' outline and label text with
+         colorOnSurface (colorPrimaryLight) at 38-60%; M3 reads these two roles instead. -->
+    <color name="m3_outline">#619A67EA</color>
+    <color name="m3_on_surface_variant">#999A67EA</color>
+    <!-- MDC snackbar: colorOnSurface at 80% over colorSurface. -->
+    <color name="m3_inverse_surface">#AD84EE</color>
+    <color name="legacy_text_hint">#99000000</color>
+    <color name="legacy_control_highlight">#1F000000</color>
+    <color name="legacy_secondary">#03DAC6</color>
+    <color name="legacy_error">#B00020</color>
+    <color name="legacy_on_error">#FFFFFF</color>
 </resources>

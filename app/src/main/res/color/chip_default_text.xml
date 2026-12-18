@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Material Components chip text: colorOnSurface (colorPrimaryLight) at 87%. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.33" android:color="@color/colorPrimaryLight" android:state_enabled="false"/>
+    <item android:alpha="0.87" android:color="@color/colorPrimaryLight"/>
+</selector>

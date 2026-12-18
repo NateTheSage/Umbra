@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Material Components theme's primary text color (M3 derives its own). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#4DFFFFFF" android:state_enabled="false"/>
+    <item android:color="#FFFFFFFF"/>
+</selector>

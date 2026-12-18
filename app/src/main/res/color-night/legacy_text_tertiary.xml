@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Material Components theme's value (M3 derives its own). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#36FFFFFF" android:state_enabled="false"/>
+    <item android:color="#B3FFFFFF"/>
+</selector>

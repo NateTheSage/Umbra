@@ -44,7 +44,7 @@
                 android:text="@string/sources_section_fallbacks"
                 android:textAppearance="@style/TextAppearanceCategory" />
 
-            <com.google.android.material.materialswitch.MaterialSwitch
+            <androidx.appcompat.widget.SwitchCompat
                 android:id="@+id/switch_legacy"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -52,7 +52,7 @@
                 android:text="@string/sources_fallback_legacy"
                 android:textAppearance="@style/TextAppearancePreference" />
 
-            <com.google.android.material.materialswitch.MaterialSwitch
+            <androidx.appcompat.widget.SwitchCompat
                 android:id="@+id/switch_scraper"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -92,7 +92,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/button_reset_identity"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.App.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -127,7 +127,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/button_copy_crash"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    style="@style/Widget.App.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
@@ -136,7 +136,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/button_clear"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    style="@style/Widget.App.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"

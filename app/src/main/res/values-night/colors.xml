@@ -25,4 +25,10 @@
     <color name="profile_background_8">#FF8A65</color>
     <color name="profile_background_9">#A1887F</color>
     <color name="profile_background_10">#90A4AE</color>
+
+    <color name="m3_inverse_surface">#7F56BF</color>
+    <color name="legacy_text_hint">#B3FFFFFF</color>
+    <color name="legacy_control_highlight">#33FFFFFF</color>
+    <color name="legacy_error">#CF6679</color>
+    <color name="legacy_on_error">#000000</color>
 </resources>

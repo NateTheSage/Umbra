@@ -1,24 +1,101 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
-    <style name="BaseTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <!--
+        Material 3 theme that keeps the app's original Material Components look.
+        Every color role is mapped from the existing palette instead of M3's baseline, and
+        widget styles below pin the shapes, type and colors that M3 would otherwise change.
+        Night values come from values-night/colors.xml.
+    -->
+    <style name="BaseTheme" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/chip_background_color</item>
+        <item name="colorOnPrimaryContainer">@color/text_color</item>
+        <item name="colorPrimaryInverse">@color/colorPrimaryLight</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
+        <!-- Material Components' defaults, which this app never overrode. -->
+        <item name="colorSecondary">@color/legacy_secondary</item>
+        <item name="colorOnSecondary">@color/black</item>
+        <item name="colorError">@color/legacy_error</item>
+        <item name="colorOnError">@color/legacy_on_error</item>
+        <item name="colorSecondaryContainer">@color/chip_background_color</item>
+        <item name="colorOnSecondaryContainer">@color/text_color</item>
+        <item name="colorTertiary">@color/colorSecondaryLight</item>
+        <item name="colorOnTertiary">@color/white</item>
 
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
 
         <item name="android:colorBackground">@color/background</item>
+        <item name="colorOnBackground">@color/text_color</item>
         <item name="colorSurface">@color/background</item>
+        <item name="colorOnSurface">@color/text_color</item>
+        <item name="colorSurfaceVariant">@color/chip_background_color</item>
+        <item name="colorOnSurfaceVariant">@color/m3_on_surface_variant</item>
+        <item name="colorOutline">@color/m3_outline</item>
+        <item name="colorOutlineVariant">@color/m3_outline</item>
+        <item name="colorSurfaceInverse">@color/m3_inverse_surface</item>
+        <item name="colorOnSurfaceInverse">@color/white</item>
+        <!-- M3 layers containers in tones of the surface; the app's surfaces are all flat. -->
+        <item name="colorSurfaceBright">@color/background</item>
+        <item name="colorSurfaceDim">@color/background</item>
+        <item name="colorSurfaceContainerLowest">@color/background</item>
+        <item name="colorSurfaceContainerLow">@color/background</item>
+        <item name="colorSurfaceContainer">@color/background</item>
+        <item name="colorSurfaceContainerHigh">@color/background</item>
+        <item name="colorSurfaceContainerHighest">@color/background</item>
+        <!-- In dark mode only (values-night), raised surfaces keep their faint purple
+             elevation tint; M3 would also tint them in light mode. -->
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="elevationOverlayColor">@color/colorPrimaryLight</item>
+        <!-- AppCompat's 56dp bars (M3: 64dp); every app bar layout is this tall. -->
+        <item name="actionBarSize">56dp</item>
 
-        <item name="colorOnSurface">@color/colorPrimaryLight</item>
+        <!-- The text and control colors the Material Components theme resolved to; M3
+             derives its own from the color roles. Dark values: values-night. -->
+        <item name="android:textColorPrimary">@color/legacy_text_primary</item>
+        <item name="android:textColorSecondary">@color/legacy_text_secondary</item>
+        <item name="android:textColorHint">@color/legacy_text_hint</item>
+        <item name="android:textColorTertiary">@color/legacy_text_tertiary</item>
+        <item name="android:textColorPrimaryDisableOnly">@color/legacy_text_primary_disable_only</item>
+        <item name="android:textColorLink">@color/colorAccent</item>
+        <item name="colorControlNormal">?android:attr/textColorSecondary</item>
+        <item name="colorControlActivated">@color/colorAccent</item>
+        <item name="colorControlHighlight">@color/legacy_control_highlight</item>
 
         <item name="android:textColor">@color/text_color</item>
 
         <item name="preferenceTheme">@style/PreferenceTheme</item>
 
+        <!-- Default widget styles: Material 3 widgets set to the Material Components look. -->
         <item name="switchStyle">@style/SwitchStyle</item>
+        <item name="checkboxStyle">@style/Widget.App.CheckBox</item>
+        <item name="chipGroupStyle">@style/Widget.App.ChipGroup</item>
+        <item name="chipStyle">@style/Widget.App.Chip</item>
+        <item name="appBarLayoutStyle">@style/Widget.MaterialComponents.AppBarLayout.Surface</item>
+        <item name="materialCardViewStyle">@style/Widget.App.CardView</item>
+        <item name="bottomNavigationStyle">@style/Widget.App.BottomNavigationView</item>
+        <item name="tabStyle">@style/Widget.App.TabLayout</item>
+        <item name="materialButtonStyle">@style/Widget.App.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.App.Button.OutlinedButton</item>
+        <item name="borderlessButtonStyle">@style/Widget.App.Button.TextButton</item>
+
+        <!-- Material Components' type for menus and lists, its component corners
+             (4dp/4dp/0dp; M3: 8/12/16dp) and the platform's dialog dim (M3: 32%). -->
+        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.MaterialComponents.Subtitle1</item>
+        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.MaterialComponents.Subtitle1</item>
+        <item name="textAppearanceListItem">@style/TextAppearance.MaterialComponents.Subtitle1</item>
+        <item name="textAppearanceListItemSmall">@style/TextAppearance.MaterialComponents.Subtitle1</item>
+        <item name="textAppearanceListItemSecondary">@style/TextAppearance.MaterialComponents.Body2</item>
+        <item name="android:textAppearanceListItem">@style/TextAppearance.MaterialComponents.Subtitle1</item>
+        <item name="android:textAppearanceListItemSmall">@style/TextAppearance.MaterialComponents.Subtitle1</item>
+        <item name="android:textAppearanceListItemSecondary">@style/TextAppearance.MaterialComponents.Body2</item>
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.MaterialComponents.SmallComponent</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MaterialComponents.MediumComponent</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.MaterialComponents.LargeComponent</item>
+        <item name="android:backgroundDimAmount">0.6</item>
 
         <item name="materialAlertDialogTheme">@style/MaterialAlertDialogTheme</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.App.BottomSheetDialog</item>
@@ -35,7 +112,13 @@
         <item name="postSplashScreenTheme">@style/AppTheme</item>
     </style>
 
-    <style name="CardStyle" parent="Widget.MaterialComponents.CardView">
+    <!-- The default card: M3's default is outlined; the app's cards never were. -->
+    <style name="Widget.App.CardView" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardBackgroundColor">?attr/colorSurface</item>
+        <item name="cardCornerRadius">4dp</item>
+    </style>
+
+    <style name="CardStyle" parent="Widget.App.CardView">
         <item name="cardElevation">0dp</item>
         <item name="cardCornerRadius">15dp</item>
         <item name="android:layout_marginStart">16dp</item>
@@ -54,7 +137,7 @@
         <item name="android:fontFamily">@font/stealth_medium</item>
     </style>
 
-    <style name="ThemeOverlay.App.BottomSheetDialog" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+    <style name="ThemeOverlay.App.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/Widget.BottomSheetDialog</item>
     </style>
 
@@ -65,16 +148,19 @@
         <item name="enableEdgeToEdge">false</item>
     </style>
 
-    <style name="Widget.BottomSheetDialog" parent="Widget.MaterialComponents.BottomSheet.Modal">
-        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.BottomSheetDialog</item>
+    <style name="Widget.BottomSheetDialog" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="shapeAppearance">@style/ShapeAppearance.BottomSheetDialog</item>
+        <item name="shapeAppearanceOverlay">@null</item>
         <item name="backgroundTint">?attr/colorSurface</item>
+        <!-- Material Components' modal elevation, which also sets the dark-mode tint. -->
+        <item name="android:elevation">16dp</item>
     </style>
 
     <style name="Widget.BottomSheetDialog.MediaViewer" parent="Widget.BottomSheetDialog">
         <item name="backgroundTint">@color/black</item>
     </style>
 
-    <style name="ShapeAppearance.BottomSheetDialog" parent="ShapeAppearance.MaterialComponents.LargeComponent">
+    <style name="ShapeAppearance.BottomSheetDialog" parent="">
         <item name="cornerSizeTopRight">16dp</item>
         <item name="cornerSizeTopLeft">16dp</item>
         <item name="cornerFamily">rounded</item>
@@ -215,7 +301,51 @@
         <item name="android:textSize">11sp</item>
     </style>
 
-    <style name="ChipChoiceStyle" parent="Widget.MaterialComponents.Chip.Choice">
+    <!-- The Material Components chip geometry and type: pill shape, no outline, 24dp icon. -->
+    <style name="ShapeAppearance.App.Chip" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <!-- M3 adds 8dp between chip rows; the chips' touch targets already space them. -->
+    <style name="Widget.App.ChipGroup" parent="Widget.Material3.ChipGroup">
+        <item name="chipSpacingVertical">0dp</item>
+    </style>
+
+    <!-- The default chip (award badges are built in code): Material Components' action
+         chip, so award images keep their own colors and get no outline. -->
+    <style name="Widget.App.Chip" parent="Widget.Material3.Chip.Assist">
+        <item name="android:textAppearance">@style/TextAppearance.MaterialComponents.Body2</item>
+        <item name="android:textColor">@color/chip_default_text</item>
+        <item name="chipBackgroundColor">@color/chip_default_background</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.App.Chip</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="chipIconSize">24dp</item>
+        <item name="chipIconTint">@null</item>
+        <item name="chipStartPadding">4dp</item>
+        <item name="chipEndPadding">6dp</item>
+        <item name="iconStartPadding">0dp</item>
+        <item name="iconEndPadding">0dp</item>
+        <item name="textStartPadding">8dp</item>
+        <item name="textEndPadding">6dp</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <style name="ChipChoiceStyle" parent="Widget.Material3.Chip.Filter">
+        <item name="android:textAppearance">@style/TextAppearance.MaterialComponents.Body2</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.App.Chip</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="chipIconSize">24dp</item>
+        <item name="chipIconTint">@null</item>
+        <item name="chipStartPadding">4dp</item>
+        <item name="chipEndPadding">6dp</item>
+        <item name="iconStartPadding">0dp</item>
+        <item name="iconEndPadding">0dp</item>
+        <item name="textStartPadding">8dp</item>
+        <item name="textEndPadding">6dp</item>
+        <item name="checkedIconVisible">false</item>
         <item name="chipIconVisible">true</item>
         <item name="chipBackgroundColor">@color/chip_background_color</item>
         <item name="android:textColor">@color/chip_text_color</item>
@@ -273,21 +403,117 @@
 
     <style name="UserCardStyle" parent="CardStyle"/>
 
-    <style name="ShapeAppearanceButton" parent="ShapeAppearance.MaterialComponents.SmallComponent">
+    <style name="ShapeAppearanceButton" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>
     </style>
 
-    <style name="ThemeOverlayButton" parent="">
+    <style name="ThemeOverlayButton" parent="ThemeOverlay.Material3.Button">
         <item name="colorPrimary">@color/colorPrimaryLight</item>
     </style>
 
-    <style name="ButtonStyle" parent="Widget.MaterialComponents.Button">
+    <style name="ButtonStyle" parent="Widget.App.Button">
         <item name="materialThemeOverlay">@style/ThemeOverlayButton</item>
         <item name="shapeAppearance">@style/ShapeAppearanceButton</item>
     </style>
 
-    <style name="CardButtonStyle" parent="Widget.MaterialComponents.CardView">
+    <!-- The default button: Material Components type, corners, padding and raised look. -->
+    <style name="Widget.App.Button" parent="Widget.Material3.Button">
+        <item name="android:insetTop">6dp</item>
+        <item name="android:insetBottom">6dp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.App.Button.Small</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+        <item name="android:textAppearance">@style/TextAppearance.MaterialComponents.Button</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="elevation">2dp</item>
+        <item name="android:stateListAnimator">@animator/button_raised_state_list_anim</item>
+    </style>
+
+    <style name="Widget.App.Button.TextButton" parent="Widget.Material3.Button.TextButton">
+        <item name="android:insetTop">6dp</item>
+        <item name="android:insetBottom">6dp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.MaterialComponents.Button</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.App.Button.Small</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+        <item name="android:paddingLeft">8dp</item>
+        <item name="android:paddingRight">8dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+    </style>
+
+    <style name="Widget.App.Button.TextButton.Dialog" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textAppearance">@style/TextAppearance.MaterialComponents.Button</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.App.Button.Small</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+    </style>
+
+    <style name="Widget.App.Button.OutlinedButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:insetTop">6dp</item>
+        <item name="android:insetBottom">6dp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.MaterialComponents.Button</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.App.Button.Small</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+        <item name="strokeColor">@color/button_outline_stroke</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+    </style>
+
+    <!-- Material Components' 4dp button corners (M3 buttons are pills). -->
+    <style name="ShapeAppearance.App.Button.Small" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">4dp</item>
+    </style>
+
+    <!-- Text fields keep Material Components' Subtitle1 input type (M3: wider Body Large). -->
+    <style name="Widget.App.TextInputLayout.OutlinedBox" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="materialThemeOverlay">@style/ThemeOverlay.App.TextInputEditText.OutlinedBox</item>
+    </style>
+
+    <style name="ThemeOverlay.App.TextInputEditText.OutlinedBox" parent="ThemeOverlay.Material3.TextInputEditText.OutlinedBox">
+        <item name="editTextStyle">@style/Widget.App.TextInputEditText.OutlinedBox</item>
+    </style>
+
+    <style name="Widget.App.TextInputEditText.OutlinedBox" parent="Widget.Material3.TextInputEditText.OutlinedBox">
+        <item name="android:textAppearance">@style/TextAppearance.MaterialComponents.Subtitle1</item>
+    </style>
+
+    <style name="Widget.App.TextInputLayout.OutlinedBox.ExposedDropdownMenu" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="materialThemeOverlay">@style/ThemeOverlay.App.AutoCompleteTextView.OutlinedBox</item>
+    </style>
+
+    <style name="ThemeOverlay.App.AutoCompleteTextView.OutlinedBox" parent="ThemeOverlay.Material3.AutoCompleteTextView.OutlinedBox">
+        <item name="autoCompleteTextViewStyle">@style/Widget.App.AutoCompleteTextView.OutlinedBox</item>
+    </style>
+
+    <style name="Widget.App.AutoCompleteTextView.OutlinedBox" parent="Widget.Material3.AutoCompleteTextView.OutlinedBox">
+        <item name="android:textAppearance">@style/TextAppearance.MaterialComponents.Subtitle1</item>
+    </style>
+
+    <!-- The Material Components check box: its label type and box differ from M3's. -->
+    <style name="Widget.App.CheckBox" parent="Widget.MaterialComponents.CompoundButton.CheckBox">
+        <item name="buttonTint">@color/checkbox_tint</item>
+    </style>
+
+    <!-- No M3 active-indicator pill and the Material Components 56dp bar height. -->
+    <style name="Widget.App.BottomNavigationView" parent="Widget.Material3.BottomNavigationView">
+        <item name="itemActiveIndicatorStyle">@null</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="backgroundTint">?attr/colorSurface</item>
+        <item name="itemRippleColor">?attr/colorControlHighlight</item>
+    </style>
+
+    <style name="CardButtonStyle" parent="Widget.App.CardView">
         <item name="cardElevation">@dimen/app_bar_button_elevation</item>
         <item name="android:focusable">true</item>
         <item name="android:clickable">true</item>
@@ -336,7 +562,14 @@
         <item name="android:textColor">@color/text_color_secondary</item>
     </style>
 
-    <style name="TabLayoutStyle" parent="Widget.MaterialComponents.TabLayout">
+    <!-- The default tabs: Material Components type, colors and indicator motion. -->
+    <style name="Widget.App.TabLayout" parent="Widget.Material3.TabLayout">
+        <item name="tabTextAppearance">@style/TextAppearance.MaterialComponents.Button</item>
+        <item name="tabTextColor">@color/tab_text_color</item>
+        <item name="tabIndicatorAnimationMode">linear</item>
+    </style>
+
+    <style name="TabLayoutStyle" parent="Widget.App.TabLayout">
         <item name="tabIndicator">@drawable/tab_indicator</item>
         <item name="tabIndicatorFullWidth">false</item>
         <item name="tabIndicatorColor">@color/colorPrimary</item>
@@ -367,7 +600,16 @@
         <item name="android:textSize">20sp</item>
     </style>
 
-    <style name="ChipActionStyle" parent="Widget.MaterialComponents.Chip.Action">
+    <style name="ChipActionStyle" parent="Widget.Material3.Chip.Assist">
+        <item name="android:textAppearance">@style/TextAppearance.MaterialComponents.Body2</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.App.Chip</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+        <item name="chipIconSize">24dp</item>
+        <item name="iconStartPadding">0dp</item>
+        <item name="iconEndPadding">0dp</item>
+        <item name="textStartPadding">8dp</item>
+        <item name="textEndPadding">6dp</item>
+        <item name="elevation">0dp</item>
         <item name="chipBackgroundColor">?attr/colorSurface</item>
         <item name="chipStrokeWidth">1dp</item>
         <item name="chipStrokeColor">@color/colorPrimary</item>
@@ -391,7 +633,15 @@
 
     <!-- Dialog -->
 
-    <style name="MaterialAlertDialogTheme" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+    <style name="MaterialAlertDialogTheme" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.App.Button.TextButton.Dialog</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.App.Button.TextButton.Dialog</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.App.Button.TextButton.Dialog</item>
+        <!-- Material Components' dialog layout: its title and body spacing. -->
+        <item name="materialAlertDialogTitlePanelStyle">@style/MaterialAlertDialog.MaterialComponents.Title.Panel</item>
+        <item name="materialAlertDialogTitleIconStyle">@style/MaterialAlertDialog.MaterialComponents.Title.Icon</item>
+        <!-- The platform's 24dp dialog elevation (M3: 6dp), which also sets the dark-mode tint. -->
+        <item name="android:windowElevation">24dp</item>
         <item name="alertDialogStyle">@style/MaterialAlertDialogStyle</item>
         <item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialogTitleText</item>
         <item name="materialAlertDialogBodyTextStyle">@style/MaterialAlertDialogBodyText</item>
@@ -400,9 +650,11 @@
 
     <style name="MaterialAlertDialogStyle" parent="MaterialAlertDialog.MaterialComponents">
         <item name="shapeAppearance">@style/MaterialAlertDialogShapeAppearance</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+        <item name="backgroundTint">?attr/colorSurface</item>
     </style>
 
-    <style name="MaterialAlertDialogShapeAppearance" parent="ShapeAppearance.MaterialComponents.MediumComponent">
+    <style name="MaterialAlertDialogShapeAppearance" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">16dp</item>
     </style>
@@ -463,7 +715,7 @@
         <item name="android:textColor">@color/white</item>
     </style>
 
-    <style name="Widget.App.PopupMenu" parent="Widget.MaterialComponents.PopupMenu">
+    <style name="Widget.App.PopupMenu" parent="Widget.Material3.PopupMenu">
         <item name="android:popupBackground">@drawable/popup_menu_background</item>
     </style>
 
@@ -473,11 +725,18 @@
         <item name="android:gravity">center</item>
     </style>
 
-    <style name="Widget.App.SnackbarButton" parent="Widget.MaterialComponents.Button.TextButton.Snackbar">
+    <style name="Widget.App.SnackbarButton" parent="Widget.Material3.Button.TextButton.Snackbar">
+        <item name="android:textAppearance">@style/TextAppearance.MaterialComponents.Button</item>
+        <item name="android:paddingLeft">8dp</item>
+        <item name="android:paddingRight">8dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
         <item name="android:textColor">@color/white</item>
     </style>
 
-    <style name="Widget.App.SnackbarTextView" parent="Widget.MaterialComponents.Snackbar.TextView">
+    <style name="Widget.App.SnackbarTextView" parent="Widget.Material3.Snackbar.TextView">
+        <item name="android:textAppearance">@style/TextAppearance.MaterialComponents.Body2</item>
+        <item name="android:alpha">0.87</item>
         <item name="android:textColor">@color/white</item>
     </style>
 

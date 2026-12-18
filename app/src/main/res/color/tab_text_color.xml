@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Material Components tab colors: primary when selected, colorOnSurface at 60% otherwise. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/colorPrimary" android:state_selected="true"/>
+    <item android:alpha="0.60" android:color="@color/colorPrimaryLight"/>
+</selector>
