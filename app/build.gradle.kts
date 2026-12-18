@@ -10,14 +10,19 @@ plugins {
     id("androidx.navigation.safeargs.kotlin")
 }
 
-val keystorePropertiesFile = file("../keystore.properties")
-val keystoreProperties = Properties()
-
-if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
-} else {
-    keystoreProperties["storeFile"] = "keystore.jks"
+// Release signing. Values come from environment variables (CI) or, failing that, from a
+// local, git-ignored keystore.properties. With neither, release builds are left unsigned.
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) FileInputStream(file).use { load(it) }
 }
+
+fun signingValue(env: String, property: String): String? =
+    System.getenv(env)?.takeIf { it.isNotBlank() }
+        ?: keystoreProperties.getProperty(property)?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = signingValue("STEALTH_KEYSTORE_FILE", "storeFile")
+val hasReleaseSigning = releaseStoreFile != null && rootProject.file(releaseStoreFile).exists()
 
 android {
     namespace = Config.namespace
@@ -33,6 +38,11 @@ android {
         versionCode = Config.versionCode
         versionName = Config.versionName
 
+        resValue("string", "app_name", Config.appName)
+        buildConfigField("String", "SOURCE_URL", "\"${Config.sourceUrl}\"")
+        buildConfigField("String", "MATRIX_URL", "\"${Config.matrixUrl}\"")
+        buildConfigField("String", "CONTACT_EMAIL", "\"${Config.contactEmail}\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         vectorDrawables.useSupportLibrary = true
@@ -45,11 +55,13 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            keyAlias = keystoreProperties.getProperty("keyAlias", "")
-            keyPassword = keystoreProperties.getProperty("keyPassword", "")
-            storeFile = file(keystoreProperties["storeFile"] as String)
-            storePassword = keystoreProperties.getProperty("storePassword", "")
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFile!!)
+                storePassword = signingValue("STEALTH_KEYSTORE_PASSWORD", "storePassword")
+                keyAlias = signingValue("STEALTH_KEY_ALIAS", "keyAlias")
+                keyPassword = signingValue("STEALTH_KEY_PASSWORD", "keyPassword")
+            }
         }
     }
 
@@ -61,12 +73,18 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.findByName("release")
         }
         getByName("debug") {
             applicationIdSuffix = ".dev"
             isDebuggable = true
         }
+    }
+
+    // Google's encrypted dependency report is unreadable by F-Droid-style scanners.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     buildFeatures {

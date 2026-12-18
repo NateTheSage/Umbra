@@ -11,6 +11,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.cosmos.unreddit.BuildConfig
@@ -33,9 +34,9 @@ class AboutFragment : BaseFragment() {
 
     private lateinit var creditAdapter: CreditAdapter
 
-    private val gitlabLink by lazy { getString(R.string.gitlab_link) }
-    private val matrixLink by lazy { getString(R.string.matrix_link) }
-    private val email by lazy { getString(R.string.email) }
+    private val sourceLink = BuildConfig.SOURCE_URL
+    private val matrixLink = BuildConfig.MATRIX_URL
+    private val email = BuildConfig.CONTACT_EMAIL
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -93,8 +94,11 @@ class AboutFragment : BaseFragment() {
     private fun initAppBar() {
         binding.appBar.run {
             backCard.setOnClickListener { onBackPressed() }
-            buttonGitlab.setOnClickListener { linkHandler.openBrowser(gitlabLink) }
+            buttonGitlab.isVisible = sourceLink.isNotBlank()
+            buttonGitlab.setOnClickListener { linkHandler.openBrowser(sourceLink) }
+            buttonMatrix.isVisible = matrixLink.isNotBlank()
             buttonMatrix.setOnClickListener { linkHandler.openBrowser(matrixLink) }
+            buttonMail.isVisible = email.isNotBlank()
             buttonMail.setOnClickListener { sendEmail() }
         }
     }
