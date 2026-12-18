@@ -11,8 +11,6 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // Only for TouchImageView; removed once it is replaced (Phase 1, step 6).
-        maven { url = uri("https://jitpack.io") }
     }
 }
 

@@ -11,8 +11,7 @@ import androidx.core.math.MathUtils
 import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.drawerlayout.widget.DrawerLayout
-import com.drakeet.drawer.FullDraggableContainer
-import com.drakeet.drawer.FullDraggableHelper
+import com.cosmos.unreddit.thirdparty.drawer.FullDraggableHelper
 
 class DrawerContent @JvmOverloads constructor(
     context: Context,
@@ -91,7 +90,7 @@ class DrawerContent @JvmOverloads constructor(
     }
 
     /**
-     * From [FullDraggableContainer]
+     * From FullDraggableContainer (com.drakeet.drawer)
      */
     private fun setDrawerToOffset(gravity: Int, offset: Float) {
         val drawerView: View = findDrawerWithGravity(gravity) ?: return
@@ -112,7 +111,7 @@ class DrawerContent @JvmOverloads constructor(
     }
 
     /**
-     * From [FullDraggableContainer]
+     * From FullDraggableContainer (com.drakeet.drawer)
      */
     private fun findDrawerWithGravity(gravity: Int): View? {
         val absHorizGravity = GravityCompat.getAbsoluteGravity(
@@ -131,7 +130,7 @@ class DrawerContent @JvmOverloads constructor(
     }
 
     /**
-     * From [FullDraggableContainer]
+     * From FullDraggableContainer (com.drakeet.drawer)
      */
     private fun getDrawerViewAbsoluteGravity(drawerView: View): Int {
         val gravity = (drawerView.layoutParams as DrawerLayout.LayoutParams).gravity

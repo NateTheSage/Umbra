@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From TouchImageView 3.0.3 (MIT), vendored in thirdparty/touchview. -->
+<resources>
+    <declare-styleable name="TouchImageView">
+        <attr format="boolean" name="zoom_enabled"/>
+    </declare-styleable>
+</resources>
