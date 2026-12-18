@@ -17,6 +17,10 @@ data class DataPreferences(
         /** Redlib instances the user added, one URL per line. Empty: Redlib isn't used. */
         val REDLIB_INSTANCES = stringPreferencesKey("redlib_instances")
 
+        /** Whether Automatic may fall back to the legacy JSON pages and to scraping. */
+        val AUTO_USE_LEGACY_JSON = booleanPreferencesKey("auto_use_legacy_json")
+        val AUTO_USE_SCRAPER = booleanPreferencesKey("auto_use_scraper")
+
         /** Teddit instance, no longer used; removed by [RedditSourceMigration]. */
         internal val LEGACY_TEDDIT_INSTANCE = stringPreferencesKey("reddit_source_instance")
         internal val REDDIT_SOURCE_MIGRATED = booleanPreferencesKey("reddit_source_migrated_v2")

@@ -1,0 +1,96 @@
+package com.cosmos.unreddit.ui.sources
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Toast
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import com.cosmos.unreddit.R
+import com.cosmos.unreddit.databinding.FragmentSourcesBinding
+import com.cosmos.unreddit.ui.base.BaseFragment
+import com.cosmos.unreddit.util.extension.applyWindowInsets
+import com.cosmos.unreddit.util.extension.launchRepeat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.filterNotNull
+
+/** Settings → Sources & diagnostics. */
+@AndroidEntryPoint
+class SourcesFragment : BaseFragment() {
+
+    private var _binding: FragmentSourcesBinding? = null
+    private val binding get() = _binding!!
+
+    private val sourcesViewModel: SourcesViewModel by viewModels()
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentSourcesBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        binding.appBar.run {
+            label.setText(R.string.fragment_sources_label)
+            backCard.setOnClickListener { onBackPressed() }
+        }
+        binding.scroll.applyWindowInsets(left = false, top = false, right = false)
+
+        binding.switchLegacy.setOnCheckedChangeListener { button, checked ->
+            if (button.isPressed) sourcesViewModel.setLegacyInAuto(checked)
+        }
+        binding.switchScraper.setOnCheckedChangeListener { button, checked ->
+            if (button.isPressed) sourcesViewModel.setScraperInAuto(checked)
+        }
+        binding.buttonResetIdentity.setOnClickListener { confirmReset() }
+        binding.buttonClear.setOnClickListener { sourcesViewModel.clearLog() }
+        binding.buttonCopy.setOnClickListener { copyReport() }
+
+        launchRepeat(Lifecycle.State.STARTED) {
+            sourcesViewModel.snapshot.filterNotNull().collect { snapshot ->
+                binding.textStatus.text = SourcesReport.status(snapshot)
+                binding.textLog.text = SourcesReport.log(snapshot)
+                binding.switchLegacy.isChecked = snapshot.legacyInAuto
+                binding.switchScraper.isChecked = snapshot.scraperInAuto
+            }
+        }
+    }
+
+    private fun confirmReset() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.sources_identity_reset)
+            .setMessage(R.string.sources_identity_note)
+            .setPositiveButton(R.string.sources_identity_reset) { _, _ ->
+                sourcesViewModel.resetIdentity()
+                Toast.makeText(requireContext(), R.string.sources_identity_reset_done, Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .show()
+    }
+
+    private fun copyReport() {
+        val snapshot = sourcesViewModel.snapshot.value ?: return
+        val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("Stealth sources report", SourcesReport.full(snapshot)))
+        // Android 13+ shows its own confirmation.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(requireContext(), R.string.sources_report_copied, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}

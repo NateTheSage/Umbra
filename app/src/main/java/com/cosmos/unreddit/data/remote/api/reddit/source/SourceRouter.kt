@@ -31,11 +31,12 @@ import kotlin.coroutines.cancellation.CancellationException
  */
 @Singleton
 class SourceRouter internal constructor(
-    private val selectedSource: () -> Flow<Int>,
+    private val preferences: () -> Flow<RoutingPreferences>,
     private val oauthSource: BaseRedditSource,
     private val redlibSource: BaseRedditSource,
     private val legacySource: BaseRedditSource,
     private val scrapingSource: BaseRedditSource,
+    private val diagnostics: SourceDiagnostics,
     private val clock: () -> Long
 ) : BaseRedditSource {
 
@@ -45,14 +46,32 @@ class SourceRouter internal constructor(
         oauthSource: RedditOAuthSource,
         redlibSource: RedlibSource,
         legacySource: RedditSource,
-        scrapingSource: RedditScrapingSource
+        scrapingSource: RedditScrapingSource,
+        diagnostics: SourceDiagnostics
     ) : this(
-        { preferencesRepository.getRedditSource() },
+        { preferencesRepository.getRoutingPreferences() },
         oauthSource,
         redlibSource,
         legacySource,
         scrapingSource,
+        diagnostics,
         System::currentTimeMillis
+    )
+
+    /** What the router reads from Settings on every request. */
+    data class RoutingPreferences(
+        val source: Int,
+        /** In Automatic, fall back to the public www.reddit.com JSON pages. */
+        val legacyInAuto: Boolean = true,
+        /** In Automatic, fall back to old.reddit.com scraping. */
+        val scraperInAuto: Boolean = true
+    )
+
+    private val kinds = mapOf(
+        oauthSource to SourceKind.REDDIT_APP,
+        redlibSource to SourceKind.REDLIB,
+        legacySource to SourceKind.REDDIT_JSON,
+        scrapingSource to SourceKind.SCRAPER
     )
 
     private class Health {
@@ -72,6 +91,7 @@ class SourceRouter internal constructor(
      * implement (it returns an empty result for those, which must not count as an answer).
      */
     private suspend fun <T> route(
+        operation: String,
         scrapingSupported: Boolean = true,
         request: suspend BaseRedditSource.() -> T
     ): T {
@@ -84,15 +104,27 @@ class SourceRouter internal constructor(
         var attempted = false
         suspend fun tryAll(sources: List<BaseRedditSource>): T? {
             for (source in sources) {
+                val started = clock()
+                fun log(outcome: SourceDiagnostics.Outcome, error: Throwable? = null, pausedUntil: Long? = null) =
+                    diagnostics.record(kinds.getValue(source), operation, outcome, clock() - started, error, pausedUntil)
                 try {
-                    return source.request().also { recordSuccess(source) }
+                    return source.request().also {
+                        recordSuccess(source)
+                        log(SourceDiagnostics.Outcome.OK)
+                    }
                 } catch (e: UnsupportedBySourceException) {
                     // Not a failure: this source never does this. Try the next one.
+                    log(SourceDiagnostics.Outcome.UNSUPPORTED, e)
                     if (lastFailure == null) lastFailure = e
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Throwable) {
-                    if (!isSourceFailure(e)) throw e
+                    if (!isSourceFailure(e)) {
+                        log(SourceDiagnostics.Outcome.CONTENT_ERROR, e)
+                        throw e
+                    }
                     attempted = true
-                    recordFailure(source)
+                    log(SourceDiagnostics.Outcome.FAILED, e, recordFailure(source))
                     lastFailure = e
                 }
             }
@@ -106,12 +138,13 @@ class SourceRouter internal constructor(
     }
 
     private suspend fun chain(scrapingSupported: Boolean): List<BaseRedditSource> {
-        return when (SourceChoice.fromValue(selectedSource().first())) {
+        val settings = preferences().first()
+        return when (SourceChoice.fromValue(settings.source)) {
             SourceChoice.AUTO -> listOfNotNull(
                 oauthSource,
                 redlibSource, // Skipped unless the user added an instance.
-                legacySource,
-                scrapingSource.takeIf { scrapingSupported }
+                legacySource.takeIf { settings.legacyInAuto },
+                scrapingSource.takeIf { scrapingSupported && settings.scraperInAuto }
             )
             SourceChoice.REDDIT_APP -> listOf(oauthSource)
             SourceChoice.REDLIB -> listOf(redlibSource)
@@ -129,12 +162,14 @@ class SourceRouter internal constructor(
         }
     }
 
-    private fun recordFailure(source: BaseRedditSource) = synchronized(health) {
-        health.getValue(source).apply {
+    /** Returns when the source may be tried again. */
+    private fun recordFailure(source: BaseRedditSource): Long = synchronized(health) {
+        health.getValue(source).run {
             failures++
             val delay = (BASE_BACKOFF_MILLIS shl (failures - 1).coerceAtMost(5))
                 .coerceAtMost(MAX_BACKOFF_MILLIS)
             retryAtMillis = clock() + delay
+            retryAtMillis
         }
     }
 
@@ -145,10 +180,10 @@ class SourceRouter internal constructor(
         sort: Sort,
         timeSorting: TimeSorting?,
         after: String?
-    ): Listing = route { getSubreddit(subreddit, sort, timeSorting, after) }
+    ): Listing = route("subreddit") { getSubreddit(subreddit, sort, timeSorting, after) }
 
     override suspend fun getSubredditInfo(subreddit: String): Child =
-        route { getSubredditInfo(subreddit) }
+        route("subreddit info") { getSubredditInfo(subreddit) }
 
     override suspend fun searchInSubreddit(
         subreddit: String,
@@ -156,57 +191,68 @@ class SourceRouter internal constructor(
         sort: Sort?,
         timeSorting: TimeSorting?,
         after: String?
-    ): Listing = route(scrapingSupported = false) {
+    ): Listing = route("search in subreddit", scrapingSupported = false) {
         searchInSubreddit(subreddit, query, sort, timeSorting, after)
     }
 
     override suspend fun getPost(permalink: String, limit: Int?, sort: Sort): List<Listing> =
-        route { getPost(permalink, limit, sort) }
+        route("post") { getPost(permalink, limit, sort) }
 
     override suspend fun getMoreChildren(children: String, linkId: String): MoreChildren =
         if (children.startsWith(RedlibParser.MORE_PREFIX)) {
             // A "More replies" stub from a Redlib page: only Redlib can expand it.
-            redlibSource.getMoreChildren(children, linkId)
+            val started = clock()
+            try {
+                redlibSource.getMoreChildren(children, linkId).also {
+                    diagnostics.record(SourceKind.REDLIB, "more comments", SourceDiagnostics.Outcome.OK, clock() - started)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                val outcome = if (isSourceFailure(e)) SourceDiagnostics.Outcome.FAILED else SourceDiagnostics.Outcome.CONTENT_ERROR
+                diagnostics.record(SourceKind.REDLIB, "more comments", outcome, clock() - started, e)
+                throw e
+            }
         } else {
-            route(scrapingSupported = false) { getMoreChildren(children, linkId) }
+            route("more comments", scrapingSupported = false) { getMoreChildren(children, linkId) }
         }
 
-    override suspend fun getUserInfo(user: String): Child = route { getUserInfo(user) }
+    override suspend fun getUserInfo(user: String): Child = route("user info") { getUserInfo(user) }
 
     override suspend fun getUserPosts(
         user: String,
         sort: Sort,
         timeSorting: TimeSorting?,
         after: String?
-    ): Listing = route { getUserPosts(user, sort, timeSorting, after) }
+    ): Listing = route("user posts") { getUserPosts(user, sort, timeSorting, after) }
 
     override suspend fun getUserComments(
         user: String,
         sort: Sort,
         timeSorting: TimeSorting?,
         after: String?
-    ): Listing = route { getUserComments(user, sort, timeSorting, after) }
+    ): Listing = route("user comments") { getUserComments(user, sort, timeSorting, after) }
 
     override suspend fun searchPost(
         query: String,
         sort: Sort?,
         timeSorting: TimeSorting?,
         after: String?
-    ): Listing = route(scrapingSupported = false) { searchPost(query, sort, timeSorting, after) }
+    ): Listing = route("search posts", scrapingSupported = false) { searchPost(query, sort, timeSorting, after) }
 
     override suspend fun searchUser(
         query: String,
         sort: Sort?,
         timeSorting: TimeSorting?,
         after: String?
-    ): Listing = route(scrapingSupported = false) { searchUser(query, sort, timeSorting, after) }
+    ): Listing = route("search users", scrapingSupported = false) { searchUser(query, sort, timeSorting, after) }
 
     override suspend fun searchSubreddit(
         query: String,
         sort: Sort?,
         timeSorting: TimeSorting?,
         after: String?
-    ): Listing = route { searchSubreddit(query, sort, timeSorting, after) }
+    ): Listing = route("search subreddits") { searchSubreddit(query, sort, timeSorting, after) }
 
     //endregion
 

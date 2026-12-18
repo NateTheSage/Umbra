@@ -25,13 +25,19 @@ class SourceRouterTest {
 
     private var now = 0L
     private var choice = RedditSource.AUTO
+    private var legacyInAuto = true
+    private var scraperInAuto = true
+    private val diagnostics = SourceDiagnostics { now }
 
     private val oauth = FakeSource("oauth")
     private val redlib = FakeSource("redlib").apply { unsupported = true }
     private val legacy = FakeSource("legacy")
     private val scraping = FakeSource("scraping")
 
-    private val router = SourceRouter({ flowOf(choice.value) }, oauth, redlib, legacy, scraping, { now })
+    private val router = SourceRouter(
+        { flowOf(SourceRouter.RoutingPreferences(choice.value, legacyInAuto, scraperInAuto)) },
+        oauth, redlib, legacy, scraping, diagnostics, { now }
+    )
 
     private suspend fun fetch() = router.getSubreddit("pics", Sort.HOT, null)
 
@@ -157,6 +163,48 @@ class SourceRouterTest {
         router.getMoreChildren("redlib:c1:2", "t3_x")
         assertEquals(1, redlib.calls)
         assertEquals(0, oauth.calls)
+    }
+
+    @Test
+    fun fallbackSwitchesLeaveSourcesOutOfAutomatic() = runTest {
+        oauth.failWith = http(429)
+        legacyInAuto = false
+        assertSame(scraping.listing, fetch())
+        assertEquals(0, legacy.calls)
+
+        now += 10 * 60_000
+        scraperInAuto = false
+        expectFailure(429)
+    }
+
+    @Test
+    fun everyAttemptIsRecorded() = runTest {
+        oauth.failWith = http(403, "<html>blocked</html>")
+        fetch()
+
+        val attempts = diagnostics.attempts.value.reversed()
+        assertEquals(
+            listOf(
+                SourceKind.REDDIT_APP to SourceDiagnostics.Outcome.FAILED,
+                SourceKind.REDLIB to SourceDiagnostics.Outcome.UNSUPPORTED,
+                SourceKind.REDDIT_JSON to SourceDiagnostics.Outcome.OK
+            ),
+            attempts.map { it.source to it.outcome }
+        )
+        assertEquals("subreddit", attempts[0].operation)
+        assertEquals("HTTP 403", attempts[0].detail)
+
+        val status = diagnostics.status.value
+        assertEquals(now + 30_000, status.getValue(SourceKind.REDDIT_APP).pausedUntilMillis)
+        assertEquals(now, status.getValue(SourceKind.REDDIT_JSON).lastSuccessAtMillis)
+        assertEquals(null, status[SourceKind.REDLIB]) // Unsupported doesn't count either way.
+    }
+
+    @Test
+    fun contentErrorsAreRecordedAsSuch() = runTest {
+        oauth.failWith = http(404)
+        expectFailure(404)
+        assertEquals(SourceDiagnostics.Outcome.CONTENT_ERROR, diagnostics.attempts.value.single().outcome)
     }
 
     @Test

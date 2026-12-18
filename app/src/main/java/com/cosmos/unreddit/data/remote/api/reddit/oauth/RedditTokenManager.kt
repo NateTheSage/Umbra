@@ -74,6 +74,12 @@ class RedditTokenManager(
         identity!!
     }
 
+    /** When the stored token expires, without fetching one; null if there is none. */
+    suspend fun tokenExpiry(): Long? = mutex.withLock {
+        ensureLoaded()
+        token?.expiresAtMillis
+    }
+
     /** Becomes a new "device": new identity, no token, no loid or session. */
     suspend fun resetIdentity() = mutex.withLock {
         val newIdentity = DeviceIdentity.generate(appVersions())

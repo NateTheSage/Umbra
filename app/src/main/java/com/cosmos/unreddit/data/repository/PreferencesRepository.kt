@@ -12,10 +12,12 @@ import com.cosmos.unreddit.data.model.preferences.MediaPreferences
 import com.cosmos.unreddit.data.model.preferences.PolicyDisclaimerPreferences
 import com.cosmos.unreddit.data.model.preferences.ProfilePreferences
 import com.cosmos.unreddit.data.model.preferences.UiPreferences
+import com.cosmos.unreddit.data.remote.api.reddit.source.SourceRouter
 import com.cosmos.unreddit.util.extension.getValue
 import com.cosmos.unreddit.util.extension.setValue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 import javax.inject.Inject
@@ -107,6 +109,26 @@ class PreferencesRepository @Inject constructor(
             defaultValue
         )
     }
+
+    suspend fun setAutoUseLegacyJson(enabled: Boolean) {
+        preferencesDatastore.setValue(DataPreferences.PreferencesKeys.AUTO_USE_LEGACY_JSON, enabled)
+    }
+
+    fun getAutoUseLegacyJson(): Flow<Boolean> =
+        preferencesDatastore.getValue(DataPreferences.PreferencesKeys.AUTO_USE_LEGACY_JSON, true)
+
+    suspend fun setAutoUseScraper(enabled: Boolean) {
+        preferencesDatastore.setValue(DataPreferences.PreferencesKeys.AUTO_USE_SCRAPER, enabled)
+    }
+
+    fun getAutoUseScraper(): Flow<Boolean> =
+        preferencesDatastore.getValue(DataPreferences.PreferencesKeys.AUTO_USE_SCRAPER, true)
+
+    fun getRoutingPreferences(): Flow<SourceRouter.RoutingPreferences> = combine(
+        getRedditSource(),
+        getAutoUseLegacyJson(),
+        getAutoUseScraper()
+    ) { source, legacy, scraper -> SourceRouter.RoutingPreferences(source, legacy, scraper) }
 
     suspend fun setRedlibInstances(instances: String) {
         preferencesDatastore.setValue(DataPreferences.PreferencesKeys.REDLIB_INSTANCES, instances)

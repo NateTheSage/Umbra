@@ -163,6 +163,11 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             }
         }
 
+        findPreference<Preference>("sources_status")?.setOnPreferenceClickListener {
+            findNavController().navigate(PreferencesFragmentDirections.openSources(), navOptions)
+            true
+        }
+
         privacyEnhancerPreference = findPreference<Preference?>(
             DataPreferences.PreferencesKeys.PRIVACY_ENHANCER.name
         )?.apply {

@@ -159,6 +159,23 @@
     <string name="dialog_redlib_instances_public">Public list</string>
     <string name="dialog_redlib_instances_invalid">Not a valid HTTPS address: %1$s</string>
     <string name="dialog_redlib_public_title">Public Redlib instances</string>
+    <string name="preference_sources_status">Sources &amp; diagnostics</string>
+    <string name="preference_sources_status_summary">What each source is doing, recent requests, device identity</string>
+    <string name="fragment_sources_label">Sources &amp; diagnostics</string>
+    <string name="sources_section_status">Status</string>
+    <string name="sources_section_fallbacks">Automatic mode fallbacks</string>
+    <string name="sources_fallback_legacy">Use Reddit\'s public JSON pages</string>
+    <string name="sources_fallback_scraper">Use old.reddit.com scraping</string>
+    <string name="sources_fallbacks_note">Tried after Reddit\'s app API and your Redlib instances. Reddit blocks most of these requests now; turning them off makes failures show sooner.</string>
+    <string name="sources_section_identity">Device identity</string>
+    <string name="sources_identity_note">To use Reddit\'s API without an account, the app presents itself as the official Reddit app on a made-up device. Resetting creates a new one and drops the current anonymous token.</string>
+    <string name="sources_identity_reset">Reset device identity</string>
+    <string name="sources_identity_reset_done">New device identity created</string>
+    <string name="sources_section_log">Recent requests</string>
+    <string name="sources_log_note">Kept only while the app is open. Tokens and device IDs are never shown or copied.</string>
+    <string name="sources_copy_report">Copy report</string>
+    <string name="sources_clear_log">Clear</string>
+    <string name="sources_report_copied">Report copied</string>
     <string name="preference_reddit_source_reddit_scrap">Reddit (Web Scraping)</string>
 
     <string name="preference_backup">Import/Export</string>

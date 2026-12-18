@@ -21,7 +21,16 @@
         <action
             android:id="@+id/openPrivacyEnhancer"
             app:destination="@id/privacyEnhancerFragment"/>
+
+        <action
+            android:id="@+id/openSources"
+            app:destination="@id/sourcesFragment"/>
     </fragment>
+
+    <fragment
+        android:id="@+id/sourcesFragment"
+        android:name="com.cosmos.unreddit.ui.sources.SourcesFragment"
+        tools:layout="@layout/fragment_sources"/>
 
     <fragment
         android:id="@+id/aboutFragment"

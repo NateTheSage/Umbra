@@ -54,6 +54,30 @@ class RedlibInstances(
         }
     }
 
+    data class InstanceStatus(
+        val url: HttpUrl,
+        val failures: Int,
+        val pausedUntilMillis: Long?,
+        val lastWorked: Boolean
+    )
+
+    /** The configured instances with their current health, for the Sources screen. */
+    suspend fun status(): List<InstanceStatus> {
+        val all = configuredList()
+        return mutex.withLock {
+            val now = clock()
+            all.map { url ->
+                val entry = health[url]
+                InstanceStatus(
+                    url = url,
+                    failures = entry?.failures ?: 0,
+                    pausedUntilMillis = entry?.retryAtMillis?.takeIf { it > now },
+                    lastWorked = url == preferred
+                )
+            }
+        }
+    }
+
     suspend fun recordSuccess(instance: HttpUrl) = mutex.withLock {
         health.remove(instance)
         preferred = instance
