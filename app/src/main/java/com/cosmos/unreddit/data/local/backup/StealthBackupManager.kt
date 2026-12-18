@@ -16,10 +16,10 @@ import com.squareup.moshi.Types
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import okio.buffer
-import okio.sink
-import okio.source
-import okio.use
+import okio.Buffer
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -45,25 +45,45 @@ class StealthBackupManager @Inject constructor(
     defaultDispatcher
 ) {
 
-    override suspend fun import(uri: Uri): Result<List<Profile>> {
+    override suspend fun import(uri: Uri, passphrase: CharArray?): Result<List<Profile>> {
         val adapter = moshi.adapter<List<Profile>>(
             Types.newParameterizedType(List::class.java, Profile::class.java)
         )
 
         return runCatching {
             withContext(ioDispatcher) {
-                appContext.contentResolver.openInputStream(uri)?.use { inputStream ->
-                    inputStream.source().buffer().use { bufferedSource ->
-                        adapter.fromJson(bufferedSource)
-                    }
-                } ?: emptyList()
+                val bytes = appContext.contentResolver.openInputStream(uri)?.use { input ->
+                    readLimited(input)
+                } ?: return@withContext emptyList()
+
+                val json = if (BackupCrypto.isEncrypted(bytes)) {
+                    val key = passphrase?.takeIf { it.isNotEmpty() }
+                        ?: throw BackupCrypto.PassphraseRequiredException()
+                    BackupCrypto.decrypt(bytes, key)
+                } else {
+                    bytes
+                }
+                adapter.fromJson(Buffer().write(json)) ?: emptyList()
             }
         }.onSuccess { profiles ->
             insertProfiles(profiles)
         }
     }
 
-    override suspend fun export(uri: Uri): Result<List<Profile>> {
+    /** Refuses files over [MAX_IMPORT_BYTES] before parsing anything. */
+    private fun readLimited(input: InputStream): ByteArray {
+        val out = ByteArrayOutputStream()
+        val chunk = ByteArray(64 * 1024)
+        while (true) {
+            val read = input.read(chunk)
+            if (read < 0) break
+            out.write(chunk, 0, read)
+            if (out.size() > MAX_IMPORT_BYTES) throw IOException("Backup file is too large")
+        }
+        return out.toByteArray()
+    }
+
+    override suspend fun export(uri: Uri, passphrase: CharArray?): Result<List<Profile>> {
         val profiles = getProfiles()
 
         val adapter = moshi.adapter<List<Profile>>(
@@ -72,13 +92,21 @@ class StealthBackupManager @Inject constructor(
 
         return runCatching {
             withContext(ioDispatcher) {
-                appContext.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                    outputStream.sink().buffer().use { bufferedSink ->
-                        adapter.toJson(bufferedSink, profiles)
-                    }
+                val json = Buffer().also { adapter.toJson(it, profiles) }.readByteArray()
+                val content = if (passphrase != null && passphrase.isNotEmpty()) {
+                    BackupCrypto.encrypt(json, passphrase).also { json.fill(0) }
+                } else {
+                    json
                 }
+                appContext.contentResolver.openOutputStream(uri, "wt")?.use { it.write(content) }
+                    ?: throw IOException("Can't write to the chosen file")
             }
             profiles
         }
+    }
+
+    companion object {
+        /** Far above any real backup; stops a huge file from exhausting memory. */
+        const val MAX_IMPORT_BYTES = 50 * 1024 * 1024
     }
 }

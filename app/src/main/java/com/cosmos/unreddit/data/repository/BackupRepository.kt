@@ -18,12 +18,16 @@ class BackupRepository @Inject constructor(
     private val redditBackupManager: RedditBackupManager
 ) {
 
-    fun importProfiles(uri: Uri, type: BackupType): Flow<Resource<List<Profile>>> = flow {
+    fun importProfiles(
+        uri: Uri,
+        type: BackupType,
+        passphrase: CharArray? = null
+    ): Flow<Resource<List<Profile>>> = flow {
         emit(Resource.Loading<List<Profile>>())
 
         val backupManager = getBackupManager(type)
         backupManager
-            .import(uri)
+            .import(uri, passphrase)
             .onSuccess { profiles ->
                 emit(Resource.Success(profiles))
             }
@@ -32,12 +36,16 @@ class BackupRepository @Inject constructor(
             }
     }
 
-    fun exportProfiles(uri: Uri, type: BackupType): Flow<Resource<List<Profile>>> = flow {
+    fun exportProfiles(
+        uri: Uri,
+        type: BackupType,
+        passphrase: CharArray? = null
+    ): Flow<Resource<List<Profile>>> = flow {
         emit(Resource.Loading<List<Profile>>())
 
         val backupManager = getBackupManager(type)
         backupManager
-            .export(uri)
+            .export(uri, passphrase)
             .onSuccess { profiles ->
                 emit(Resource.Success(profiles))
             }

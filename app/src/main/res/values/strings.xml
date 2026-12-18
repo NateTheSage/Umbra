@@ -159,6 +159,11 @@
     <string name="dialog_redlib_instances_public">Public list</string>
     <string name="dialog_redlib_instances_invalid">Not a valid HTTPS address: %1$s</string>
     <string name="dialog_redlib_public_title">Public Redlib instances</string>
+    <string name="backup_passphrase_hint_backup">Passphrase (optional, encrypts the file)</string>
+    <string name="backup_passphrase_hint_restore">Passphrase (encrypted backups only)</string>
+    <string name="backup_passphrase_required">This backup is encrypted. Go back and enter its passphrase.</string>
+    <string name="backup_passphrase_wrong">Wrong passphrase, or the file is damaged.</string>
+    <string name="backup_passphrase_unsupported">This backup was made by a newer version of the app.</string>
     <string name="toast_link_cannot_open">Can\'t open this link</string>
     <string name="dialog_gfycat_gone_title">Gfycat has shut down</string>
     <string name="dialog_gfycat_gone_message">Gfycat closed in 2023 and its videos are gone. The Internet Archive may have kept a copy of this one.</string>

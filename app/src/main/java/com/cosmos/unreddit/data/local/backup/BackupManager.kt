@@ -76,7 +76,9 @@ sealed class BackupManager(
         }
     }
 
-    abstract suspend fun import(uri: Uri): Result<List<Profile>>
+    /** @param passphrase for encrypted backups; ignored by formats that can't be encrypted. */
+    abstract suspend fun import(uri: Uri, passphrase: CharArray? = null): Result<List<Profile>>
 
-    abstract suspend fun export(uri: Uri): Result<List<Profile>>
+    /** @param passphrase encrypts the file when given (see BackupCrypto). */
+    abstract suspend fun export(uri: Uri, passphrase: CharArray? = null): Result<List<Profile>>
 }

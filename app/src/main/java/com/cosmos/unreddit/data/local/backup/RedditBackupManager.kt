@@ -46,7 +46,7 @@ class RedditBackupManager @Inject constructor(
     defaultDispatcher
 ) {
 
-    override suspend fun import(uri: Uri): Result<List<Profile>> {
+    override suspend fun import(uri: Uri, passphrase: CharArray?): Result<List<Profile>> {
         val adapter = moshi.adapter(Listing::class.java)
         val profiles = mutableListOf<Profile>()
 
@@ -82,7 +82,7 @@ class RedditBackupManager @Inject constructor(
         }
     }
 
-    override suspend fun export(uri: Uri): Result<List<Profile>> {
+    override suspend fun export(uri: Uri, passphrase: CharArray?): Result<List<Profile>> {
         throw UnsupportedOperationException("Cannot export profiles to Reddit format")
     }
 }

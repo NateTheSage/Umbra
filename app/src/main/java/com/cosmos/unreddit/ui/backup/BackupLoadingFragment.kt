@@ -9,6 +9,7 @@ import androidx.hilt.navigation.fragment.hiltNavGraphViewModels
 import androidx.lifecycle.Lifecycle
 import coil3.load
 import com.cosmos.unreddit.R
+import com.cosmos.unreddit.data.local.backup.BackupCrypto
 import com.cosmos.unreddit.data.model.Resource
 import com.cosmos.unreddit.data.model.backup.BackupType
 import com.cosmos.unreddit.data.model.backup.Profile
@@ -69,11 +70,19 @@ class BackupLoadingFragment : BaseFragment() {
                     load(R.drawable.image_failed)
                 }
                 setResultText(false)
+                passphraseError(status.throwable)?.let { binding.textResult.text = getString(it) }
             }
             is Resource.Loading -> {
                 // ignore
             }
         }
+    }
+
+    private fun passphraseError(throwable: Throwable?): Int? = when (throwable) {
+        is BackupCrypto.PassphraseRequiredException -> R.string.backup_passphrase_required
+        is BackupCrypto.WrongPassphraseException -> R.string.backup_passphrase_wrong
+        is BackupCrypto.UnsupportedFormatException -> R.string.backup_passphrase_unsupported
+        else -> null
     }
 
     private fun setResultText(success: Boolean) {

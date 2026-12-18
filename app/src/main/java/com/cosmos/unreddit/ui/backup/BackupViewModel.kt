@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -42,6 +43,16 @@ class BackupViewModel @Inject constructor(
 
     private var operationJob: Job? = null
 
+    /** Kept only until the operation runs, then wiped. */
+    private var passphrase: CharArray? = null
+
+    fun setPassphrase(value: CharArray?) {
+        passphrase?.fill(' ')
+        passphrase = value?.takeIf { it.isNotEmpty() }
+    }
+
+    private fun takePassphrase(): CharArray? = passphrase.also { passphrase = null }
+
     fun runOperation() {
         Util.let(operation.value, chosenUri.value) { operation, uri ->
             when (operation) {
@@ -61,7 +72,9 @@ class BackupViewModel @Inject constructor(
 
     private fun backup(uri: Uri): Job {
         return viewModelScope.launch {
-            backupRepository.exportProfiles(uri, BackupType.STEALTH)
+            val key = takePassphrase()
+            backupRepository.exportProfiles(uri, BackupType.STEALTH, key)
+                .onCompletion { key?.fill(' ') }
                 .collect {
                     _operationStatus.value = it
                 }
@@ -70,7 +83,9 @@ class BackupViewModel @Inject constructor(
 
     private fun restore(type: BackupType, uri: Uri): Job {
         return viewModelScope.launch {
-            backupRepository.importProfiles(uri, type)
+            val key = takePassphrase()
+            backupRepository.importProfiles(uri, type, key)
+                .onCompletion { key?.fill(' ') }
                 .collect {
                     _operationStatus.value = it
                 }

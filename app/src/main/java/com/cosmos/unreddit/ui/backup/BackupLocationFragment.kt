@@ -7,6 +7,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.navGraphViewModels
 import com.cosmos.unreddit.R
@@ -78,6 +80,10 @@ class BackupLocationFragment : BaseFragment() {
 
         bindViewModel()
 
+        binding.editPassphrase.doAfterTextChanged { text ->
+            backupViewModel.setPassphrase(text?.let { CharArray(it.length) { i -> it[i] } })
+        }
+
         binding.pickButton.setOnClickListener {
             backupViewModel.operation.value?.let { operation ->
                 pickFile(operation)
@@ -93,6 +99,7 @@ class BackupLocationFragment : BaseFragment() {
                     backupViewModel.backupType
                 ) { operation, type ->
                     setExplanationText(operation, type)
+                    setPassphraseField(operation, type)
                 }.collect()
             }
 
@@ -102,6 +109,19 @@ class BackupLocationFragment : BaseFragment() {
                 }
             }
         }
+    }
+
+    /**
+     * Stealth backups can be encrypted: an optional passphrase when saving, and the
+     * passphrase of an encrypted file when restoring. Reddit exports can't be.
+     */
+    private fun setPassphraseField(operation: BackupFragment.Operation?, backupType: BackupType?) {
+        val usable = operation == BACKUP || backupType == BackupType.STEALTH
+        binding.inputPassphrase.isVisible = usable
+        binding.inputPassphrase.hint = getString(
+            if (operation == BACKUP) R.string.backup_passphrase_hint_backup else R.string.backup_passphrase_hint_restore
+        )
+        if (!usable) backupViewModel.setPassphrase(null)
     }
 
     private fun setExplanationText(operation: BackupFragment.Operation?, backupType: BackupType?) {

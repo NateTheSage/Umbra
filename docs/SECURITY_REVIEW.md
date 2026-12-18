@@ -20,7 +20,7 @@ the rest are open.
 | S-02 | Medium | Cleartext HTTP allowed to redgifs.com and i.imgur.com | **Fixed** |
 | S-03 | Medium | Android backups upload history, saved posts and settings | **Fixed** |
 | S-04 | Medium | "Redlib only" still loads media from Reddit, exposing the IP | **Fixed** |
-| S-05 | Medium | Backup export is unencrypted JSON | Phase 4 |
+| S-05 | Medium | Backup export is unencrypted JSON | **Fixed** |
 | S-06 | Medium | Download notifications show the image on the lock screen | **Fixed** |
 | S-07 | Low | Redgifs URLs can inject HTTP headers into later media requests | **Fixed** |
 | S-08 | Low | Crash logs kept forever on external storage | **Fixed** |
@@ -123,6 +123,13 @@ fetched directly. Not verified against a live instance yet.
 them. Make it the default in "Redlib only" mode.
 
 ## S-05 · Medium · Backup export is unencrypted JSON
+
+**Status: fixed.** `BackupCrypto`: optional passphrase on export, AES-256-GCM with the
+header as associated data, key from PBKDF2-HMAC-SHA256 with 600,000 iterations and a
+random salt. PBKDF2 is implemented on HmacSHA256 because `PBKDF2WithHmacSHA256` needs
+API 26; it is checked against the RFC 7914 test vectors. Restore detects encrypted files
+and asks for the passphrase. Files over 50 MB are refused before parsing. The passphrase
+is wiped after use. Plain JSON stays available by leaving the passphrase empty.
 
 **Where:** `data/local/backup/StealthBackupManager.kt`, `ui/backup/*`.
 
