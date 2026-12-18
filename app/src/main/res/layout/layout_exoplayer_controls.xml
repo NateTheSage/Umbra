@@ -5,23 +5,14 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Media3 uses one toggle button; its icons come from app:play_icon and
+         app:pause_icon on the PlayerView in item_video.xml. -->
     <ImageButton
-        android:id="@id/exo_play"
-        style="@style/ExoMediaButton.Play"
+        android:id="@id/exo_play_pause"
+        style="@style/ExoStyledControls.Button.Center.PlayPause"
         android:layout_width="@dimen/exoplayer_button_size"
         android:layout_height="@dimen/exoplayer_button_size"
         android:src="@drawable/ic_play_exo"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <ImageButton
-        android:id="@id/exo_pause"
-        style="@style/ExoMediaButton.Pause"
-        android:layout_width="@dimen/exoplayer_button_size"
-        android:layout_height="@dimen/exoplayer_button_size"
-        android:src="@drawable/ic_pause_exo"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -40,7 +31,7 @@
         android:includeFontPadding="false"
         tools:text="00:01"/>
 
-    <com.google.android.exoplayer2.ui.DefaultTimeBar
+    <androidx.media3.ui.DefaultTimeBar
         android:id="@id/exo_progress"
         android:layout_width="0dp"
         android:layout_height="wrap_content"

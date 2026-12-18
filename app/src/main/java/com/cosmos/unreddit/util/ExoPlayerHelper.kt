@@ -1,15 +1,18 @@
 package com.cosmos.unreddit.util
 
 import android.content.Context
-import com.google.android.exoplayer2.MediaItem
-import com.google.android.exoplayer2.database.ExoDatabaseProvider
-import com.google.android.exoplayer2.source.DefaultMediaSourceFactory
-import com.google.android.exoplayer2.source.MediaSource
-import com.google.android.exoplayer2.upstream.DefaultHttpDataSource
-import com.google.android.exoplayer2.upstream.cache.CacheDataSource
-import com.google.android.exoplayer2.upstream.cache.LeastRecentlyUsedCacheEvictor
-import com.google.android.exoplayer2.upstream.cache.SimpleCache
+import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
 
+@OptIn(UnstableApi::class)
 class ExoPlayerHelper(context: Context) {
 
     private val cacheDir = context.cacheDir
@@ -18,7 +21,7 @@ class ExoPlayerHelper(context: Context) {
         .setAllowCrossProtocolRedirects(true)
         .setUserAgent(LinkUtil.USER_AGENT)
 
-    private val exoDatabaseProvider = ExoDatabaseProvider(context)
+    private val exoDatabaseProvider = StandaloneDatabaseProvider(context)
 
     private val simpleCache = SimpleCache(
         cacheDir,

@@ -17,18 +17,22 @@ import com.cosmos.unreddit.databinding.ItemVideoBinding
 import com.cosmos.unreddit.util.ExoPlayerHelper
 import com.cosmos.unreddit.util.LinkUtil
 import com.cosmos.unreddit.util.extension.asBoolean
-import com.google.android.exoplayer2.PlaybackException
-import com.google.android.exoplayer2.Player
-import com.google.android.exoplayer2.SimpleExoPlayer
-import com.google.android.exoplayer2.Tracks
-import com.google.android.exoplayer2.source.MergingMediaSource
-import com.google.android.exoplayer2.upstream.HttpDataSource
+import androidx.annotation.OptIn
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.MergingMediaSource
+import androidx.media3.ui.PlayerView
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.HttpURLConnection
 import coil3.request.crossfade
 import coil3.request.target
 import coil3.asDrawable
 
+@OptIn(UnstableApi::class)
 class MediaViewerAdapter(
     context: Context,
     var muteVideo: Boolean,
@@ -193,7 +197,7 @@ class MediaViewerAdapter(
                 exoPlayerHelper.setRequestProperties(requestProperties)
             }
 
-            val player = SimpleExoPlayer.Builder(binding.video.context)
+            val player = ExoPlayer.Builder(binding.video.context)
                 .setMediaSourceFactory(exoPlayerHelper.defaultMediaSourceFactory)
                 .build()
 
@@ -237,9 +241,11 @@ class MediaViewerAdapter(
 
             binding.video.run {
                 this.player = player
-                setControllerVisibilityListener { controllerVisibility ->
-                    showControls.invoke(controllerVisibility.asBoolean)
-                }
+                setControllerVisibilityListener(
+                    PlayerView.ControllerVisibilityListener { controllerVisibility ->
+                        showControls.invoke(controllerVisibility.asBoolean)
+                    }
+                )
             }
 
             binding.infoRetry.setActionClickListener { player.prepare() }
@@ -267,7 +273,7 @@ class MediaViewerAdapter(
         }
 
         fun muteAudio(shouldMute: Boolean) {
-            (binding.video.player as? SimpleExoPlayer)?.volume = if (shouldMute) 0F else 1F
+            binding.video.player?.volume = if (shouldMute) 0F else 1F
         }
 
         private fun hasAudio(tracks: Tracks): Boolean {

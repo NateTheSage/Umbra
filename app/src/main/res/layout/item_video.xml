@@ -5,11 +5,13 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <com.google.android.exoplayer2.ui.PlayerView
+    <androidx.media3.ui.PlayerView
         android:id="@+id/video"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         app:shutter_background_color="@color/black"
+        app:play_icon="@drawable/ic_play_exo"
+        app:pause_icon="@drawable/ic_pause_exo"
         app:controller_layout_id="@layout/layout_exoplayer_controls"/>
 
     <com.cosmos.unreddit.ui.common.widget.InfoBarView
