@@ -54,6 +54,11 @@ review the diff:
 ./gradlew --write-verification-metadata sha256 assembleDebug assembleRelease testDebugUnitTest lintDebug
 ```
 
+Run it on Linux (as CI does). `aapt2` has one artifact per operating system; when the
+Android Gradle Plugin changes, add the `-osx` and `-windows` jars' checksums too (download
+them from Google Maven and `sha256sum` them), or builds on macOS and Windows will fail
+verification.
+
 Only new or changed versions should appear in the diff. A changed checksum for a version
 that was already listed means the artifact itself changed: stop and investigate.
 
