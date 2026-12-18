@@ -99,13 +99,16 @@ Estimates assume one experienced Android developer. "Done when" is the exit crit
 
 ### Phase 0: Fork setup (2–3 days)
 - [x] Fork parity check: Stealth-For-Everything = upstream 2.2.1 with no changes. Base on upstream 2.3.1 (done 2026-12-18).
-- [ ] New repo layout: import upstream history and tag `upstream-2.3.1`.
-- [ ] **New `applicationId`** (e.g. `…stealth.revived`) so it installs beside the original. New app name and icon tint. Decide whether to offer import of upstream data; Stealth already has a backup/restore screen, so use its format.
-- [ ] Release signing key, generated and stored offline. Publish its fingerprint in the README for Obtainium/AppVerifier.
-- [ ] GitHub Actions: build, lint and unit tests on each PR; tag → signed release APKs (per-ABI + universal) on GitHub Releases.
-- [ ] `fastlane/metadata` refresh, which F-Droid and IzzyOnDroid read.
+- [x] New repo layout: `main` branched from upstream history, base tagged `upstream-2.3.1`. *(Pushed once a GitHub repo exists.)*
+- [x] **New `applicationId`** and name, set in one place (`buildSrc/.../Config.kt`). Currently the placeholders `com.cosmos.unreddit.revived` / "Stealth Revived"; **final values needed before the first public release.** Icon tint not done yet. Upstream data moves over with the existing backup/restore screen (export in Stealth, import in the fork).
+- [x] About page contact links configurable; upstream's email/GitLab/Matrix removed (buttons hidden while empty).
+- [ ] Release signing key, generated and stored offline (`scripts/generate-release-key.sh`; **run by the maintainer on their own computer**). Publish its fingerprint in the README for Obtainium/AppVerifier.
+- [x] GitHub Actions: `ci.yml` (build + unit tests blocking, lint non-blocking: 91 pre-existing MissingTranslation errors), `release.yml` (tag `v<versionName>` → signed APK, certificate pinned via `STEALTH_CERT_SHA256`, SHA256SUMS, GitHub Release). Single universal APK: the app has no native libraries, so per-ABI splits add nothing. Actions pinned to commit SHAs; Dependabot for actions. See `docs/RELEASING.md`.
+- [x] `fastlane/metadata` refresh (en-US title, descriptions, changelog 24). es-AR descriptions still say "Stealth".
 
 **Done when:** the unmodified 2.3.1 code builds in CI under the new ID.
+
+*Status 2026-12-18:* verified locally with the same commands as CI (JDK 17, SDK 33): debug build and unit tests pass; unsigned and signed (throwaway key, via the `STEALTH_*` variables) release builds work; APK reports `com.cosmos.unreddit.revived`, versionCode 24, label "Stealth Revived". Not yet run on GitHub Actions or on a device. Remaining: GitHub repo, signing key and secrets, final app ID/name.
 
 ### Phase 1: Toolchain modernization (1.5–2 weeks)
 Order matters. Do each step as its own PR with the app running at the end.
