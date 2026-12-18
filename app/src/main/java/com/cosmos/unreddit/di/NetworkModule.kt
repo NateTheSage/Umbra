@@ -20,6 +20,7 @@ import com.cosmos.unreddit.data.remote.api.reddit.model.CommentChild
 import com.cosmos.unreddit.data.remote.api.reddit.model.MoreChild
 import com.cosmos.unreddit.data.remote.api.reddit.model.PostChild
 import com.cosmos.unreddit.data.remote.api.redgifs.RedgifsApi
+import com.cosmos.unreddit.data.remote.api.redlib.RedlibMediaProxy
 import com.cosmos.unreddit.data.remote.api.streamable.StreamableApi
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.adapters.PolymorphicJsonAdapterFactory
@@ -128,9 +129,10 @@ object NetworkModule {
     @GenericOkHttp
     @Provides
     @Singleton
-    fun provideGenericOkHttpClient(): OkHttpClient {
+    fun provideGenericOkHttpClient(mediaProxy: RedlibMediaProxy): OkHttpClient {
         return OkHttpClient.Builder()
             .addInterceptor(HttpsUpgrade.interceptor)
+            .addInterceptor(mediaProxy.interceptor)
             .connectTimeout(TIMEOUT.first, TIMEOUT.second)
             .readTimeout(TIMEOUT.first, TIMEOUT.second)
             .writeTimeout(TIMEOUT.first, TIMEOUT.second)
@@ -140,9 +142,10 @@ object NetworkModule {
     @ImageOkHttp
     @Provides
     @Singleton
-    fun provideImageOkHttpClient(): OkHttpClient {
+    fun provideImageOkHttpClient(mediaProxy: RedlibMediaProxy): OkHttpClient {
         return OkHttpClient.Builder()
             .addInterceptor(HttpsUpgrade.interceptor)
+            .addInterceptor(mediaProxy.interceptor)
             .connectTimeout(TIMEOUT.first, TIMEOUT.second)
             .readTimeout(TIMEOUT.first, TIMEOUT.second)
             .build()

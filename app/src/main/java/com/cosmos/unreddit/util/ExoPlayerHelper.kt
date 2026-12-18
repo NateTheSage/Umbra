@@ -5,7 +5,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
-import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
@@ -13,6 +13,12 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import com.cosmos.unreddit.data.remote.HttpsUpgrade
+import com.cosmos.unreddit.di.NetworkModule
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import okhttp3.OkHttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,9 +30,16 @@ class ExoPlayerHelper(context: Context) {
 
     private val cache: Cache = getCache(context.applicationContext)
 
-    private val httpDataSourceFactory = DefaultHttpDataSource.Factory()
-        // No redirects from HTTPS down to cleartext HTTP.
-        .setAllowCrossProtocolRedirects(false)
+    /**
+     * The app's shared media client: HTTPS upgrade, media through Redlib when enabled
+     * (and, later, the user's proxy) apply to video too. OkHttp never follows a redirect
+     * from HTTPS down to cleartext, which is forbidden app-wide anyway.
+     */
+    private val client: OkHttpClient = EntryPointAccessors
+        .fromApplication(context.applicationContext, MediaClientEntryPoint::class.java)
+        .mediaOkHttpClient()
+
+    private val httpDataSourceFactory = OkHttpDataSource.Factory(client)
         .setUserAgent(LinkUtil.USER_AGENT)
 
     private val cacheDataSourceFactory = CacheDataSource.Factory()
@@ -36,6 +49,7 @@ class ExoPlayerHelper(context: Context) {
     val defaultMediaSourceFactory by lazy { DefaultMediaSourceFactory(cacheDataSourceFactory) }
 
     fun getMediaItem(url: String): MediaItem {
+        // HttpsUpgrade also runs in the client; upgrading here keeps cache keys stable.
         return MediaItem.fromUri(HttpsUpgrade.upgrade(url))
     }
 
@@ -50,8 +64,7 @@ class ExoPlayerHelper(context: Context) {
     fun getMediaSource(mediaItem: MediaItem, headers: Map<String, String> = emptyMap()): MediaSource {
         if (headers.isEmpty()) return defaultMediaSourceFactory.createMediaSource(mediaItem)
 
-        val httpFactory = DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(false)
+        val httpFactory = OkHttpDataSource.Factory(client)
             .setUserAgent(LinkUtil.USER_AGENT)
             .setDefaultRequestProperties(headers)
         val cacheFactory = CacheDataSource.Factory()
@@ -97,4 +110,11 @@ class ExoPlayerHelper(context: Context) {
             }
         }
     }
+}
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface MediaClientEntryPoint {
+    @NetworkModule.GenericOkHttp
+    fun mediaOkHttpClient(): OkHttpClient
 }

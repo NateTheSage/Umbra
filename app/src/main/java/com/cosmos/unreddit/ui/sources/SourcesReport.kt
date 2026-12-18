@@ -17,6 +17,7 @@ data class SourcesSnapshot(
     val choice: RedditSource,
     val legacyInAuto: Boolean,
     val scraperInAuto: Boolean,
+    val mediaViaRedlib: Boolean,
     val status: Map<SourceKind, SourceDiagnostics.Status>,
     val rateLimit: RateLimitTracker.State?,
     val identityAppVersion: String?,
@@ -45,6 +46,8 @@ object SourcesReport {
                     (if (snapshot.scraperInAuto) ", scraping" else "")
             )
         }
+
+        appendLine("Media: " + if (snapshot.mediaViaRedlib) "through Redlib" else "from Reddit's CDN")
 
         SourceKind.entries.forEach { kind ->
             val status = snapshot.status[kind]

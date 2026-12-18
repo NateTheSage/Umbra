@@ -2,6 +2,7 @@ package com.cosmos.unreddit.di
 
 import com.cosmos.unreddit.BuildConfig
 import com.cosmos.unreddit.data.remote.api.redlib.RedlibInstances
+import com.cosmos.unreddit.data.remote.api.redlib.RedlibMediaProxy
 import com.cosmos.unreddit.data.remote.api.redlib.RedlibSource
 import com.cosmos.unreddit.data.repository.PreferencesRepository
 import com.cosmos.unreddit.di.DispatchersModule.IoDispatcher
@@ -24,6 +25,19 @@ object RedlibModule {
     @Singleton
     fun provideRedlibInstances(preferencesRepository: PreferencesRepository): RedlibInstances {
         return RedlibInstances({ preferencesRepository.getRedlibInstances() })
+    }
+
+    @Provides
+    @Singleton
+    fun provideRedlibMediaProxy(
+        instances: RedlibInstances,
+        preferencesRepository: PreferencesRepository
+    ): RedlibMediaProxy {
+        return RedlibMediaProxy(
+            instances,
+            { preferencesRepository.getMediaViaRedlib() },
+            { preferencesRepository.getRedditSource() }
+        )
     }
 
     @Provides

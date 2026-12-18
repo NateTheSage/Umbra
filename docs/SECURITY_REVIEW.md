@@ -19,7 +19,7 @@ the rest are open.
 | S-01 | High | A link with a non-web address crashes the app when tapped | **Fixed** |
 | S-02 | Medium | Cleartext HTTP allowed to redgifs.com and i.imgur.com | **Fixed** |
 | S-03 | Medium | Android backups upload history, saved posts and settings | **Fixed** |
-| S-04 | Medium | "Redlib only" still loads media from Reddit, exposing the IP | Phase 4 (wording fixed now) |
+| S-04 | Medium | "Redlib only" still loads media from Reddit, exposing the IP | **Fixed** |
 | S-05 | Medium | Backup export is unencrypted JSON | Phase 4 |
 | S-06 | Medium | Download notifications show the image on the lock screen | **Fixed** |
 | S-07 | Low | Redgifs URLs can inject HTTP headers into later media requests | **Fixed** |
@@ -109,7 +109,14 @@ requests go to the instance, but images and videos still load from `i.redd.it`,
 `v.redd.it` and `preview.redd.it`, so Reddit sees the phone's IP. The settings text said
 "Reddit never sees your phone's IP".
 
-**Status:** The wording was corrected in this review (strings, code comments, plan).
+**Status: fixed.** The wording was corrected first. Then `RedlibMediaProxy` was added:
+an OkHttp interceptor on the image, media and download clients (Media3 now plays through
+OkHttp) that rewrites Reddit CDN requests to the instance's proxy routes
+(`RedlibUrls.toInstance`, the inverse of `toReddit`). Posts keep their Reddit media URLs,
+so media type detection is unchanged, and posts from Reddit's own API are proxied too.
+Setting: Sources & diagnostics → "Load images and videos through Redlib". Unset means on
+in "Redlib only" mode. When it's on, Reddit media the instance can't carry is refused, not
+fetched directly. Not verified against a live instance yet.
 
 **Fix:** Add "Load media through the instance". Keep the instance's `/img`, `/vid`,
 `/hls` and `/preview` URLs, and teach `PostData.mediaType` and the media viewer to recognise

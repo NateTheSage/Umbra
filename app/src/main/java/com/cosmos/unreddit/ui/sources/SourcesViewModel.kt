@@ -8,6 +8,7 @@ import com.cosmos.unreddit.data.remote.api.reddit.oauth.RateLimitTracker
 import com.cosmos.unreddit.data.remote.api.reddit.oauth.RedditTokenManager
 import com.cosmos.unreddit.data.remote.api.reddit.source.SourceDiagnostics
 import com.cosmos.unreddit.data.remote.api.redlib.RedlibInstances
+import com.cosmos.unreddit.data.remote.api.redlib.RedlibMediaProxy
 import com.cosmos.unreddit.data.repository.PreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
@@ -27,7 +28,8 @@ class SourcesViewModel @Inject constructor(
     private val diagnostics: SourceDiagnostics,
     private val rateLimitTracker: RateLimitTracker,
     private val tokenManager: RedditTokenManager,
-    private val redlibInstances: RedlibInstances
+    private val redlibInstances: RedlibInstances,
+    private val mediaProxy: RedlibMediaProxy
 ) : ViewModel() {
 
     /** Ticks while the screen is shown, so countdowns and "ago" times stay current. */
@@ -58,6 +60,7 @@ class SourcesViewModel @Inject constructor(
             choice = RedditSource.fromValue(routing.source),
             legacyInAuto = routing.legacyInAuto,
             scraperInAuto = routing.scraperInAuto,
+            mediaViaRedlib = mediaProxy.isEnabled(),
             status = status,
             rateLimit = rateLimitTracker.state,
             identityAppVersion = identity?.appVersion,
@@ -70,6 +73,13 @@ class SourcesViewModel @Inject constructor(
 
     fun setLegacyInAuto(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setAutoUseLegacyJson(enabled) }
+    }
+
+    fun setMediaViaRedlib(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setMediaViaRedlib(enabled)
+            refresh.value++
+        }
     }
 
     fun setScraperInAuto(enabled: Boolean) {

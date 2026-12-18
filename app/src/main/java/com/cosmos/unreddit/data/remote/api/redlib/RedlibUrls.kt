@@ -54,6 +54,56 @@ object RedlibUrls {
         return pathAndQuery
     }
 
+    private val DASH = Regex("""^DASH_(\d{2,4}(?:\.mp4)?)$""")
+
+    /** Whether [url] is on one of Reddit's media hosts that Redlib can proxy. */
+    fun isRedditMedia(url: HttpUrl): Boolean = toInstance(url, PLACEHOLDER) != null
+
+    private val PLACEHOLDER = HttpUrl.Builder().scheme("https").host("instance.invalid").build()
+
+    /**
+     * The same media fetched through [instance]'s proxy routes: the inverse of
+     * [toReddit]. Null if [url] isn't Reddit media Redlib can proxy.
+     */
+    fun toInstance(url: HttpUrl, instance: HttpUrl): HttpUrl? {
+        val segments = url.pathSegments.filter { it.isNotEmpty() }
+        val prefix: List<String> = when (url.host) {
+            "i.redd.it" -> listOf("img")
+            "preview.redd.it" -> listOf("preview", "pre")
+            "external-preview.redd.it" -> listOf("preview", "external-pre")
+            "a.thumbs.redditmedia.com" -> listOf("thumb", "a")
+            "b.thumbs.redditmedia.com" -> listOf("thumb", "b")
+            "emoji.redditmedia.com" -> listOf("emoji")
+            "styles.redditmedia.com" -> listOf("style")
+            "www.redditstatic.com" -> listOf("static")
+            "v.redd.it" -> {
+                if (segments.size < 2) return null
+                val dash = DASH.matchEntire(segments.last())
+                return instance.newBuilder()
+                    .encodedPath("/")
+                    .apply {
+                        if (dash != null && segments.size == 2) {
+                            addPathSegments("vid/${segments[0]}/${dash.groupValues[1]}")
+                        } else {
+                            // Playlists and their segments; relative URIs in a playlist resolve
+                            // against this path, so they are proxied too.
+                            addPathSegment("hls")
+                            segments.forEach { addPathSegment(it) }
+                        }
+                    }
+                    .encodedQuery(url.encodedQuery)
+                    .build()
+            }
+            else -> return null
+        }
+        if (segments.isEmpty()) return null
+        return instance.newBuilder()
+            .encodedPath("/")
+            .apply { (prefix + segments).forEach { addPathSegment(it) } }
+            .encodedQuery(url.encodedQuery)
+            .build()
+    }
+
     /** Like [toReddit], for an absolute media URL; null if there is none. */
     fun mediaToReddit(link: String?, instance: HttpUrl): String? =
         link?.takeIf { it.isNotBlank() }?.let { toReddit(it, instance) }

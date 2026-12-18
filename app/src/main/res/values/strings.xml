@@ -173,6 +173,9 @@
     <string name="sources_fallback_legacy">Use Reddit\'s public JSON pages</string>
     <string name="sources_fallback_scraper">Use old.reddit.com scraping</string>
     <string name="sources_fallbacks_note">Tried after Reddit\'s app API and your Redlib instances. Reddit blocks most of these requests now; turning them off makes failures show sooner.</string>
+    <string name="sources_section_media">Media</string>
+    <string name="sources_media_via_redlib">Load images and videos through Redlib</string>
+    <string name="sources_media_via_redlib_note">Reddit then doesn\'t see your IP for media either. Uses your first Redlib instance; media it can\'t pass on won\'t load. On by default in \"Redlib only\" mode.</string>
     <string name="sources_section_identity">Device identity</string>
     <string name="sources_identity_note">To use Reddit\'s API without an account, the app presents itself as the official Reddit app on a made-up device. Resetting creates a new one and drops the current anonymous token.</string>
     <string name="sources_identity_reset">Reset device identity</string>

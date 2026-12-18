@@ -21,6 +21,9 @@ data class DataPreferences(
         val AUTO_USE_LEGACY_JSON = booleanPreferencesKey("auto_use_legacy_json")
         val AUTO_USE_SCRAPER = booleanPreferencesKey("auto_use_scraper")
 
+        /** Load Reddit media through the Redlib instance. Unset: only in "Redlib only". */
+        val MEDIA_VIA_REDLIB = booleanPreferencesKey("media_via_redlib")
+
         /** Teddit instance, no longer used; removed by [RedditSourceMigration]. */
         internal val LEGACY_TEDDIT_INSTANCE = stringPreferencesKey("reddit_source_instance")
         internal val REDDIT_SOURCE_MIGRATED = booleanPreferencesKey("reddit_source_migrated_v2")

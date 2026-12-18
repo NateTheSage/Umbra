@@ -130,6 +130,16 @@ class PreferencesRepository @Inject constructor(
         getAutoUseScraper()
     ) { source, legacy, scraper -> SourceRouter.RoutingPreferences(source, legacy, scraper) }
 
+    suspend fun setMediaViaRedlib(enabled: Boolean) {
+        preferencesDatastore.setValue(DataPreferences.PreferencesKeys.MEDIA_VIA_REDLIB, enabled)
+    }
+
+    /** Null while the user hasn't chosen; see RedlibMediaProxy. */
+    fun getMediaViaRedlib(): Flow<Boolean?> =
+        preferencesDatastore.data
+            .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+            .map { it[DataPreferences.PreferencesKeys.MEDIA_VIA_REDLIB] }
+
     suspend fun setRedlibInstances(instances: String) {
         preferencesDatastore.setValue(DataPreferences.PreferencesKeys.REDLIB_INSTANCES, instances)
     }

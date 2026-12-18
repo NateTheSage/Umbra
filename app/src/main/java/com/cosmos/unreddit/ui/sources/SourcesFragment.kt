@@ -55,6 +55,9 @@ class SourcesFragment : BaseFragment() {
         binding.switchScraper.setOnCheckedChangeListener { button, checked ->
             if (button.isPressed) sourcesViewModel.setScraperInAuto(checked)
         }
+        binding.switchMediaRedlib.setOnCheckedChangeListener { button, checked ->
+            if (button.isPressed) sourcesViewModel.setMediaViaRedlib(checked)
+        }
         binding.buttonResetIdentity.setOnClickListener { confirmReset() }
         binding.buttonClear.setOnClickListener { sourcesViewModel.clearLog() }
         binding.buttonCopy.setOnClickListener { copyReport() }
@@ -67,6 +70,7 @@ class SourcesFragment : BaseFragment() {
                 binding.textLog.text = SourcesReport.log(snapshot)
                 binding.switchLegacy.isChecked = snapshot.legacyInAuto
                 binding.switchScraper.isChecked = snapshot.scraperInAuto
+                binding.switchMediaRedlib.isChecked = snapshot.mediaViaRedlib
             }
         }
     }

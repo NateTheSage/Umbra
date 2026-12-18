@@ -71,6 +71,29 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
+                android:text="@string/sources_section_media"
+                android:textAppearance="@style/TextAppearanceCategory" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switch_media_redlib"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/sources_media_via_redlib"
+                android:textAppearance="@style/TextAppearancePreference" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/sources_media_via_redlib_note"
+                android:textColor="@color/text_color_secondary"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
                 android:text="@string/sources_section_identity"
                 android:textAppearance="@style/TextAppearanceCategory" />
 
