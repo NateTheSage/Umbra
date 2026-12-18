@@ -1,0 +1,11 @@
+version: 2
+updates:
+  # Gradle dependencies are added once they move to a version catalog (Phase 1);
+  # Dependabot cannot read the constants in buildSrc/Dependencies.kt.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
