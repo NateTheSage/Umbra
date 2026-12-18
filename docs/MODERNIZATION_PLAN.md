@@ -54,10 +54,8 @@ Reuses the existing `RedditApi` Retrofit interface and Reddit JSON models with *
    - Persist `x-reddit-loid` / `x-reddit-session` from the response and send them on refresh.
    - App-version list ships as a JSON asset. It can **optionally** be refreshed from a URL the user controls (default: the project's GitHub raw file), so a Reddit-side bump doesn't require an app release.
    - Refresh about 2 minutes before `expires_in`, using a coroutine scheduler rather than `runBlocking`.
-2. **GenericWebAuth** (automatic fallback)
-   - `POST /api/v1/access_token`, `grant_type=https://oauth.reddit.com/grants/installed_client&device_id=<random 20>`, with the web client ID.
-3. **UserClientIdAuth** (opt-in, "most legitimate")
-   - The user pastes their own installed-app client ID. Same `installed_client` grant.
+2. ~~**GenericWebAuth**~~ *(dropped 2026-12-18)*: the `installed_client` grant with the web client ID now returns HTTP 401, and Redlib's own test for it is disabled.
+3. ~~**UserClientIdAuth**~~ *(dropped)*: it needs a Reddit account to register a client ID, and this app uses no login at all.
 
 **Rate limiting.** Read `x-ratelimit-remaining/reset/used` and show them in a debug panel. Throttle requests before hitting zero. Treat a 429, or a 403 with a policy body, as "rotate the token, then fall back to the next source."
 
@@ -154,6 +152,13 @@ Order matters. Do each step as its own PR with the app running at the end.
 7. Diagnostics screen (debug toggle): last N requests with source, status and latency, **with tokens redacted**. Users can copy it when reporting bugs.
 
 **Done when:** feeds, posts and comments (including "more"), subreddit info, user pages and search all work on the OAuth source, *and* on Redlib with the documented capability gaps. Killing the OAuth source mid-session falls back without a visible error.
+
+**Status 2026-12-18 (steps 1, 2, 3 and 5 done in code; 4, 6 and 7 open):**
+- `data/remote/api/reddit/oauth/`: per-install `DeviceIdentity`, `RedditTokenFetcher` (loid endpoint, app client ID, no login), `RedditTokenManager` (lazy refresh 2 min before expiry; one shared refresh after a 401; rotation when the rate limit is low; 30 s cooldown after a failure), `RedditOAuthInterceptor` (API host, `raw_json`, shuffled app headers, redirects kept on Reddit with the token, `%2F` comment-route encoding), Keystore-encrypted DataStore excluded from backups. The planned coroutine refresh scheduler wasn't needed: lazy refresh on use does the same with no background work.
+- `SourceRouter` replaces `CurrentSource`: Automatic = app API → legacy JSON → old.reddit scraper, falling back only on source failures, with per-source backoff. `ContentSource`/`Capabilities` is deferred to the Redlib step; for now the scraper's stubbed operations are skipped explicitly.
+- Teddit removed, with a one-time preference migration. The settings picker is simplified.
+- Tests: 37 new JVM tests (URL rewriting, token fetch/manager/interceptor against a mock server, router rules, migration) plus an opt-in live test (`STEALTH_LIVE_TESTS=1`).
+- **Live result from a cloud data-center IP:** the token, subreddit feeds (paging, sorting) and subreddit info work. Post threads (with or without the `%2F` encoding), `/api/info`, user pages and search return Reddit's "blocked by network security" page, while feeds keep working with the same token, so the block is per route, not per token. Reddit judges data-center IPs more strictly, so **this must be re-run from a home or mobile connection** before deciding anything. If threads stay blocked there too, comments depend on the fallbacks (scraper, Redlib), which makes step 4 urgent.
 
 ### Phase 3: Media hosts (3–5 days)
 - [ ] Delete Gfycat (shut down 2023): API, models, link detection. Redirect `gfycat.com` links to the Wayback Machine or show a "media no longer available" placeholder.
