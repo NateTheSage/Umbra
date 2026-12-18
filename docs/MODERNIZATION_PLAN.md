@@ -197,6 +197,10 @@ Not done: showing an instance's certificate issuer when it's added (trust on fir
 | Reproducible builds | Pin the JDK/AGP, set `SOURCE_DATE_EPOCH`, and turn off build-time variable data, so F-Droid / IzzyOnDroid can verify the binaries. |
 
 ### Phase 5: Usability (3–6 weeks; can ship in pieces after 1.0)
+**Status 2026-12-19, Step 1 partly done in code; not run on a device.**
+Done: Reddit links opened or shared from other apps open in the app (bare domain, `/u/`, share links resolved through the app's client; unsupported pages go to a named browser so they can't bounce back), with a Settings shortcut to Android's "Open by default". A notice when Automatic falls back ("Reddit is limiting requests. Loaded through Redlib instead.", at most once per 3 minutes). Text size, "Hide content in recent apps" (S-14), "Remember read posts" and "Clear history and caches" (S-13). Accessibility: every lint accessibility issue fixed (labels for all icon buttons and status icons, decoration hidden from TalkBack, translatable descriptions).
+Not done yet: **Material 3 and dynamic color** (the themes use many hard-coded color resources, so it needs a real theme migration checked on screen); **two-pane tablet layout** (a navigation change best done with Compose in Step 2); touch-target size, contrast and TalkBack reading order, which need a device or emulator to check. German and Spanish translations are missing for about 200 strings.
+
 Step 1 (in 1.0):
 - Material 3 theming with dynamic color, an AMOLED-black option and adjustable font size.
 - Open `reddit.com`, `old.reddit.com`, `np.reddit.com`, `redd.it` and configured Redlib host links in the app. Declare the intent filters without `autoVerify`; the user enables "open by default" from a settings shortcut. Also handle shared links.
