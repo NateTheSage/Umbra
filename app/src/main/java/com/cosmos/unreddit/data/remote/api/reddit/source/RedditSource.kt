@@ -3,13 +3,11 @@ package com.cosmos.unreddit.data.remote.api.reddit.source
 import com.cosmos.unreddit.data.model.Sort
 import com.cosmos.unreddit.data.model.TimeSorting
 import com.cosmos.unreddit.data.remote.api.reddit.RedditApi
-import com.cosmos.unreddit.data.remote.api.reddit.model.AboutChildJsonAdapter
-import com.cosmos.unreddit.data.remote.api.reddit.model.AboutUserChildJsonAdapter
 import com.cosmos.unreddit.data.remote.api.reddit.model.Child
+import com.cosmos.unreddit.data.remote.api.reddit.model.AboutChild
+import com.cosmos.unreddit.data.remote.api.reddit.model.AboutUserChild
 import com.cosmos.unreddit.data.remote.api.reddit.model.Listing
-import com.cosmos.unreddit.data.remote.api.reddit.model.ListingJsonAdapter
 import com.cosmos.unreddit.data.remote.api.reddit.model.MoreChildren
-import com.cosmos.unreddit.data.remote.api.reddit.model.MoreChildrenJsonAdapter
 import com.cosmos.unreddit.di.DispatchersModule.IoDispatcher
 import com.cosmos.unreddit.di.NetworkModule.RedditMoshi
 import com.cosmos.unreddit.di.NetworkModule.RedditOfficial
@@ -28,13 +26,13 @@ class RedditSource @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : BaseRedditSource {
 
-    private val listingAdapter = ListingJsonAdapter(moshi)
+    private val listingAdapter = moshi.adapter(Listing::class.java)
     private val listListingJsonAdapter = moshi.adapter<List<Listing>>(
         Types.newParameterizedType(List::class.java, Listing::class.java)
     )
-    private val aboutChildAdapter = AboutChildJsonAdapter(moshi)
-    private val aboutUserChildAdapter = AboutUserChildJsonAdapter(moshi)
-    private val moreChildrenAdapter = MoreChildrenJsonAdapter(moshi)
+    private val aboutChildAdapter = moshi.adapter(AboutChild::class.java)
+    private val aboutUserChildAdapter = moshi.adapter(AboutUserChild::class.java)
+    private val moreChildrenAdapter = moshi.adapter(MoreChildren::class.java)
 
     override suspend fun getSubreddit(
         subreddit: String,

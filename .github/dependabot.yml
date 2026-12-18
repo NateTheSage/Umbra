@@ -1,7 +1,5 @@
 version: 2
 updates:
-  # Gradle dependencies are added once they move to a version catalog (Phase 1);
-  # Dependabot cannot read the constants in buildSrc/Dependencies.kt.
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -9,3 +7,19 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  # Reads gradle/libs.versions.toml.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      # Kotlin, KSP and MoshiX must move together.
+      kotlin:
+        patterns:
+          - "org.jetbrains.kotlin*"
+          - "com.google.devtools.ksp*"
+          - "dev.zacsweers.moshix*"
+      androidx:
+        patterns: ["androidx.*"]

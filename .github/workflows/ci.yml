@@ -25,11 +25,11 @@ jobs:
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      # Gradle 7.5 / AGP 7.3 need JDK 11-17. Phase 1 of the plan moves this to a newer toolchain.
+      # The MoshiX compiler plugin needs JDK 21 to run; the app itself targets Java 17 bytecode.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 

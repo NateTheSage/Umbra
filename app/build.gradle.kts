@@ -2,12 +2,16 @@ import java.io.FileInputStream
 import java.util.Properties
 
 plugins {
-    id("com.android.application")
-    kotlin("android")
-    id("kotlin-parcelize")
-    kotlin("kapt")
-    id("dagger.hilt.android.plugin")
-    id("androidx.navigation.safeargs.kotlin")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.parcelize)
+    // kapt only remains for data binding, which is being removed.
+    alias(libs.plugins.kotlin.kapt)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.room)
+    alias(libs.plugins.moshix)
+    alias(libs.plugins.navigation.safeargs)
 }
 
 // Release signing. Values come from environment variables (CI) or, failing that, from a
@@ -46,12 +50,6 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         vectorDrawables.useSupportLibrary = true
-
-        javaCompileOptions {
-            annotationProcessorOptions {
-                compilerArgumentProviders(RoomSchemaArgProvider(File(projectDir, "schemas")))
-            }
-        }
     }
 
     signingConfigs {
@@ -90,80 +88,94 @@ android {
     buildFeatures {
         viewBinding = true
         dataBinding = true
+        buildConfig = true
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "1.8"
-        freeCompilerArgs = listOf("-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi")
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
     }
 }
 
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
 dependencies {
-    implementation("com.google.dagger:hilt-android:${Dependencies.Versions.hiltGradlePlugin}")
-    kapt("com.google.dagger:hilt-android-compiler:${Dependencies.Versions.hiltGradlePlugin}")
-    kapt("androidx.hilt:hilt-compiler:${Dependencies.Versions.hilt}")
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.android.compiler)
+    // Hilt 2.58 bundles a Kotlin metadata reader that predates Kotlin 2.5; drop with Hilt 2.61 (AGP 9).
+    ksp(libs.kotlin.metadata.jvm)
+    annotationProcessor(libs.kotlin.metadata.jvm)
+    ksp(libs.androidx.hilt.compiler)
+    implementation(libs.androidx.hilt.navigation.fragment)
+    implementation(libs.androidx.hilt.work)
 
-    implementation("androidx.hilt:hilt-navigation-fragment:${Dependencies.Versions.hilt}")
-    implementation("androidx.hilt:hilt-work:${Dependencies.Versions.hilt}")
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.constraintlayout)
+    implementation(libs.androidx.recyclerview)
+    implementation(libs.androidx.fragment.ktx)
+    implementation(libs.androidx.lifecycle.livedata.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.coordinatorlayout)
+    implementation(libs.androidx.viewpager2)
+    implementation(libs.androidx.preference.ktx)
 
-    implementation("androidx.core:core-ktx:${Dependencies.Versions.core}")
-    implementation("androidx.appcompat:appcompat:${Dependencies.Versions.appCompat}")
-    implementation("androidx.constraintlayout:constraintlayout:${Dependencies.Versions.constraintLayout}")
-    implementation("androidx.recyclerview:recyclerview:${Dependencies.Versions.recyclerview}")
-    implementation("androidx.fragment:fragment-ktx:${Dependencies.Versions.fragment}")
-    implementation("androidx.lifecycle:lifecycle-livedata-ktx:${Dependencies.Versions.lifecycle}")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:${Dependencies.Versions.lifecycle}")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:${Dependencies.Versions.lifecycle}")
-    implementation("androidx.coordinatorlayout:coordinatorlayout:${Dependencies.Versions.coordinatorlayout}")
-    implementation("androidx.viewpager2:viewpager2:${Dependencies.Versions.viewpager2}")
-    implementation("androidx.preference:preference-ktx:${Dependencies.Versions.preference}")
+    implementation(libs.androidx.navigation.fragment.ktx)
+    implementation(libs.androidx.navigation.ui.ktx)
 
-    implementation("androidx.navigation:navigation-fragment-ktx:${Dependencies.Versions.navigation}")
-    implementation("androidx.navigation:navigation-ui-ktx:${Dependencies.Versions.navigation}")
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.room.ktx)
+    implementation(libs.androidx.datastore.preferences)
 
-    implementation("androidx.room:room-runtime:${Dependencies.Versions.room}")
-    kapt("androidx.room:room-compiler:${Dependencies.Versions.room}")
-    implementation("androidx.room:room-ktx:${Dependencies.Versions.room}")
-    implementation("androidx.datastore:datastore-preferences:${Dependencies.Versions.datastore}")
+    implementation(libs.androidx.paging.runtime.ktx)
 
-    implementation("androidx.paging:paging-runtime-ktx:${Dependencies.Versions.paging}")
+    implementation(libs.androidx.work.runtime.ktx)
 
-    implementation("androidx.work:work-runtime-ktx:${Dependencies.Versions.work}")
+    implementation(libs.material)
 
-    implementation("com.google.android.material:material:${Dependencies.Versions.material}")
+    implementation(libs.androidx.browser)
 
-    implementation("androidx.browser:browser:${Dependencies.Versions.browser}")
+    implementation(libs.androidx.core.splashscreen)
 
-    implementation("androidx.core:core-splashscreen:${Dependencies.Versions.splashscreen}")
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.moshi)
 
-    implementation("com.squareup.retrofit2:retrofit:${Dependencies.Versions.retrofit}")
-    implementation("com.squareup.retrofit2:converter-moshi:${Dependencies.Versions.retrofit}")
+    implementation(libs.moshi)
+    implementation(libs.moshi.adapters)
 
-    implementation("com.squareup.moshi:moshi:${Dependencies.Versions.moshi}")
-    kapt("com.squareup.moshi:moshi-kotlin-codegen:${Dependencies.Versions.moshi}")
-    implementation("com.squareup.moshi:moshi-adapters:${Dependencies.Versions.moshi}")
+    implementation(libs.okio)
 
-    implementation("com.squareup.okio:okio:${Dependencies.Versions.moshi}")
+    implementation(libs.kotlinx.coroutines.android)
 
-    implementation("io.coil-kt:coil:${Dependencies.Versions.coil}")
-    implementation("io.coil-kt:coil-gif:${Dependencies.Versions.coil}")
+    implementation(libs.coil)
+    implementation(libs.coil.gif)
 
-    implementation("com.github.MikeOrtiz:TouchImageView:${Dependencies.Versions.touchImageView}")
+    implementation(libs.touchimageview) {
+        // Its old Kotlin runtime duplicates classes now shipped by kotlin-parcelize-runtime.
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-android-extensions-runtime")
+    }
 
-    implementation("com.google.android.exoplayer:exoplayer:${Dependencies.Versions.exoPlayer}")
+    implementation(libs.exoplayer)
 
-    implementation("org.jsoup:jsoup:${Dependencies.Versions.jsoup}")
+    implementation(libs.jsoup)
 
-    implementation("com.drakeet.drawer:drawer:${Dependencies.Versions.drawer}")
+    implementation(libs.drawer)
 
-    testImplementation("junit:junit:${Dependencies.Versions.jUnit}")
+    testImplementation(libs.junit)
 
-    androidTestImplementation("androidx.test:runner:${Dependencies.Versions.testRunner}")
-    androidTestImplementation("androidx.test.ext:junit:${Dependencies.Versions.test}")
-    androidTestImplementation("androidx.test.espresso:espresso-core:${Dependencies.Versions.espresso}")
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.espresso.core)
 }

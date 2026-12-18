@@ -31,7 +31,7 @@ import kotlinx.parcelize.Parcelize
         )
     ]
 )
-data class PostEntity @JvmOverloads constructor(
+data class PostEntity @Ignore constructor(
     @ColumnInfo(name = "id")
     val id: String,
 
@@ -138,6 +138,70 @@ data class PostEntity @JvmOverloads constructor(
     @Ignore
     var crosspostScrap: Crosspost? = null
 ) : Parcelable {
+    // Room cannot use the primary constructor (it has @Ignore parameters), so it
+    // builds rows through this one, which takes only the stored columns.
+    constructor(
+        id: String,
+        subreddit: String,
+        title: String,
+        ratio: Int,
+        totalAwards: Int,
+        isOC: Boolean,
+        score: String,
+        type: PostType,
+        domain: String,
+        isSelf: Boolean,
+        selfTextHtml: String?,
+        suggestedSorting: Sorting,
+        isOver18: Boolean,
+        preview: String?,
+        isSpoiler: Boolean,
+        isArchived: Boolean,
+        isLocked: Boolean,
+        posterType: PosterType,
+        author: String,
+        commentsNumber: String,
+        permalink: String,
+        isStickied: Boolean,
+        url: String,
+        created: Long,
+        mediaType: MediaType,
+        mediaUrl: String,
+        time: Long,
+        profileId: Int
+    ) : this(
+            id = id,
+            subreddit = subreddit,
+            title = title,
+            ratio = ratio,
+            totalAwards = totalAwards,
+            isOC = isOC,
+            score = score,
+            type = type,
+            domain = domain,
+            isSelf = isSelf,
+            selfTextHtml = selfTextHtml,
+            suggestedSorting = suggestedSorting,
+            isOver18 = isOver18,
+            preview = preview,
+            isSpoiler = isSpoiler,
+            isArchived = isArchived,
+            isLocked = isLocked,
+            posterType = posterType,
+            author = author,
+            commentsNumber = commentsNumber,
+            permalink = permalink,
+            isStickied = isStickied,
+            url = url,
+            created = created,
+            mediaType = mediaType,
+            mediaUrl = mediaUrl,
+            time = time,
+            profileId = profileId,
+        // Passing an @Ignore field selects the primary constructor.
+        crosspost = null
+    )
+
 
     val textColor: Int
         get() = if (seen) R.color.text_color_post_seen else R.color.text_color

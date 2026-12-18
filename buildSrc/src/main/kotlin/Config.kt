@@ -18,7 +18,7 @@ object Config {
     const val contactEmail = ""
 
     const val minSdk = 23
-    const val compileSdk = 33
+    const val compileSdk = 36
     const val targetSdk = 33
 
     // Continues upstream's sequence (upstream 2.3.1 = 23).

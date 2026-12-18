@@ -25,3 +25,9 @@
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
+
+# OkHttp probes for these optional TLS providers at runtime; none of them ship with the app.
+# Newer OkHttp releases declare this themselves (remove after the OkHttp upgrade if unused).
+-dontwarn org.bouncycastle.jsse.**
+-dontwarn org.conscrypt.**
+-dontwarn org.openjsse.**

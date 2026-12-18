@@ -32,7 +32,7 @@ sealed class Comment {
             )
         ]
     )
-    data class CommentEntity @JvmOverloads constructor(
+    data class CommentEntity @Ignore constructor(
         @ColumnInfo(name = "total_awards")
         val totalAwards: Int,
 
@@ -108,6 +108,56 @@ sealed class Comment {
         @ColumnInfo(name = "profile_id", index = true)
         var profileId: Int = -1,
     ) : Comment(), Parcelable {
+        // Room cannot use the primary constructor (it has @Ignore parameters), so it
+        // builds rows through this one, which takes only the stored columns.
+        constructor(
+            totalAwards: Int,
+            linkId: String,
+            author: String,
+            score: String,
+            bodyHtml: String,
+            edited: Long,
+            isSubmitter: Boolean,
+            stickied: Boolean,
+            scoreHidden: Boolean,
+            permalink: String,
+            id: String,
+            created: Long,
+            controversiality: Int,
+            posterType: PosterType,
+            linkTitle: String?,
+            linkPermalink: String?,
+            linkAuthor: String?,
+            subreddit: String,
+            name: String,
+            time: Long,
+            profileId: Int
+        ) : this(
+                totalAwards = totalAwards,
+                linkId = linkId,
+                author = author,
+                score = score,
+                bodyHtml = bodyHtml,
+                edited = edited,
+                isSubmitter = isSubmitter,
+                stickied = stickied,
+                scoreHidden = scoreHidden,
+                permalink = permalink,
+                id = id,
+                created = created,
+                controversiality = controversiality,
+                posterType = posterType,
+                linkTitle = linkTitle,
+                linkPermalink = linkPermalink,
+                linkAuthor = linkAuthor,
+                subreddit = subreddit,
+                name = name,
+                time = time,
+                profileId = profileId,
+                // Passing an @Ignore field selects the primary constructor.
+                commentIndicator = null
+        )
+
 
         @Ignore
         @IgnoredOnParcel
