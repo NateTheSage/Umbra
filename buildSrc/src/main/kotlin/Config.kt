@@ -21,7 +21,9 @@ object Config {
     const val minSdk = 24
     const val compileSdk = 37
     const val compileSdkMinor = 1
-    const val targetSdk = 33
+    // Android 16. Edge-to-edge (35) and predictive back (36) are handled; see Phase 1 in
+    // docs/MODERNIZATION_PLAN.md.
+    const val targetSdk = 36
 
     // Continues upstream's sequence (upstream 2.3.1 = 23).
     const val versionCode = 24

@@ -57,7 +57,8 @@ class DownloadManagerReceiver : BroadcastReceiver() {
 
             return PendingIntent.getBroadcast(
                 context,
-                0,
+                // One PendingIntent per download, so each notification acts on its own URL.
+                url.hashCode(),
                 intent,
                 IntentUtil.getPendingIntentFlag(false)
             )
@@ -74,7 +75,8 @@ class DownloadManagerReceiver : BroadcastReceiver() {
 
             return PendingIntent.getBroadcast(
                 context,
-                0,
+                // One PendingIntent per download, so each notification acts on its own URL.
+                url.hashCode(),
                 intent,
                 IntentUtil.getPendingIntentFlag(false)
             )

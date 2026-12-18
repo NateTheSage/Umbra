@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.annotation.ColorInt
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -76,6 +77,13 @@ fun TextInputLayout.text(): String? {
     return editText?.text?.toString()
 }
 
+/**
+ * Space taken by the system bars and any display cutout. Since Android 15 the app
+ * always draws behind both, so content has to stay clear of the cutout as well.
+ */
+val WindowInsetsCompat.safeInsets: Insets
+    get() = getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+
 fun View.applyWindowInsets(
     left: Boolean = true,
     top: Boolean = true,
@@ -83,7 +91,7 @@ fun View.applyWindowInsets(
     bottom: Boolean = true
 ) {
     ViewCompat.setOnApplyWindowInsetsListener(this) { view, windowInsets ->
-        val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+        val insets = windowInsets.safeInsets
 
         val paddingLeft = if (left) insets.left else view.paddingLeft
         val paddingTop = if (top) insets.top else view.paddingTop
@@ -116,7 +124,7 @@ fun View.applyMarginWindowInsets(
     bottom: Boolean = true
 ) {
     ViewCompat.setOnApplyWindowInsetsListener(this) { view, windowInsets ->
-        val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+        val insets = windowInsets.safeInsets
 
         view.run {
             updateLayoutParams<ViewGroup.MarginLayoutParams> {
