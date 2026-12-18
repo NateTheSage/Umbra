@@ -1,0 +1,224 @@
+# Stealth Modernization Plan
+
+Status: draft v1 · 2026-12-18
+Scope: bring Stealth back to a working, maintained, privacy-first Reddit reader, distributed via F-Droid-style repos and Obtainium (not Google Play).
+
+> Basis: this plan was written against upstream Cosmos Apps Stealth (`gitlab.com/cosmosapps/stealth`, `master` = 2.3.1, `preview/3.0.0` = 3.0.0-alpha03). The everything-gripe fork has not been reviewed yet; Phase 0 includes diffing it and folding in anything worth keeping.
+
+---
+
+## 0. Decisions already made
+
+| Decision | Choice | Why |
+|---|---|---|
+| Base branch | Upstream `master` (2.3.1), **not** `preview/3.0.0` | 3.0 depends on the hosted Stealth API (`cosmosapps/stealth-api`, inactive since 2024-03) through `stealth-sdk-android`. 2.3.1 talks to Reddit directly and already has a pluggable source layer. |
+| Primary Reddit access | Spoof the official Reddit Android app's OAuth on-device (same technique as Redlib) | Works without user setup. Returns the same Reddit JSON Stealth already parses. Each phone gets its own token and IP, so rate limits are per device, not shared across a public instance. |
+| Distribution | Obtainium (GitHub Releases) first; own F-Droid repo; optionally IzzyOnDroid | The F-Droid main repo is likely to reject or flag a client that impersonates Reddit's app; don't depend on it. |
+| Alternative front-ends | Redlib first-class; architecture open to others | Requested; also a useful fallback when Reddit tightens the spoof. |
+
+---
+
+## 1. Target architecture: content sources
+
+Replace today's `CurrentSource` switch (Reddit JSON / old.reddit scraper / Teddit) with a list of sources, tried in order, that share one interface.
+
+```
+                 ┌──────────────────────────────┐
+ UI / repos ───▶ │ SourceRouter                 │  per-request fallback chain,
+                 │  (health, rate-limit aware)  │  user-ordered priority list
+                 └──────┬───────┬───────┬───────┘
+                        │       │       │
+       ┌────────────────┘       │       └─────────────────┐
+       ▼                        ▼                         ▼
+ RedditOAuthSource       RedlibSource             LegacyJsonSource
+ (oauth.reddit.com)      (HTML scraping,          (www.reddit.com/*.json,
+  ├ SpoofedAndroidAuth    instance manager)         old.reddit scraper –
+  ├ GenericWebAuth                                  last resort, may 403)
+  └ UserClientIdAuth
+```
+
+### 1.1 `RedditOAuthSource` (new default)
+Reuses the existing `RedditApi` Retrofit interface and Reddit JSON models with **only these changes**:
+- Base URL `https://oauth.reddit.com/`. Swap the `.json` suffix in `JsonInterceptor` for a `raw_json=1` query parameter; keep the `.json` path suffix only where Redlib also uses it.
+- New `RedditAuthInterceptor` adds `Authorization: Bearer …` plus the device header set.
+- New `Authenticator` (OkHttp) handles a 401/403 by refreshing the token once and retrying.
+
+**Token providers** (a `RedditTokenProvider` interface; the user can pick one in Settings; the default is automatic):
+
+1. **SpoofedAndroidAuth** (default)
+   - `POST https://www.reddit.com/auth/v2/oauth/access-token/loid`, Basic auth `<android client id>:`, JSON body `{"scopes":["*","email","pii"]}`.
+   - Per-install device identity: random UUID used as `client-vendor-id` and `X-Reddit-Device-Id`. It's stored only on the device and can be reset in Settings.
+   - Headers: `User-Agent: Reddit/Version <ver>/Build <build>/Android <n>`, `x-reddit-retry`, `x-reddit-compression`, `x-reddit-qos`, `x-reddit-media-codecs`.
+   - Persist `x-reddit-loid` / `x-reddit-session` from the response and send them on refresh.
+   - App-version list ships as a JSON asset. It can **optionally** be refreshed from a URL the user controls (default: the project's GitHub raw file), so a Reddit-side bump doesn't require an app release.
+   - Refresh about 2 minutes before `expires_in`, using a coroutine scheduler rather than `runBlocking`.
+2. **GenericWebAuth** (automatic fallback)
+   - `POST /api/v1/access_token`, `grant_type=https://oauth.reddit.com/grants/installed_client&device_id=<random 20>`, with the web client ID.
+3. **UserClientIdAuth** (opt-in, "most legitimate")
+   - The user pastes their own installed-app client ID. Same `installed_client` grant.
+
+**Rate limiting.** Read `x-ratelimit-remaining/reset/used` and show them in a debug panel. Throttle requests before hitting zero. Treat a 429, or a 403 with a policy body, as "rotate the token, then fall back to the next source."
+
+**TLS fingerprint note.** The real Reddit Android app uses OkHttp, so OkHttp's handshake is the right fingerprint. Don't add a custom TLS stack. Do keep OkHttp current and leave HTTP/2 enabled.
+
+**NSFW content.** Anonymous app tokens may hide some over-18 subreddits. Keep the existing `over18` consent flow. If the OAuth source returns a gated result, route that request to Redlib or the legacy source.
+
+**Licensing.** Redlib is AGPL-3.0 and Stealth is GPL-3.0. Reimplement the flow from protocol observations rather than translating Redlib's code line by line, and credit Redlib in About. If any code is copied directly, the combined app's license needs a deliberate decision (GPLv3 §13 allows combining with AGPLv3 code).
+
+### 1.2 `RedlibSource`
+Redlib has **no JSON API**, so this is an HTML scraper (jsoup, already a dependency), modeled on `RedditScrapingSource` / `ui` scraper classes.
+
+- **Pages to parse:** `/r/{sub}/{sort}`, `/r/{sub}/about` (sidebar), `/r/{sub}/search`, `/{permalink}` (post and comment tree), `/user/{u}`, `/search?type=…`, and pagination via the `after=` links.
+- **Instance settings via request headers or cookies** (avoids persisting server-side preferences): `use_hls=on`, `show_nsfw=on`, `autoplay_videos=off`, `hide_hls_notification=on`, `fixed_navbar=off`. Theme and layout don't matter for parsing.
+- **Scraper versioning.** Key parsers on Redlib's version (from the footer or `/info`). Keep fixture HTML from each supported Redlib version for tests.
+- **Media URLs** come back as instance proxies (`/img/…`, `/vid/…`, `/hls/…`). A setting decides whether media also goes through the instance (more private) or directly to Reddit's CDN (faster).
+- **Instance manager.**
+  - Ships with a bundled snapshot of `redlib-org/redlib-instances/instances.json`. Refreshing it is optional and needs an explicit user action.
+  - User-added instances are allowed (self-hosted strongly encouraged; the docs say so).
+  - Health check: `HEAD /` plus a cheap page, measuring latency and the instance's Redlib version. Cloudflare-fronted instances are marked in the list.
+  - Choice of "pinned instance" or "rotate healthy instances."
+- **Expected gaps vs. the OAuth source:** "load more comments" (Redlib renders a link to a deeper thread page; follow it), fewer sorting options on some pages, and no subreddit rules endpoint. The UI must handle a missing capability: sources declare a `Capabilities` set and the UI hides what isn't supported.
+
+### 1.3 `LegacyJsonSource`
+The current `RedditSource` + `RedditScrapingSource`, kept as the last fallback. It can be disabled.
+
+### 1.4 Removed
+- `TedditSource`, `TedditApi` and their preferences. Teddit is dead. Add a one-time preference migration so users who had it selected land on the automatic choice.
+- The hard-coded Firefox 15 `USER_AGENT`. Each source supplies its own UA. The legacy source gets a current, rotating desktop UA.
+
+### 1.5 Extensibility
+`ContentSource` is a plain Kotlin interface with `capabilities`, `healthCheck()`, and the read methods. Adding another front-end later (e.g. a future Redlib JSON API, or a self-hosted `stealth-api`) is one class plus one registry entry.
+
+---
+
+## 2. Phases
+
+Estimates assume one experienced Android developer. "Done when" is the exit criterion for each phase.
+
+### Phase 0: Fork setup (2–3 days)
+- [ ] Get access to `everything-gripe/Stealth` and diff it against upstream 2.3.1/3.0. List the fork-only changes and decide which to keep.
+- [ ] New repo layout: import upstream history and tag `upstream-2.3.1`.
+- [ ] **New `applicationId`** (e.g. `…stealth.revived`) so it installs beside the original. New app name and icon tint. Decide whether to offer import of upstream data; Stealth already has a backup/restore screen, so use its format.
+- [ ] Release signing key, generated and stored offline. Publish its fingerprint in the README for Obtainium/AppVerifier.
+- [ ] GitHub Actions: build, lint and unit tests on each PR; tag → signed release APKs (per-ABI + universal) on GitHub Releases.
+- [ ] `fastlane/metadata` refresh, which F-Droid and IzzyOnDroid read.
+
+**Done when:** the unmodified 2.3.1 code builds in CI under the new ID.
+
+### Phase 1: Toolchain modernization (1.5–2 weeks)
+Order matters. Do each step as its own PR with the app running at the end.
+
+1. Gradle 7.5.1 → 8.x wrapper; Android Gradle Plugin 7.3 → 8.x; JDK 17 toolchain. Move `buildSrc/Dependencies.kt` to `gradle/libs.versions.toml`.
+2. Kotlin 1.7.20 → 2.x (K2). Coroutines 1.4.1 → 1.9+ (big jump; watch `Flow` operator changes).
+3. kapt → KSP for Room, Moshi and Hilt. Remove `dataBinding`, keep `viewBinding`. Check the few layouts using `<layout>` tags and convert them.
+4. AndroidX bumps: core, appcompat, fragment, lifecycle, navigation (2.5 → 2.8+, safe-args), Room 2.4 → 2.6+ (verify migrations against `app/schemas`), Paging 3.1 → 3.3, WorkManager, DataStore, Material 1.7 → 1.12+.
+5. ExoPlayer 2.18 → **Media3** (ExoPlayer + `media3-ui` + HLS/DASH). Package renames and `PlayerView` changes.
+6. Coil 2 → 3 (new package names; OkHttp network fetcher); Retrofit 2.9 → 2.11+; OkHttp 4.12 / 5; Moshi 1.15; jsoup 1.18+.
+7. `compileSdk`/`targetSdk` 33 → 35 (36 once stable in tooling). Adapt to:
+   - Edge-to-edge being enforced (insets on every screen, toolbar/bottom nav).
+   - Predictive back (`OnBackPressedCallback` everywhere; remove `onBackPressed` overrides).
+   - Foreground-service type for `MediaDownloadWorker` if it uses `setForeground`.
+   - The notification permission runtime flow (manifest entry exists; check the request UX).
+   - 16 KB page-size alignment (check bundled native libs, mostly from Media3).
+8. Replace third-party UI libs that are abandoned:
+   - `com.drakeet.drawer` (unmaintained) → `DrawerLayout` or Material side sheet.
+   - `TouchImageView` via JitPack → `subsampling-scale-image-view` or `Telephoto` (Compose) later.
+   - Drop the JitPack repository if nothing else needs it (supply-chain hygiene).
+9. Enable R8 full mode and fix the keep rules for Moshi codegen and Retrofit.
+
+**Done when:** the app builds on current tooling, targets SDK 35, lint passes with no new baseline items, and the old features still work through the legacy source (or with mocked data where Reddit blocks).
+
+### Phase 2: Working data again (2–3 weeks), *highest user value*
+1. `ContentSource` interface, `Capabilities`, `SourceRouter` with fallback and per-source health/backoff. Remove the `runBlocking` in `CurrentSource` init and the other 12 call sites.
+2. `RedditOAuthSource` with `SpoofedAndroidAuth` → then `GenericWebAuth` → then `UserClientIdAuth`.
+3. Token persistence in an encrypted DataStore (see §3), refresh scheduling, `Authenticator` retry, rate-limit throttle.
+4. `RedlibSource` scraper plus instance manager and settings UI.
+5. Remove Teddit; migrate preferences.
+6. Settings → "Sources" screen: drag to reorder, enable/disable, per-source status (last success, rate limit left, instance latency), "reset device identity."
+7. Diagnostics screen (debug toggle): last N requests with source, status and latency, **with tokens redacted**. Users can copy it when reporting bugs.
+
+**Done when:** feeds, posts and comments (including "more"), subreddit info, user pages and search all work on the OAuth source, *and* on Redlib with the documented capability gaps. Killing the OAuth source mid-session falls back without a visible error.
+
+### Phase 3: Media hosts (3–5 days)
+- [ ] Delete Gfycat (shut down 2023): API, models, link detection. Redirect `gfycat.com` links to the Wayback Machine or show a "media no longer available" placeholder.
+- [ ] Reddit video: DASH/HLS through Media3, with audio (prefer the HLS playlist; it fixes the old audio issues).
+- [ ] Redgifs: re-check the temporary-token flow (fixed in 2.3.1; verify still OK) and force HTTPS.
+- [ ] Imgur: HTTPS only. Handle the regional block (e.g. UK) with a clear error message and an optional fallback through the Redlib media proxy.
+- [ ] Streamable: verify the API still returns file URLs.
+- [ ] Reddit galleries, `i.redd.it`, `preview.redd.it` and `external-preview` (signed URLs; don't strip their query parameters).
+- [ ] Shared media `OkHttpClient` (fixes per-download `OkHttpClient()` in `MediaDownloadWorker`). Downloads go to MediaStore; no storage permission needed on API 29+.
+
+### Phase 4: Security & privacy hardening (~1 week, partly parallel with Phase 2)
+| Item | Change |
+|---|---|
+| Cleartext | Remove the `cleartextTrafficPermitted` domains; set `cleartextTrafficPermitted="false"` globally in `network_security_config.xml`. Allow cleartext only to user-added `.onion` / LAN instances, gated behind an explicit per-instance toggle. |
+| Backups | `allowBackup="false"`, or `dataExtractionRules` excluding the token store and device ID. The in-app encrypted export stays the supported backup path. |
+| Secrets at rest | Store the OAuth token, loid, session and device UUID in DataStore encrypted with an Android Keystore AES-GCM key. Don't use `EncryptedSharedPreferences`; it's deprecated. |
+| Logging | Strip `Log.*` in release via R8 `-assumenosideeffects`. Never log headers. The diagnostics screen redacts. |
+| Instance URLs | Validate the scheme and host and require HTTPS; block `file:`, `intent:`, `javascript:`; normalize IDNs. Reuse `LinkValidator` but tighten it. Show the certificate issuer on first add (trust-on-first-use display). |
+| Link handling | Every outbound link goes through the existing privacy-enhancer redirect logic. Custom Tabs stay optional; offer "open in external browser" and "copy link." |
+| Tracking parameters | Extend the existing privacy enhancer: strip `utm_*`, `share_id`, `rdt`, `$deep_link`, etc. from shared links. |
+| Proxy / Tor | Settings: SOCKS5/HTTP proxy (OkHttp `proxy`), plus an "Orbot detected" quick toggle. Applies to all clients, image loader included. |
+| Exported components | Audit the manifest; only `MainActivity` and the new link-handling filters are exported. Sanitize intents coming in from share sheets. |
+| Dependency hygiene | Dependency verification metadata (`gradle/verification-metadata.xml`), Renovate/Dependabot, OSV scan in CI. |
+| Reproducible builds | Pin the JDK/AGP, set `SOURCE_DATE_EPOCH`, and turn off build-time variable data, so F-Droid / IzzyOnDroid can verify the binaries. |
+
+### Phase 5: Usability (3–6 weeks; can ship in pieces after 1.0)
+Step 1 (in 1.0):
+- Material 3 theming with dynamic color, an AMOLED-black option and adjustable font size.
+- Open `reddit.com`, `old.reddit.com`, `np.reddit.com`, `redd.it` and configured Redlib host links in the app. Declare the intent filters without `autoVerify`; the user enables "open by default" from a settings shortcut. Also handle shared links.
+- Accessibility pass: content descriptions, touch-target size, TalkBack order in post/comment lists, and contrast in all themes.
+- Clear error states when a source is down ("Reddit is rate-limiting; using Redlib instance X").
+- Tablet/foldable: two-pane list-detail for the feed and post.
+
+Step 2 (post-1.0):
+- Incremental Jetpack Compose migration, screen by screen, starting with Settings/Sources (new code), then post details/comments (biggest UX win), then feeds. Fragments host `ComposeView` while the migration is in progress.
+- Comment-tree improvements: collapse by swipe or tap, jump to next top-level comment, "load more" inline.
+- Offline: cache the last N feed pages and saved posts with Room.
+- Optional per-profile keyword/domain/user filters (the profiles feature already exists; extend it).
+
+### Phase 6: Testing & release (ongoing; ~1 week to set up)
+- Unit tests: token providers (mock web server), `SourceRouter` fallback, rate-limit logic, URL validator, privacy-enhancer rules.
+- Redlib parser tests on stored HTML fixtures, one set per supported Redlib version. A scheduled CI job (weekly) fetches live pages from a few instances and opens an issue when parsing fails.
+- Reddit OAuth contract test (scheduled, live, allowed to fail): gets a token, loads `/r/popular`, and reports. It catches Reddit-side changes early.
+- Room migration tests from the 2.3.1 schema onward.
+- One instrumented smoke test (feed → post → media viewer) on an emulator in CI.
+- Release: semantic versioning, changelog, signed APKs + checksums, and Obtainium-friendly asset names (`stealth-<ver>-<abi>.apk`).
+
+---
+
+## 3. Milestones
+
+| Milestone | Contents | Est. |
+|---|---|---|
+| **M0** Fork builds | Phase 0 | 0.5 wk |
+| **M1** Modern toolchain | Phase 1 | 2 wk |
+| **M2** "It works again" alpha | Phase 2 (OAuth spoof only) + Phase 3 + cleartext/backup fixes | 2 wk |
+| **M3** Redlib beta | Redlib source + instance manager + rest of Phase 4 | 1.5–2 wk |
+| **M4** 1.0 | Phase 5 step 1, tests and release pipeline, own F-Droid repo | 1.5–2 wk |
+| **M5+** | Compose migration, offline cache, filters | ongoing |
+
+About **8–9 weeks to 1.0** for one developer. M2 alone (about 4.5 weeks in) already gives a usable app.
+
+---
+
+## 4. Risks
+
+| Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|
+| Reddit changes or revokes the Android OAuth client ID, or flags the header set | Medium–High (has happened to Redlib before) | Main source breaks | Version list and constants are remotely updatable data; automatic fallback to GenericWeb → Redlib → legacy; live contract test in CI |
+| Reddit device-fingerprints or bans heavy installs | Medium | Users get 403s | Per-install identity, conservative rate limiting, identity reset button |
+| Redlib HTML changes | High over time | Redlib source breaks | Version-keyed parsers, fixtures, weekly live parse job |
+| Public Redlib instances rate-limited or down | High | Fallback quality | Health checks, rotation, self-hosting docs |
+| F-Droid main repo rejection | High | Discovery | Obtainium + own repo + IzzyOnDroid |
+| Legal/ToS (impersonating Reddit's app) | Low for the user, non-zero for the maintainer | Takedown of the repo/releases | Keep the spoof isolated in one module that can be disabled; mirror the repo (e.g. Codeberg) |
+| everything-gripe fork diverged heavily | Unknown | Merge effort | Phase 0 diff before committing to the base |
+
+---
+
+## 5. Open questions
+1. App name and application ID for the revived fork?
+2. Is the everything-gripe fork's backend (if it has one) worth keeping as an extra source?
+3. Minimum Android version: keep 23 (Android 6), or raise to 26 to simplify notifications, storage and Keystore handling? Recommendation: 26.
+4. Should media also go through Redlib by default when the Redlib source is active (more private, slower)?
+5. Compose migration in 1.0, or strictly after? Recommendation: after.
