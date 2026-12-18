@@ -3,7 +3,9 @@
 Status: draft v1 · 2026-12-18
 Scope: bring Stealth back to a working, maintained, privacy-first Reddit reader, distributed via F-Droid-style repos and Obtainium (not Google Play).
 
-> Basis: this plan was written against upstream Cosmos Apps Stealth (`gitlab.com/cosmosapps/stealth`, `master` = 2.3.1, `preview/3.0.0` = 3.0.0-alpha03). The everything-gripe fork has not been reviewed yet; Phase 0 includes diffing it and folding in anything worth keeping.
+> Basis: upstream Cosmos Apps Stealth (`gitlab.com/cosmosapps/stealth`, `master` = 2.3.1, `preview/3.0.0` = 3.0.0-alpha03).
+>
+> **Fork parity check (2026-12-18):** `github.com/everything-gripe/Stealth-For-Everything` has no commits of its own. Its `master` (`72841e4`) and `develop` (`fd436f5`, HEAD) are upstream commits from 2023-06-05 (release 2.2.1), and all 587 files are byte-identical to upstream tag `2.2.1`. Upstream has since added 19 commits on `master` (2.3.0: Android 14 startup fix, minSdk 23, NSFW scraping consent, monochrome icon; 2.3.1: Redgifs fix) and 72 on `preview/3.0.0`. **Upstream `master` 2.3.1 is therefore the latest code in this lineage and the correct base.** No `everything-gripe/Stealth` repository is publicly reachable.
 
 ---
 
@@ -96,7 +98,7 @@ The current `RedditSource` + `RedditScrapingSource`, kept as the last fallback. 
 Estimates assume one experienced Android developer. "Done when" is the exit criterion for each phase.
 
 ### Phase 0: Fork setup (2–3 days)
-- [ ] Get access to `everything-gripe/Stealth` and diff it against upstream 2.3.1/3.0. List the fork-only changes and decide which to keep.
+- [x] Fork parity check: Stealth-For-Everything = upstream 2.2.1 with no changes. Base on upstream 2.3.1 (done 2026-12-18).
 - [ ] New repo layout: import upstream history and tag `upstream-2.3.1`.
 - [ ] **New `applicationId`** (e.g. `…stealth.revived`) so it installs beside the original. New app name and icon tint. Decide whether to offer import of upstream data; Stealth already has a backup/restore screen, so use its format.
 - [ ] Release signing key, generated and stored offline. Publish its fingerprint in the README for Obtainium/AppVerifier.
@@ -212,13 +214,12 @@ About **8–9 weeks to 1.0** for one developer. M2 alone (about 4.5 weeks in) al
 | Public Redlib instances rate-limited or down | High | Fallback quality | Health checks, rotation, self-hosting docs |
 | F-Droid main repo rejection | High | Discovery | Obtainium + own repo + IzzyOnDroid |
 | Legal/ToS (impersonating Reddit's app) | Low for the user, non-zero for the maintainer | Takedown of the repo/releases | Keep the spoof isolated in one module that can be disabled; mirror the repo (e.g. Codeberg) |
-| everything-gripe fork diverged heavily | Unknown | Merge effort | Phase 0 diff before committing to the base |
 
 ---
 
 ## 5. Open questions
 1. App name and application ID for the revived fork?
-2. Is the everything-gripe fork's backend (if it has one) worth keeping as an extra source?
+2. ~~Fork backend?~~ Resolved: the fork has no changes of its own.
 3. Minimum Android version: keep 23 (Android 6), or raise to 26 to simplify notifications, storage and Keystore handling? Recommendation: 26.
 4. Should media also go through Redlib by default when the Redlib source is active (more private, slower)?
 5. Compose migration in 1.0, or strictly after? Recommendation: after.
