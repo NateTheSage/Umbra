@@ -133,6 +133,17 @@ Order matters. Do each step as its own PR with the app running at the end.
 
 **Done when:** the app builds on current tooling, targets SDK 35, lint passes with no new baseline items, and the old features still work through the legacy source (or with mocked data where Reddit blocks).
 
+**Status (done in code, not yet run on a device):**
+- Gradle 9.9, AGP 9.5 (built-in Kotlin), Kotlin 2.5, KSP2, JDK 21 build / Java 17 bytecode, version catalog. `compileSdk` 37.1, `targetSdk` **36**, `minSdk` 24 (Navigation 2.10 requires it).
+- kapt is gone: Room and Hilt use KSP; Moshi uses the MoshiX compiler plugin, because Moshi's KSP processor crashes under KSP2. Data binding was replaced by view binding plus `ui/common/ViewBinders.kt`.
+- AndroidX, Material, Retrofit 3, OkHttp 5, Coil 3 and Media3 1.11 are all current. Room schemas are unchanged.
+- TouchImageView and the drawer helper were **vendored** (MIT / Apache-2.0, see `THIRD_PARTY_NOTICES.md`) rather than replaced. That keeps behaviour identical and removes JitPack: every dependency now resolves from Google Maven or Maven Central. Replacing them is still an option during the Compose work.
+- Target 36: the app already drew edge-to-edge, so insets now also include the display cutout. Predictive back is enabled; fragments already route back through `OnBackPressedDispatcher`. There is no foreground service, and the one native library (DataStore) is 16 KB aligned.
+- R8 full mode is the AGP default. Release-build checks confirm that all 47 Moshi adapters keep their names and constructors, and that the API interfaces are present.
+- Bugs fixed on the way: the video cache wiped the whole app cache (image and HTTP caches) on the main thread whenever the media viewer closed; download notifications shared one retry/cancel PendingIntent; notifications could throw when the permission was denied.
+- Tests: 11 JVM/Robolectric tests (JSON parsing, the former data-binding layouts, the media viewer layouts).
+- Left open: lint still reports 91 pre-existing `MissingTranslation` errors (the CI lint job is non-blocking); deprecation warnings remain (`bundleOf`, etc.); nothing has been run on a device or emulator yet.
+
 ### Phase 2: Working data again (2–3 weeks), *highest user value*
 1. `ContentSource` interface, `Capabilities`, `SourceRouter` with fallback and per-source health/backoff. Remove the `runBlocking` in `CurrentSource` init and the other 12 call sites.
 2. `RedditOAuthSource` with `SpoofedAndroidAuth` → then `GenericWebAuth` → then `UserClientIdAuth`.
