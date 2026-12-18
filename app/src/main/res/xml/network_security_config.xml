@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No cleartext HTTP anywhere. Media links are upgraded to HTTPS (HttpsUpgrade). -->
+<!-- No cleartext HTTP anywhere (media links are upgraded to HTTPS, see HttpsUpgrade),
+     except .onion addresses: Tor encrypts those end to end, and most onion services don't
+     offer HTTPS. They are only reachable through the user's Tor proxy (Orbot). -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">onion</domain>
+    </domain-config>
 </network-security-config>

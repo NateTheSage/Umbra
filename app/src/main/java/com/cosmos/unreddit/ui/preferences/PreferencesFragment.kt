@@ -1,6 +1,8 @@
 package com.cosmos.unreddit.ui.preferences
 
 import android.content.DialogInterface
+import android.content.pm.PackageManager
+import android.text.InputType
 import android.os.Bundle
 import android.view.View
 import androidx.activity.OnBackPressedCallback
@@ -20,6 +22,7 @@ import com.cosmos.unreddit.data.model.preferences.ContentPreferences.Preferences
 import com.cosmos.unreddit.data.model.preferences.DataPreferences
 import com.cosmos.unreddit.data.model.preferences.DataPreferences.RedditSource
 import com.cosmos.unreddit.data.model.preferences.UiPreferences
+import com.cosmos.unreddit.data.remote.ProxyConfig
 import com.cosmos.unreddit.data.remote.api.redlib.RedlibInstances
 import com.cosmos.unreddit.databinding.DialogRedlibInstancesBinding
 import com.cosmos.unreddit.databinding.LayoutPreferenceListBinding
@@ -30,6 +33,8 @@ import com.cosmos.unreddit.util.extension.latest
 import com.cosmos.unreddit.util.extension.launchRepeat
 import com.cosmos.unreddit.util.extension.unredditApplication
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
@@ -49,6 +54,7 @@ class PreferencesFragment : PreferenceFragmentCompat() {
     private var backupPreference: Preference? = null
     private var sourcePreference: Preference? = null
     private var redlibPreference: Preference? = null
+    private var proxyPreference: Preference? = null
     private var privacyEnhancerPreference: Preference? = null
     private var aboutPreference: Preference? = null
     private var policyDisclaimerPreference: Preference? = null
@@ -163,6 +169,13 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             }
         }
 
+        proxyPreference = findPreference<Preference>("proxy")?.apply {
+            setOnPreferenceClickListener {
+                showProxyDialog()
+                true
+            }
+        }
+
         findPreference<Preference>("sources_status")?.setOnPreferenceClickListener {
             findNavController().navigate(PreferencesFragmentDirections.openSources(), navOptions)
             true
@@ -232,6 +245,17 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             launch {
                 viewModel.redditSource.collect { value ->
                     sourcePreference?.summary = getString(RedditSource.fromValue(value).label)
+                }
+            }
+
+            launch {
+                viewModel.proxy.collect { stored ->
+                    val config = ProxyConfig.parse(stored)
+                    proxyPreference?.summary = when {
+                        config.type == ProxyConfig.Type.NONE -> getString(R.string.preference_proxy_none)
+                        config == ProxyConfig.ORBOT -> getString(R.string.preference_proxy_orbot)
+                        else -> "${proxyLabel(config.type)}: ${config.host}:${config.port}"
+                    }
                 }
             }
 
@@ -320,6 +344,98 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             RedditSource.REDDIT -> R.string.preference_reddit_source_reddit
             RedditSource.REDDIT_SCRAP -> R.string.preference_reddit_source_reddit_scrap
         }
+
+    private fun proxyLabel(type: ProxyConfig.Type) = getString(
+        when (type) {
+            ProxyConfig.Type.HTTP -> R.string.preference_proxy_http
+            else -> R.string.preference_proxy_socks
+        }
+    )
+
+    private fun showProxyDialog() {
+        val current = ProxyConfig.parse(viewModel.proxy.latest.orEmpty())
+        val options = listOf(
+            R.string.preference_proxy_none,
+            R.string.preference_proxy_orbot,
+            R.string.preference_proxy_socks,
+            R.string.preference_proxy_http
+        )
+        val checked = when {
+            current.type == ProxyConfig.Type.NONE -> 0
+            current == ProxyConfig.ORBOT -> 1
+            current.type == ProxyConfig.Type.SOCKS -> 2
+            else -> 3
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.dialog_proxy_title)
+            .setSingleChoiceItems(options.map { getString(it) }.toTypedArray(), checked) { dialog, which ->
+                dialog.dismiss()
+                when (which) {
+                    0 -> viewModel.setProxy(ProxyConfig.NONE.format())
+                    1 -> if (isOrbotInstalled()) {
+                        viewModel.setProxy(ProxyConfig.ORBOT.format())
+                        showProxyNote()
+                    } else {
+                        MaterialAlertDialogBuilder(requireContext())
+                            .setTitle(R.string.preference_proxy_orbot)
+                            .setMessage(R.string.dialog_proxy_orbot_missing)
+                            .setPositiveButton(R.string.ok, null)
+                            .show()
+                    }
+                    2 -> showProxyAddressDialog(ProxyConfig.Type.SOCKS, current)
+                    3 -> showProxyAddressDialog(ProxyConfig.Type.HTTP, current)
+                }
+            }
+            .setNeutralButton(R.string.dialog_cancel, null)
+            .show()
+    }
+
+    private fun showProxyNote() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.dialog_proxy_title)
+            .setMessage(R.string.dialog_proxy_note)
+            .setPositiveButton(R.string.ok, null)
+            .show()
+    }
+
+    private fun showProxyAddressDialog(type: ProxyConfig.Type, current: ProxyConfig) {
+        val input = TextInputLayout(requireContext()).apply {
+            hint = getString(R.string.dialog_proxy_address_hint)
+            setPadding(48, 16, 48, 0)
+            addView(TextInputEditText(context).apply {
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+                if (current.type == type) setText("${current.host}:${current.port}")
+            })
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(proxyLabel(type))
+            .setView(input)
+            .setPositiveButton(R.string.save, null)
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .show()
+            .apply {
+                getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                    val text = input.editText?.text?.toString().orEmpty().trim()
+                    val host = text.substringBeforeLast(':')
+                    val port = text.substringAfterLast(':', "").toIntOrNull() ?: -1
+                    val config = ProxyConfig.of(type, host, port)
+                    if (config == null) {
+                        input.error = getString(R.string.dialog_proxy_address_invalid)
+                    } else {
+                        viewModel.setProxy(config.format())
+                        dismiss()
+                        showProxyNote()
+                    }
+                }
+            }
+    }
+
+    private fun isOrbotInstalled(): Boolean = try {
+        requireContext().packageManager.getPackageInfo(ORBOT_PACKAGE, 0)
+        true
+    } catch (e: PackageManager.NameNotFoundException) {
+        false
+    }
 
     /** Edits the Redlib instance list; [onSaved] runs if at least one instance was saved. */
     private fun showRedlibInstancesDialog(onSaved: (() -> Unit)? = null) {
@@ -434,6 +550,8 @@ class PreferencesFragment : PreferenceFragmentCompat() {
     }
 
     companion object {
+        private const val ORBOT_PACKAGE = "org.torproject.android"
+
         const val TAG = "PreferencesFragment"
     }
 }

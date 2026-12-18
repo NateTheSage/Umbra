@@ -24,6 +24,8 @@ import com.cosmos.unreddit.data.remote.api.redlib.RedlibMediaProxy
 import com.cosmos.unreddit.data.remote.api.streamable.StreamableApi
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.adapters.PolymorphicJsonAdapterFactory
+import com.cosmos.unreddit.data.remote.AppProxySelector
+import com.cosmos.unreddit.data.repository.PreferencesRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -78,6 +80,13 @@ object NetworkModule {
     @Retention(AnnotationRetention.BINARY)
     annotation class RedditScrap
 
+    /** The user's proxy (or Tor), shared by every HTTP client in the app. */
+    @Provides
+    @Singleton
+    fun provideAppProxySelector(preferencesRepository: PreferencesRepository): AppProxySelector {
+        return AppProxySelector { preferencesRepository.getProxy() }
+    }
+
     @RedditMoshi
     @Provides
     @Singleton
@@ -116,8 +125,9 @@ object NetworkModule {
     @RedditOkHttp
     @Provides
     @Singleton
-    fun provideRedditOkHttpClient(): OkHttpClient {
+    fun provideRedditOkHttpClient(proxySelector: AppProxySelector): OkHttpClient {
         return OkHttpClient.Builder()
+            .proxySelector(proxySelector)
             .addInterceptor(RawJsonInterceptor())
             .addInterceptor(JsonInterceptor())
             .connectTimeout(TIMEOUT.first, TIMEOUT.second)
@@ -129,8 +139,12 @@ object NetworkModule {
     @GenericOkHttp
     @Provides
     @Singleton
-    fun provideGenericOkHttpClient(mediaProxy: RedlibMediaProxy): OkHttpClient {
+    fun provideGenericOkHttpClient(
+        mediaProxy: RedlibMediaProxy,
+        proxySelector: AppProxySelector
+    ): OkHttpClient {
         return OkHttpClient.Builder()
+            .proxySelector(proxySelector)
             .addInterceptor(HttpsUpgrade.interceptor)
             .addInterceptor(mediaProxy.interceptor)
             .connectTimeout(TIMEOUT.first, TIMEOUT.second)
@@ -142,8 +156,12 @@ object NetworkModule {
     @ImageOkHttp
     @Provides
     @Singleton
-    fun provideImageOkHttpClient(mediaProxy: RedlibMediaProxy): OkHttpClient {
+    fun provideImageOkHttpClient(
+        mediaProxy: RedlibMediaProxy,
+        proxySelector: AppProxySelector
+    ): OkHttpClient {
         return OkHttpClient.Builder()
+            .proxySelector(proxySelector)
             .addInterceptor(HttpsUpgrade.interceptor)
             .addInterceptor(mediaProxy.interceptor)
             .connectTimeout(TIMEOUT.first, TIMEOUT.second)
@@ -154,8 +172,9 @@ object NetworkModule {
     @RedditScrapOkHttp
     @Provides
     @Singleton
-    fun provideRedditScrapOkHttpClient(): OkHttpClient {
+    fun provideRedditScrapOkHttpClient(proxySelector: AppProxySelector): OkHttpClient {
         return OkHttpClient.Builder()
+            .proxySelector(proxySelector)
             .connectTimeout(TIMEOUT.first, TIMEOUT.second)
             .readTimeout(TIMEOUT.first, TIMEOUT.second)
             .writeTimeout(TIMEOUT.first, TIMEOUT.second)

@@ -130,6 +130,13 @@ class PreferencesRepository @Inject constructor(
         getAutoUseScraper()
     ) { source, legacy, scraper -> SourceRouter.RoutingPreferences(source, legacy, scraper) }
 
+    suspend fun setProxy(value: String) {
+        preferencesDatastore.setValue(DataPreferences.PreferencesKeys.PROXY, value)
+    }
+
+    fun getProxy(): Flow<String> =
+        preferencesDatastore.getValue(DataPreferences.PreferencesKeys.PROXY, "")
+
     suspend fun setMediaViaRedlib(enabled: Boolean) {
         preferencesDatastore.setValue(DataPreferences.PreferencesKeys.MEDIA_VIA_REDLIB, enabled)
     }

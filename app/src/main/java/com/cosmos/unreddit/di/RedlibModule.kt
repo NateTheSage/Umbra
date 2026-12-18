@@ -6,6 +6,7 @@ import com.cosmos.unreddit.data.remote.api.redlib.RedlibMediaProxy
 import com.cosmos.unreddit.data.remote.api.redlib.RedlibSource
 import com.cosmos.unreddit.data.repository.PreferencesRepository
 import com.cosmos.unreddit.di.DispatchersModule.IoDispatcher
+import com.cosmos.unreddit.data.remote.AppProxySelector
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -44,9 +45,11 @@ object RedlibModule {
     @Singleton
     fun provideRedlibSource(
         instances: RedlibInstances,
-        @IoDispatcher ioDispatcher: CoroutineDispatcher
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        proxySelector: AppProxySelector
     ): RedlibSource {
         val client = OkHttpClient.Builder()
+            .proxySelector(proxySelector)
             // Says plainly what it is: instance operators decide whether to serve apps.
             .addInterceptor { chain ->
                 chain.proceed(

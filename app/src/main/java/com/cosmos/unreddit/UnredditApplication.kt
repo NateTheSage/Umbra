@@ -15,7 +15,10 @@ import com.cosmos.unreddit.data.model.preferences.UiPreferences
 import com.cosmos.unreddit.data.repository.PreferencesRepository
 import com.cosmos.unreddit.util.CrashLogs
 import com.cosmos.unreddit.util.FileUncaughtExceptionHandler
+import com.cosmos.unreddit.data.remote.AppProxySelector
+import com.cosmos.unreddit.di.CoroutinesScopesModule
 import com.cosmos.unreddit.di.NetworkModule
+import kotlinx.coroutines.CoroutineScope
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -35,6 +38,13 @@ class UnredditApplication : Application(), SingletonImageLoader.Factory, Configu
 
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
+
+    @Inject
+    lateinit var proxySelector: AppProxySelector
+
+    @Inject
+    @CoroutinesScopesModule.ApplicationScope
+    lateinit var applicationScope: CoroutineScope
 
     var appTheme: Int = -1
         set(mode) {
@@ -60,6 +70,7 @@ class UnredditApplication : Application(), SingletonImageLoader.Factory, Configu
             FileUncaughtExceptionHandler(this, Thread.getDefaultUncaughtExceptionHandler())
         )
         CrashLogs.removeLegacyLogs(this)
+        proxySelector.follow(applicationScope)
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {

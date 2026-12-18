@@ -54,6 +54,11 @@
             app:persistent="false"/>
 
         <Preference
+            app:key="proxy"
+            app:title="@string/preference_proxy"
+            app:persistent="false"/>
+
+        <Preference
             app:key="sources_status"
             app:title="@string/preference_sources_status"
             app:summary="@string/preference_sources_status_summary"

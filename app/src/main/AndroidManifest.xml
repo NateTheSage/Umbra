@@ -48,6 +48,8 @@
     </application>
 
     <queries>
+        <!-- To offer Tor through Orbot when it's installed. -->
+        <package android:name="org.torproject.android" />
         <intent>
             <action android:name="android.intent.action.SEND"/>
             <data android:mimeType="text/plain"/>

@@ -65,6 +65,13 @@ class PreferencesViewModel @Inject constructor(
     }
 
     /** Takes effect on the next request; the source router reads the preference each time. */
+    val proxy: SharedFlow<String> = preferencesRepository.getProxy()
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(), 1)
+
+    fun setProxy(value: String) {
+        viewModelScope.launch { preferencesRepository.setProxy(value) }
+    }
+
     val redlibInstances: SharedFlow<String> = preferencesRepository.getRedlibInstances()
         .shareIn(viewModelScope, SharingStarted.WhileSubscribed(), 1)
 

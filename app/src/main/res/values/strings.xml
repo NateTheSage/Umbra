@@ -170,6 +170,17 @@
     <string name="dialog_gfycat_gone_archive">Open archived copy</string>
     <string name="dialog_media_blocked_region_title">Not available in your region</string>
     <string name="dialog_media_blocked_region_body">This media host refuses connections from your country. A VPN can help.</string>
+    <string name="preference_proxy">Proxy / Tor</string>
+    <string name="preference_proxy_none">Off: direct connection</string>
+    <string name="preference_proxy_orbot">Tor through Orbot</string>
+    <string name="preference_proxy_socks">SOCKS5 proxy</string>
+    <string name="preference_proxy_http">HTTP proxy</string>
+    <string name="dialog_proxy_title">Proxy / Tor</string>
+    <string name="dialog_proxy_note">Applies to everything the app loads. Links opened in the browser use the browser\'s own settings. If the proxy can\'t be reached, nothing loads; the app never falls back to a direct connection.</string>
+    <string name="dialog_proxy_orbot_missing">Orbot isn\'t installed. Install it from F-Droid or the Guardian Project, start it, then choose this again.</string>
+    <string name="dialog_proxy_address_title">Proxy address</string>
+    <string name="dialog_proxy_address_hint">host:port, e.g. 127.0.0.1:9050</string>
+    <string name="dialog_proxy_address_invalid">Enter a host and a port, e.g. 127.0.0.1:9050</string>
     <string name="preference_sources_status">Sources &amp; diagnostics</string>
     <string name="preference_sources_status_summary">What each source is doing, recent requests, device identity</string>
     <string name="fragment_sources_label">Sources &amp; diagnostics</string>

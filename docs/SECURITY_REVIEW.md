@@ -26,7 +26,7 @@ the rest are open.
 | S-08 | Low | Crash logs kept forever on external storage | **Fixed** |
 | S-09 | Low | Names from deep links reach URL paths unchecked | **Fixed** |
 | S-10 | Low | A Redlib instance can make the app fetch any URL | **Fixed** |
-| S-11 | Low | HTTP Redlib instances (LAN, .onion) are accepted but can't work | Phase 4 |
+| S-11 | Low | HTTP Redlib instances (LAN, .onion) are accepted but can't work | **Fixed** (.onion); LAN needs HTTPS |
 | S-12 | Low | Error logging stays in release builds | **Fixed** |
 | S-13 | Info | Local data relies on Android's storage encryption | Phase 5 (options) |
 | S-14 | Info | No screenshot / recent-apps protection option | Phase 5 |
@@ -220,6 +220,16 @@ point "video" at any host.
 anything else.
 
 ## S-11 · Low · HTTP Redlib instances (LAN, .onion) are accepted but can't work
+
+**Status: fixed for .onion.** Settings → Proxy / Tor offers Tor through Orbot (SOCKS
+127.0.0.1:9050), a custom SOCKS5 proxy, or a custom HTTP proxy. One `AppProxySelector` is
+used by every OkHttp client: Reddit, Redlib, images, video (now OkHttp-based), downloads and
+the token request. It waits for the saved setting before the first connection and never
+falls back to a direct connection. With SOCKS, host names go to the proxy unresolved, so
+DNS goes through Tor. The network security config allows cleartext only for `*.onion`.
+Plain-HTTP LAN instances still can't work; use HTTPS on the LAN (the instance editor
+accepts http only for .onion, .local and private IPs, and only .onion is permitted at the
+network layer).
 
 **Where:** `RedlibInstances.normalize` vs. the network security config.
 

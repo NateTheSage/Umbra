@@ -18,6 +18,7 @@ import com.cosmos.unreddit.di.DispatchersModule.IoDispatcher
 import com.cosmos.unreddit.di.NetworkModule.GenericOkHttp
 import com.cosmos.unreddit.di.NetworkModule.RedditMoshi
 import com.squareup.moshi.Moshi
+import com.cosmos.unreddit.data.remote.AppProxySelector
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -98,9 +99,11 @@ object RedditOAuthModule {
     @Singleton
     fun provideRedditOAuthOkHttpClient(
         tokenManager: RedditTokenManager,
-        rateLimitTracker: RateLimitTracker
+        rateLimitTracker: RateLimitTracker,
+        proxySelector: AppProxySelector
     ): OkHttpClient {
         return OkHttpClient.Builder()
+            .proxySelector(proxySelector)
             .addInterceptor(RedditOAuthInterceptor(tokenManager, rateLimitTracker))
             // The interceptor follows redirects itself so the token stays attached.
             .followRedirects(false)
