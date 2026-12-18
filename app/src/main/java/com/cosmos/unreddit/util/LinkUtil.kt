@@ -142,6 +142,36 @@ object LinkUtil {
         }
     }
 
+    /**
+     * Makes a tapped link safe to open: Reddit-relative paths (`/message/compose`,
+     * `/wiki/…`) become `https://www.reddit.com/…` and scheme-less `//host/…` gets https.
+     * The app's own short forms (`/r/x`, `/u/x`) are kept, as they open in-app. Returns
+     * null for anything that isn't http, https or mailto (javascript:, file:, intent:,
+     * other apps' schemes): those are never opened.
+     */
+    fun normalizeLink(link: String): String? {
+        val trimmed = link.trim()
+        if (trimmed.isEmpty()) return null
+        if (trimmed.matches(SUBREDDIT_REGEX) || trimmed.matches(USER_REGEX)) return trimmed
+        if (trimmed.startsWith("/r/")) return trimmed
+
+        val absolute = when {
+            trimmed.startsWith("//") -> "https:$trimmed"
+            trimmed.startsWith("/") -> "https://www.reddit.com$trimmed"
+            else -> trimmed
+        }
+
+        val scheme = absolute.substringBefore(':', missingDelimiterValue = "").lowercase()
+        return when (scheme) {
+            "http", "https" -> absolute.takeIf { it.toHttpUrlOrNull() != null }
+            "mailto" -> absolute.takeIf { it.length > "mailto:".length }
+            // Reddit-style bare links ("reddit.com/r/x", "example.com/page").
+            "" -> "https://$absolute".takeIf { '.' in absolute.substringBefore('/') }
+                ?.takeIf { it.toHttpUrlOrNull() != null }
+            else -> null
+        }
+    }
+
     fun getPermalinkFromMediaUrl(link: String): String {
         return link.toHttpUrlOrNull()?.pathSegments?.lastOrNull() ?: link
     }

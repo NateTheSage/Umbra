@@ -16,7 +16,7 @@ is fixed yet except where marked.
 
 | ID | Severity | Finding | Fix in |
 |---|---|---|---|
-| S-01 | High | A link with a non-web address crashes the app when tapped | Before next release |
+| S-01 | High | A link with a non-web address crashes the app when tapped | **Fixed** |
 | S-02 | Medium | Cleartext HTTP allowed to redgifs.com and i.imgur.com | Phase 4 |
 | S-03 | Medium | Android backups upload history, saved posts and settings | Phase 4 |
 | S-04 | Medium | "Redlib only" still loads media from Reddit, exposing the IP | Phase 4 (wording fixed now) |
@@ -55,7 +55,12 @@ and without catching `ActivityNotFoundException`. Examples:
 **Impact:** Anyone who can post a comment can make the app crash for every reader who taps
 the link. No code runs (there is no WebView), but it is an easy, repeatable denial of service.
 
-**Fix:** In `LinkHandler`, resolve Reddit-relative paths against `https://www.reddit.com`.
+**Status: fixed.** `LinkUtil.normalizeLink` resolves Reddit-relative and scheme-less
+links, keeps the in-app `/r/…` and `/u/…` forms, and refuses everything that isn't http,
+https or mailto. `LinkHandler.openBrowser` only opens http(s) and catches
+`ActivityNotFoundException`; mailto opens the mail app. Covered by `LinkSafetyTest`.
+
+**Original fix proposal:** In `LinkHandler`, resolve Reddit-relative paths against `https://www.reddit.com`.
 Then allow only `http` and `https` (perhaps `mailto:` with a confirmation), drop everything
 else with a short message, and wrap `startActivity` / `launchUrl` in
 `try { … } catch (ActivityNotFoundException)`. Add tests for these link shapes.

@@ -1,6 +1,9 @@
 package com.cosmos.unreddit.util
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.fragment.app.Fragment
 import com.cosmos.unreddit.R
@@ -27,8 +30,16 @@ class LinkHandler @Inject constructor(
         get() = fragment as? BaseFragment
 
     fun handleLink(link: String) {
-        val mediaType = LinkUtil.getLinkType(link)
-        handleLink(link, mediaType)
+        val safeLink = LinkUtil.normalizeLink(link) ?: run {
+            showCannotOpen()
+            return
+        }
+        if (safeLink.startsWith("mailto:", ignoreCase = true)) {
+            startSafely(Intent(Intent.ACTION_SENDTO, Uri.parse(safeLink)))
+            return
+        }
+        val mediaType = LinkUtil.getLinkType(safeLink)
+        handleLink(safeLink, mediaType)
     }
 
     private fun handleLink(link: String, mediaType: MediaType) {
@@ -136,11 +147,33 @@ class LinkHandler @Inject constructor(
             .show()
     }
 
+    /** Opens a web page in a Custom Tab (or the browser). Only http(s) is ever opened. */
     fun openBrowser(link: String) {
-        CustomTabsIntent.Builder()
-            .setShowTitle(true)
-            .setShareState(CustomTabsIntent.SHARE_STATE_ON)
-            .build()
-            .launchUrl(fragment.requireContext(), Uri.parse(link))
+        val uri = Uri.parse(link)
+        if (uri.scheme?.lowercase() !in setOf("http", "https")) {
+            showCannotOpen()
+            return
+        }
+        try {
+            CustomTabsIntent.Builder()
+                .setShowTitle(true)
+                .setShareState(CustomTabsIntent.SHARE_STATE_ON)
+                .build()
+                .launchUrl(fragment.requireContext(), uri)
+        } catch (e: ActivityNotFoundException) {
+            showCannotOpen()
+        }
+    }
+
+    private fun startSafely(intent: Intent) {
+        try {
+            fragment.startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            showCannotOpen()
+        }
+    }
+
+    private fun showCannotOpen() {
+        Toast.makeText(fragment.requireContext(), R.string.toast_link_cannot_open, Toast.LENGTH_SHORT).show()
     }
 }
