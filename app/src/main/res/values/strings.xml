@@ -178,6 +178,8 @@
     <string name="dialog_gfycat_gone_archive">Open archived copy</string>
     <string name="dialog_media_blocked_region_title">Not available in your region</string>
     <string name="dialog_media_blocked_region_body">This media host refuses connections from your country. A VPN can help.</string>
+    <string name="preference_open_links">Open Reddit links in this app</string>
+    <string name="preference_open_links_summary">Opens Android\'s \"Open by default\" page: turn on \"Open supported links\" and tick the Reddit addresses</string>
     <string name="preference_proxy">Proxy / Tor</string>
     <string name="preference_proxy_none">Off: direct connection</string>
     <string name="preference_proxy_orbot">Tor through Orbot</string>

@@ -1,8 +1,11 @@
 package com.cosmos.unreddit
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.coordinatorlayout.widget.CoordinatorLayout
@@ -11,6 +14,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.fragment.NavHostFragment
@@ -19,24 +23,33 @@ import com.cosmos.unreddit.MainActivity.BottomNavigationState.LEFT_HANDED
 import com.cosmos.unreddit.MainActivity.BottomNavigationState.NOT_INITIALIZED
 import com.cosmos.unreddit.MainActivity.BottomNavigationState.RIGHT_HANDED
 import com.cosmos.unreddit.databinding.ActivityMainBinding
+import com.cosmos.unreddit.di.NetworkModule
 import com.cosmos.unreddit.ui.policydisclaimer.PolicyDisclaimerDialogFragment
 import com.cosmos.unreddit.ui.postlist.PostListFragment
+import com.cosmos.unreddit.util.Browsers
 import com.cosmos.unreddit.util.HideBottomViewBehavior
+import com.cosmos.unreddit.util.IncomingLinks
 import com.cosmos.unreddit.util.extension.clearWindowInsetsListener
-import com.cosmos.unreddit.util.extension.safeInsets
 import com.cosmos.unreddit.util.extension.currentNavigationFragment
 import com.cosmos.unreddit.util.extension.isPast
 import com.cosmos.unreddit.util.extension.launchRepeat
+import com.cosmos.unreddit.util.extension.safeInsets
 import com.cosmos.unreddit.util.extension.unredditApplication
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.shape.CornerFamily
 import com.google.android.material.shape.MaterialShapeDrawable
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.IOException
 import java.util.Calendar
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedListener {
@@ -46,6 +59,10 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     private val viewModel: UiViewModel by viewModels()
 
     private lateinit var navController: NavController
+
+    @Inject
+    @NetworkModule.GenericOkHttp
+    lateinit var okHttpClient: OkHttpClient
 
     private var bottomNavigationState: BottomNavigationState = NOT_INITIALIZED
 
@@ -57,10 +74,14 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
+        // Before the layout: the navigation host reads the intent's link while it's created.
+        val pendingLink = if (savedInstanceState == null) prepareIncomingLink() else null
+
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         initNavigation()
+        pendingLink?.let(::handleIncomingLink)
 
         launchRepeat(Lifecycle.State.STARTED) {
             launch {
@@ -89,6 +110,72 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Rewrites a Reddit link opened or shared from another app into the form the
+     * navigation graph's deep links match, so it opens on the right screen. Returns what
+     * still has to be done after the layout exists (resolve a share link, or open a page
+     * the app doesn't show in the browser).
+     */
+    private fun prepareIncomingLink(): IncomingLinks.Result? {
+        val incoming = intent ?: return null
+        val link = when (incoming.action) {
+            Intent.ACTION_VIEW -> incoming.dataString
+            Intent.ACTION_SEND -> incoming.getStringExtra(Intent.EXTRA_TEXT)?.let(IncomingLinks::fromSharedText)
+            else -> null
+        } ?: return null
+
+        val result = IncomingLinks.classify(link)
+        intent = if (result is IncomingLinks.Result.Open) {
+            Intent(Intent.ACTION_VIEW, Uri.parse(result.url))
+        } else {
+            // Start on the home screen; the link is handled once the layout exists.
+            Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN)
+        }
+        return result.takeUnless { it is IncomingLinks.Result.Open }
+    }
+
+    private fun handleIncomingLink(result: IncomingLinks.Result) {
+        when (result) {
+            is IncomingLinks.Result.Open -> openInApp(result.url)
+            is IncomingLinks.Result.Browser -> openInBrowser(result.url)
+            is IncomingLinks.Result.Resolve -> lifecycleScope.launch {
+                val target = resolveShareLink(result.url)
+                if (target != null) openInApp(target) else openInBrowser(result.url)
+            }
+        }
+    }
+
+    private fun openInApp(url: String) {
+        try {
+            navController.navigate(Uri.parse(url))
+        } catch (e: IllegalArgumentException) {
+            openInBrowser(url)
+        }
+    }
+
+    private fun openInBrowser(url: String) {
+        if (!Browsers.open(this, url)) {
+            Toast.makeText(this, R.string.toast_link_cannot_open, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /**
+     * Asks Reddit where a short share link leads (it answers with a redirect) through the
+     * app's own client, so the user's proxy applies.
+     */
+    private suspend fun resolveShareLink(url: String): String? = withContext(Dispatchers.IO) {
+        try {
+            okHttpClient.newBuilder().followRedirects(false).followSslRedirects(false).build()
+                .newCall(Request.Builder().url(url).head().build())
+                .execute()
+                .use { response ->
+                    if (response.isRedirect) IncomingLinks.fromRedirect(response.header("Location"), url) else null
+                }
+        } catch (e: IOException) {
+            null
         }
     }
 

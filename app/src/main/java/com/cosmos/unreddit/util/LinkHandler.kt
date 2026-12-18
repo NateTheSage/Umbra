@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.fragment.app.Fragment
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.GalleryMedia
@@ -154,15 +153,7 @@ class LinkHandler @Inject constructor(
             showCannotOpen()
             return
         }
-        try {
-            CustomTabsIntent.Builder()
-                .setShowTitle(true)
-                .setShareState(CustomTabsIntent.SHARE_STATE_ON)
-                .build()
-                .launchUrl(fragment.requireContext(), uri)
-        } catch (e: ActivityNotFoundException) {
-            showCannotOpen()
-        }
+        if (!Browsers.open(fragment.requireContext(), uri.toString())) showCannotOpen()
     }
 
     private fun startSafely(intent: Intent) {

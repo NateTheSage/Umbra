@@ -49,6 +49,12 @@
             app:persistent="false"/>
 
         <Preference
+            app:key="open_links"
+            app:title="@string/preference_open_links"
+            app:summary="@string/preference_open_links_summary"
+            app:persistent="false"/>
+
+        <Preference
             app:key="proxy"
             app:title="@string/preference_proxy"
             app:persistent="false"/>

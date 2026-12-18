@@ -1,9 +1,14 @@
 package com.cosmos.unreddit.ui.preferences
 
+import android.content.ActivityNotFoundException
 import android.content.DialogInterface
+import android.content.Intent
 import android.content.pm.PackageManager
-import android.text.InputType
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.text.InputType
 import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.addCallback
@@ -197,6 +202,11 @@ class PreferencesFragment : PreferenceFragmentCompat() {
                 viewModel.setVideosViaRedlib(newValue as Boolean)
                 true
             }
+        }
+
+        findPreference<Preference>("open_links")?.setOnPreferenceClickListener {
+            openLinkSettings()
+            true
         }
 
         proxyPreference = findPreference<Preference>("proxy")?.apply {
@@ -396,6 +406,24 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             RedditSource.REDDIT -> R.string.preference_reddit_source_reddit
             RedditSource.REDDIT_SCRAP -> R.string.preference_reddit_source_reddit_scrap
         }
+
+    /**
+     * Android 12+ only lets an app open web links by default when the user allows it
+     * (the app doesn't claim them with autoVerify). Older versions have the app details page.
+     */
+    private fun openLinkSettings() {
+        val packageUri = Uri.parse("package:${requireContext().packageName}")
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, packageUri)
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri)
+        }
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri))
+        }
+    }
 
     private fun proxyLabel(type: ProxyConfig.Type) = getString(
         when (type) {
