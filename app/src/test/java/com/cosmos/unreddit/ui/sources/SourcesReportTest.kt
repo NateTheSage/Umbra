@@ -44,6 +44,8 @@ class SourcesReportTest {
         rateLimit = RateLimitTracker.State(87.0, 13, 420, now - 10_000),
         identityAppVersion = "Version 2024.47.0/Build 2029755",
         identityAndroidVersion = 14,
+        identityCreatedAtMillis = now - 2 * 24 * 3600_000L,
+        identityRotationDays = 7,
         tokenExpiresAtMillis = now + 3_600_000,
         redlib = listOf(
             RedlibInstances.InstanceStatus("https://redlib.example.org/".toHttpUrl(), 0, null, true),
@@ -65,6 +67,7 @@ class SourcesReportTest {
         assertTrue(text, text.contains("paused for 25s"))
         assertTrue(text, text.contains("rate limit: 87 left, resets in 420s"))
         assertTrue(text, text.contains("Android 14"))
+        assertTrue(text, text.contains("identity made 48h 0m ago, renewed every 7 days"))
         assertTrue(text, text.contains("token: valid for 1h 0m"))
         assertTrue(text, text.contains("redlib.example.org: last worked"))
         assertTrue(text, text.contains("other.example.org: paused for 1m 0s after 2 failure(s)"))

@@ -172,6 +172,32 @@ object LinkUtil {
         }
     }
 
+    /** Query parameters that only track who shared a link and where it was opened. */
+    private val TRACKING_PARAMETERS = setOf(
+        "share_id", "rdt", "ref", "ref_source", "ref_campaign", "correlation_id",
+        "_branch_match_id", "_branch_referrer", "\$deep_link", "\$3p", "\$og_redirect",
+        "fbclid", "gclid", "dclid", "msclkid", "igshid", "igsh", "mc_cid", "mc_eid",
+        "yclid", "twclid", "si", "_ga", "_gl", "vero_id", "oly_enc_id", "oly_anon_id"
+    )
+
+    /**
+     * Removes tracking parameters (utm_*, Reddit's share_id and rdt, branch.io's `$…`,
+     * fbclid, gclid…) from a link before it is shared or copied. Other parameters, like
+     * `context` on a comment link, are kept.
+     */
+    fun stripTracking(link: String): String {
+        val url = link.toHttpUrlOrNull() ?: return link
+        val tracked = url.queryParameterNames.filter { name ->
+            val lower = name.lowercase()
+            lower.startsWith("utm_") || lower in TRACKING_PARAMETERS
+        }
+        if (tracked.isEmpty()) return link
+        return url.newBuilder()
+            .apply { tracked.forEach { removeAllQueryParameters(it) } }
+            .build()
+            .toString()
+    }
+
     fun getPermalinkFromMediaUrl(link: String): String {
         return link.toHttpUrlOrNull()?.pathSegments?.lastOrNull() ?: link
     }

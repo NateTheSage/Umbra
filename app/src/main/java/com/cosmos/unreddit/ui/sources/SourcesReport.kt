@@ -22,6 +22,8 @@ data class SourcesSnapshot(
     val rateLimit: RateLimitTracker.State?,
     val identityAppVersion: String?,
     val identityAndroidVersion: Int?,
+    val identityCreatedAtMillis: Long?,
+    val identityRotationDays: Int,
     val tokenExpiresAtMillis: Long?,
     val redlib: List<RedlibInstances.InstanceStatus>,
     val attempts: List<SourceDiagnostics.Attempt>
@@ -73,6 +75,14 @@ object SourcesReport {
                         appendLine(
                             "  identity: ${snapshot.identityAppVersion}, Android ${snapshot.identityAndroidVersion}"
                         )
+                        val age = snapshot.identityCreatedAtMillis?.takeIf { it > 0 }
+                            ?.let { "made ${seconds(now - it)} ago" } ?: "age unknown"
+                        val rotation = if (snapshot.identityRotationDays > 0) {
+                            "renewed every ${snapshot.identityRotationDays} days"
+                        } else {
+                            "renewed only by hand"
+                        }
+                        appendLine("  identity $age, $rotation")
                     }
                     appendLine(
                         "  token: " + when (val expiry = snapshot.tokenExpiresAtMillis) {

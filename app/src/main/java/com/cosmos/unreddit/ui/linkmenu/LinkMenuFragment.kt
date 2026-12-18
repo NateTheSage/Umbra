@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.os.bundleOf
 import androidx.fragment.app.FragmentManager
+import com.cosmos.unreddit.util.LinkUtil
 import com.cosmos.unreddit.data.model.MediaType
 import com.cosmos.unreddit.databinding.FragmentLinkMenuBinding
 import com.cosmos.unreddit.util.extension.doAndDismiss
@@ -64,7 +65,7 @@ class LinkMenuFragment : BottomSheetDialogFragment() {
                 val clipboard =
                     activity?.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager?
 
-                val clip = ClipData.newPlainText("link from Reddit", link)
+                val clip = ClipData.newPlainText("link from Reddit", LinkUtil.stripTracking(link))
 
                 doAndDismiss {
                     if (clipboard != null) {

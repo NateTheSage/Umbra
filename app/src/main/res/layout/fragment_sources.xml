@@ -104,6 +104,15 @@
                 android:text="@string/sources_identity_note"
                 android:textAppearance="@style/TextAppearancePreference" />
 
+            <TextView
+                android:id="@+id/text_rotation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="?attr/selectableItemBackground"
+                android:paddingVertical="8dp"
+                android:textAppearance="@style/TextAppearancePreference" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/button_reset_identity"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"

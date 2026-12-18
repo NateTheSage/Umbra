@@ -195,6 +195,11 @@
     <string name="sources_section_identity">Device identity</string>
     <string name="sources_identity_note">To use Reddit\'s API without an account, the app presents itself as the official Reddit app on a made-up device. Resetting creates a new one and drops the current anonymous token.</string>
     <string name="sources_identity_reset">Reset device identity</string>
+    <string name="sources_identity_rotation">New identity automatically: %1$s</string>
+    <string name="sources_identity_rotation_title">New identity automatically</string>
+    <string name="sources_identity_rotation_never">Never</string>
+    <string name="sources_identity_rotation_weekly">Every week</string>
+    <string name="sources_identity_rotation_monthly">Every month</string>
     <string name="sources_identity_reset_done">New device identity created</string>
     <string name="sources_section_log">Recent requests</string>
     <string name="sources_log_note">Kept only while the app is open. Tokens and device IDs are never shown or copied.</string>

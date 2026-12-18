@@ -22,7 +22,9 @@ data class DeviceIdentity(
     val androidVersion: Int,
     /** Network quality value the app reports, e.g. `12.345`. */
     val qos: String,
-    val mediaCodecs: String
+    val mediaCodecs: String,
+    /** When this identity was made; 0 for identities saved before this was recorded. */
+    val createdAtMillis: Long = 0
 ) {
 
     val userAgent: String
@@ -43,7 +45,11 @@ data class DeviceIdentity(
         private const val MIN_ANDROID = 10
         private const val MAX_ANDROID = 16
 
-        fun generate(appVersions: List<String>, random: Random = Random.Default): DeviceIdentity {
+        fun generate(
+            appVersions: List<String>,
+            random: Random = Random.Default,
+            nowMillis: Long = System.currentTimeMillis()
+        ): DeviceIdentity {
             require(appVersions.isNotEmpty()) { "No Reddit app versions available" }
             val qos = random.nextInt(1_000, 100_001) / 1000.0
             val codecs = buildString {
@@ -55,7 +61,8 @@ data class DeviceIdentity(
                 appVersion = appVersions[random.nextInt(appVersions.size)],
                 androidVersion = random.nextInt(MIN_ANDROID, MAX_ANDROID + 1),
                 qos = String.format(Locale.ROOT, "%.3f", qos),
-                mediaCodecs = codecs
+                mediaCodecs = codecs,
+                createdAtMillis = nowMillis
             )
         }
 

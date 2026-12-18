@@ -21,6 +21,9 @@ data class DataPreferences(
         val AUTO_USE_LEGACY_JSON = booleanPreferencesKey("auto_use_legacy_json")
         val AUTO_USE_SCRAPER = booleanPreferencesKey("auto_use_scraper")
 
+        /** Days after which the anonymous device identity is replaced; 0: never. */
+        val IDENTITY_ROTATION_DAYS = intPreferencesKey("identity_rotation_days")
+
         /** Proxy for all connections; see ProxyConfig. Empty: direct. */
         val PROXY = stringPreferencesKey("proxy")
 

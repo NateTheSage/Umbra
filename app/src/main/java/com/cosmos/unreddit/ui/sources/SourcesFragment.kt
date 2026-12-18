@@ -59,6 +59,7 @@ class SourcesFragment : BaseFragment() {
             if (button.isPressed) sourcesViewModel.setMediaViaRedlib(checked)
         }
         binding.buttonResetIdentity.setOnClickListener { confirmReset() }
+        binding.textRotation.setOnClickListener { chooseRotation() }
         binding.buttonClear.setOnClickListener { sourcesViewModel.clearLog() }
         binding.buttonCopy.setOnClickListener { copyReport() }
         binding.buttonCopyCrash.isVisible = CrashLogs.latest(requireContext()) != null
@@ -71,8 +72,34 @@ class SourcesFragment : BaseFragment() {
                 binding.switchLegacy.isChecked = snapshot.legacyInAuto
                 binding.switchScraper.isChecked = snapshot.scraperInAuto
                 binding.switchMediaRedlib.isChecked = snapshot.mediaViaRedlib
+                binding.textRotation.text = getString(
+                    R.string.sources_identity_rotation,
+                    getString(rotationLabel(snapshot.identityRotationDays))
+                )
             }
         }
+    }
+
+    private fun rotationLabel(days: Int) = when (days) {
+        7 -> R.string.sources_identity_rotation_weekly
+        30 -> R.string.sources_identity_rotation_monthly
+        else -> R.string.sources_identity_rotation_never
+    }
+
+    private fun chooseRotation() {
+        val choices = listOf(0, 7, 30)
+        val current = sourcesViewModel.snapshot.value?.identityRotationDays ?: 0
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.sources_identity_rotation_title)
+            .setSingleChoiceItems(
+                choices.map { getString(rotationLabel(it)) }.toTypedArray(),
+                choices.indexOf(current).coerceAtLeast(0)
+            ) { dialog, which ->
+                sourcesViewModel.setIdentityRotationDays(choices[which])
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .show()
     }
 
     private fun confirmReset() {

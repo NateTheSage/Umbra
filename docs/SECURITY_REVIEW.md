@@ -30,7 +30,7 @@ the rest are open.
 | S-12 | Low | Error logging stays in release builds | **Fixed** |
 | S-13 | Info | Local data relies on Android's storage encryption | Phase 5 (options) |
 | S-14 | Info | No screenshot / recent-apps protection option | Phase 5 |
-| S-15 | Info | Anonymous token and device identity: handled; residual linkability | Phase 4 |
+| S-15 | Info | Anonymous token and device identity: handled; residual linkability | **Fixed** (optional rotation) |
 | S-16 | Info | Supply chain: good start, verification metadata missing | Phase 4 |
 | S-17 | Info | Exported activity accepts deep links from any app | Covered by S-09 |
 | S-18 | Info | Impersonating the official app is a terms-of-service risk | Decision recorded |
@@ -269,6 +269,10 @@ There's no option to set `FLAG_SECURE`, so content shows in the recent-apps prev
 be screenshotted. Add an opt-in setting.
 
 ## S-15 · Info · Anonymous token and device identity
+
+**Status: addressed.** Sources & diagnostics → "New identity automatically": never (default),
+weekly or monthly. Checked at app start and when the setting changes. Identities saved
+before their age was recorded count as old.
 
 Handled well: the token, loid, session and device identity are AES-GCM encrypted with an
 Android Keystore key, excluded from backups, never logged, and redacted in diagnostics

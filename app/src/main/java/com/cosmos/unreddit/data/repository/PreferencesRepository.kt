@@ -130,6 +130,13 @@ class PreferencesRepository @Inject constructor(
         getAutoUseScraper()
     ) { source, legacy, scraper -> SourceRouter.RoutingPreferences(source, legacy, scraper) }
 
+    suspend fun setIdentityRotationDays(days: Int) {
+        preferencesDatastore.setValue(DataPreferences.PreferencesKeys.IDENTITY_ROTATION_DAYS, days)
+    }
+
+    fun getIdentityRotationDays(): Flow<Int> =
+        preferencesDatastore.getValue(DataPreferences.PreferencesKeys.IDENTITY_ROTATION_DAYS, 0)
+
     suspend fun setProxy(value: String) {
         preferencesDatastore.setValue(DataPreferences.PreferencesKeys.PROXY, value)
     }

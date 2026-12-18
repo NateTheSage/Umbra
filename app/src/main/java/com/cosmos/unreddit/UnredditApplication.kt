@@ -16,6 +16,7 @@ import com.cosmos.unreddit.data.repository.PreferencesRepository
 import com.cosmos.unreddit.util.CrashLogs
 import com.cosmos.unreddit.util.FileUncaughtExceptionHandler
 import com.cosmos.unreddit.data.remote.AppProxySelector
+import com.cosmos.unreddit.data.remote.api.reddit.oauth.RedditTokenManager
 import com.cosmos.unreddit.di.CoroutinesScopesModule
 import com.cosmos.unreddit.di.NetworkModule
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +28,7 @@ import dagger.hilt.components.SingletonComponent
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import okhttp3.OkHttpClient
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 
@@ -41,6 +43,9 @@ class UnredditApplication : Application(), SingletonImageLoader.Factory, Configu
 
     @Inject
     lateinit var proxySelector: AppProxySelector
+
+    @Inject
+    lateinit var tokenManager: RedditTokenManager
 
     @Inject
     @CoroutinesScopesModule.ApplicationScope
@@ -71,6 +76,15 @@ class UnredditApplication : Application(), SingletonImageLoader.Factory, Configu
         )
         CrashLogs.removeLegacyLogs(this)
         proxySelector.follow(applicationScope)
+        rotateIdentityIfDue()
+    }
+
+    /** Replaces the anonymous Reddit identity when the user's rotation period has passed. */
+    private fun rotateIdentityIfDue() {
+        applicationScope.launch {
+            val days = preferencesRepository.getIdentityRotationDays().first()
+            if (days > 0) tokenManager.rotateIfOlderThan(days * 24L * 60 * 60 * 1000)
+        }
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {

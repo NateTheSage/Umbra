@@ -43,12 +43,15 @@ class SourcesViewModel @Inject constructor(
     private val refresh = MutableStateFlow(0)
 
     val snapshot: StateFlow<SourcesSnapshot?> = combine(
-        preferencesRepository.getRoutingPreferences(),
+        combine(
+            preferencesRepository.getRoutingPreferences(),
+            preferencesRepository.getIdentityRotationDays()
+        ) { routing, rotation -> routing to rotation },
         diagnostics.status,
         diagnostics.attempts,
         ticker,
         refresh
-    ) { routing, status, attempts, _, _ ->
+    ) { (routing, rotationDays), status, attempts, _, _ ->
         val identity = try {
             tokenManager.identity()
         } catch (e: IOException) {
@@ -65,6 +68,8 @@ class SourcesViewModel @Inject constructor(
             rateLimit = rateLimitTracker.state,
             identityAppVersion = identity?.appVersion,
             identityAndroidVersion = identity?.androidVersion,
+            identityCreatedAtMillis = identity?.createdAtMillis,
+            identityRotationDays = rotationDays,
             tokenExpiresAtMillis = tokenManager.tokenExpiry(),
             redlib = redlibInstances.status(),
             attempts = attempts
@@ -90,6 +95,15 @@ class SourcesViewModel @Inject constructor(
     fun resetIdentity() {
         viewModelScope.launch {
             tokenManager.resetIdentity()
+            refresh.value++
+        }
+    }
+
+    fun setIdentityRotationDays(days: Int) {
+        viewModelScope.launch {
+            preferencesRepository.setIdentityRotationDays(days)
+            // Apply now rather than at the next launch.
+            if (days > 0) tokenManager.rotateIfOlderThan(days * 24L * 60 * 60 * 1000)
             refresh.value++
         }
     }

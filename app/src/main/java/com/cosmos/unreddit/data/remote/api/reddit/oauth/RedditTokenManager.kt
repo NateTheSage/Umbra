@@ -80,9 +80,22 @@ class RedditTokenManager(
         token?.expiresAtMillis
     }
 
+    /**
+     * Makes a new identity if the current one is older than [maxAgeMillis], so Reddit
+     * can't link a device's activity across longer periods (S-15). Identities of unknown
+     * age count as old. Returns whether it rotated.
+     */
+    suspend fun rotateIfOlderThan(maxAgeMillis: Long): Boolean {
+        val current = identity()
+        val known = current.createdAtMillis > 0
+        if (known && clock() - current.createdAtMillis < maxAgeMillis) return false
+        resetIdentity()
+        return true
+    }
+
     /** Becomes a new "device": new identity, no token, no loid or session. */
     suspend fun resetIdentity() = mutex.withLock {
-        val newIdentity = DeviceIdentity.generate(appVersions())
+        val newIdentity = DeviceIdentity.generate(appVersions(), nowMillis = clock())
         identity = newIdentity
         token = null
         staleToken = null
@@ -94,7 +107,7 @@ class RedditTokenManager(
 
     private suspend fun ensureLoaded() {
         if (loaded) return
-        identity = store.loadIdentity() ?: DeviceIdentity.generate(appVersions()).also {
+        identity = store.loadIdentity() ?: DeviceIdentity.generate(appVersions(), nowMillis = clock()).also {
             store.saveIdentity(it)
         }
         token = store.loadToken()

@@ -27,6 +27,7 @@ class RedditTokenLayerTest {
     private lateinit var server: MockWebServer
     private val client = OkHttpClient()
     private var now = 1_000_000L
+    private val DAY = 24 * 60 * 60 * 1000L
 
     private val identity = DeviceIdentity.generate(TEST_VERSIONS, Random(1))
 
@@ -200,6 +201,30 @@ class RedditTokenLayerTest {
         server.takeRequest()
         val second = server.takeRequest()
         assertNull("A new device must not send the old loid", second.headers["x-reddit-loid"])
+    }
+
+    @Test
+    fun identityRotatesOnlyWhenOld() = runTest {
+        val store = FakeAuthStore()
+        val manager = manager(store)
+        val first = manager.identity()
+        assertEquals(now, first.createdAtMillis)
+
+        now += 6 * DAY
+        assertEquals(false, manager.rotateIfOlderThan(7 * DAY))
+        assertEquals(first.deviceId, manager.identity().deviceId)
+
+        now += 2 * DAY
+        assertEquals(true, manager.rotateIfOlderThan(7 * DAY))
+        assertNotEquals(first.deviceId, manager.identity().deviceId)
+        assertEquals(now, manager.identity().createdAtMillis)
+    }
+
+    @Test
+    fun identityOfUnknownAgeCountsAsOld() = runTest {
+        val legacy = DeviceIdentity.generate(TEST_VERSIONS, Random(3)).copy(createdAtMillis = 0)
+        val manager = manager(FakeAuthStore(identity = legacy))
+        assertEquals(true, manager.rotateIfOlderThan(30 * DAY))
     }
 
     // endregion

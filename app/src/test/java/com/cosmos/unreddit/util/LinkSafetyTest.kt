@@ -52,3 +52,29 @@ class LinkSafetyTest {
         ).forEach { assertNull(it, LinkUtil.normalizeLink(it)) }
     }
 }
+
+class TrackingParametersTest {
+
+    @Test
+    fun trackingParametersAreRemoved() {
+        assertEquals(
+            "https://www.reddit.com/r/pics/comments/abc/t/?context=3",
+            LinkUtil.stripTracking(
+                "https://www.reddit.com/r/pics/comments/abc/t/?utm_source=share&utm_medium=android_app" +
+                    "&share_id=XyZ&context=3&rdt=12345"
+            )
+        )
+        assertEquals(
+            "https://example.com/article?id=7",
+            LinkUtil.stripTracking("https://example.com/article?id=7&fbclid=abc&gclid=def&UTM_Campaign=x")
+        )
+        assertEquals("https://youtu.be/xyz", LinkUtil.stripTracking("https://youtu.be/xyz?si=tracker"))
+    }
+
+    @Test
+    fun cleanLinksAreUntouched() {
+        val link = "https://example.com/page?q=kotlin&page=2#top"
+        assertEquals(link, LinkUtil.stripTracking(link))
+        assertEquals("/r/pics", LinkUtil.stripTracking("/r/pics"))
+    }
+}

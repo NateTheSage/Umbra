@@ -16,6 +16,7 @@ import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
+import com.cosmos.unreddit.util.LinkUtil
 import androidx.fragment.app.clearFragmentResultListener
 import androidx.fragment.app.setFragmentResultListener
 import androidx.navigation.NavOptions
@@ -123,7 +124,7 @@ fun Fragment.shareExternalLink(url: String, title: String? = null) {
         Intent().apply {
             action = Intent.ACTION_SEND
             type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, url)
+            putExtra(Intent.EXTRA_TEXT, LinkUtil.stripTracking(url))
 
             title?.let {
                 putExtra(Intent.EXTRA_TITLE, it)
