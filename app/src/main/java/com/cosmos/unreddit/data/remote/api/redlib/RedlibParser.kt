@@ -95,8 +95,13 @@ class RedlibParser(private val instance: HttpUrl) {
     /** Posts (and, on user and search pages, comments) of a listing page. */
     fun listing(document: Document): Listing {
         check(document)
-        val container = document.selectFirst("#posts") ?: document.selectFirst("#column_one")
-        val children = container?.children().orEmpty().mapNotNull { element ->
+        // Posts and comments in page order, wherever forks wrap them; nested replies
+        // (only on post pages, which aren't listings) are left out.
+        val main = document.selectFirst("#column_one") ?: document.body()
+        val items = main.select("div.post, div.comment")
+            .filter { it.parents().none { parent -> parent.hasClass("comment") || parent.hasClass("post") } }
+            .filterNot { it.hasClass("highlighted") }
+        val children = items.mapNotNull { element ->
             when {
                 element.hasClass("post") -> PostChild(post(element, fullPage = false))
                 element.hasClass("comment") -> CommentChild(userComment(element))
@@ -459,7 +464,7 @@ class RedlibParser(private val instance: HttpUrl) {
             author = USER_PAGE_AUTHOR,
             score = scoreElement?.attr("title")?.toIntOrNull() ?: 0,
             awardings = emptyList(),
-            bodyHtml = element.selectFirst(".comment_body")?.let { bodyHtml(it) }.orEmpty(),
+            bodyHtml = element.selectFirst(".comment_body")?.let { bodyHtml(misnestedBody(it)) }.orEmpty(),
             edited = -1L,
             isSubmitter = false,
             stickied = false,
@@ -575,6 +580,18 @@ class RedlibParser(private val instance: HttpUrl) {
         copy.select("a[href]").forEach { it.attr("href", RedlibUrls.toReddit(it.attr("href"), instance)) }
         copy.select("img[src]").forEach { it.attr("src", RedlibUrls.toReddit(it.attr("src"), instance)) }
         return copy.html().trim().takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * Redlib writes user-page comments as `<p class="comment_body"><div class="md">…`.
+     * A `<div>` can't sit inside a `<p>`, so HTML parsers close the `<p>` first and the
+     * text ends up in the elements right after it. Gather them back.
+     */
+    private fun misnestedBody(body: Element): Element {
+        if (body.childrenSize() > 0 || body.text().isNotBlank()) return body
+        return Element("div").also { wrapper ->
+            body.nextElementSiblings().forEach { wrapper.appendChild(it.clone()) }
+        }
     }
 
     private fun distinguished(author: Element?): String? = when {

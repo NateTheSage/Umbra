@@ -219,6 +219,8 @@ class RedlibParserTest {
         assertEquals("r/AskReddit", comment.subreddit)
         assertEquals(120, comment.score)
         assertEquals("/r/AskReddit/comments/1abc005/my_trip/", comment.linkPermalink)
+        // Redlib nests a <div> in a <p> here; the body must survive the parser closing the <p>.
+        assertTrue(comment.bodyHtml, comment.bodyHtml.contains("The Alps."))
     }
 
     @Test

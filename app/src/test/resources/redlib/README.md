@@ -8,3 +8,6 @@ instances actually returned to a script.
 
 Update them when Redlib changes its templates. `LiveRedlibTest` checks a real instance
 (`STEALTH_REDLIB_INSTANCE=your.instance ./gradlew testDebugUnitTest --tests '*LiveRedlibTest' --rerun`).
+
+`search.html` wraps its results in an extra `div.search_results`, as some forks do, to check that
+listings don't depend on where posts sit in the page.

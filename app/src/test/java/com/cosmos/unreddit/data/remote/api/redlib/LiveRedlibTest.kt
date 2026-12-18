@@ -30,20 +30,35 @@ class LiveRedlibTest {
         val source = RedlibSource(OkHttpClient(), RedlibInstances({ flowOf(instance) }), Dispatchers.IO)
         fun log(message: String) = println("[live-redlib] $message")
 
-        val feed = source.getSubreddit("AskReddit", Sort.HOT, null)
-        val posts = feed.data.children.filterIsInstance<PostChild>().map { it.data }
-        log("feed: ${posts.size} posts, after=${feed.data.after}; first: ${posts.firstOrNull()?.title}")
-        assertTrue(posts.size >= 10)
-        assertTrue(posts.all { it.name.startsWith("t3_") && it.permalink.startsWith("/r/") })
+        // Each step runs on its own. An instance or upstream refusal is logged, not a
+        // failure: it says nothing about the parser. Anything else (unreadable markup) fails.
+        val parseProblems = mutableListOf<String>()
+        suspend fun step(name: String, block: suspend () -> Unit) {
+            try {
+                block()
+            } catch (e: RedlibInstanceException) {
+                log("$name: instance refused or unavailable (${e.message})")
+            } catch (e: retrofit2.HttpException) {
+                log("$name: HTTP ${e.code()} for the content")
+            } catch (e: Throwable) {
+                parseProblems += "$name: $e"
+                log("$name: FAILED $e")
+            }
+        }
 
-        val about = source.getSubredditInfo("AskReddit") as AboutChild
-        log("about: ${about.data.displayName}, ${about.data.subscribers} members")
+        var posts = emptyList<com.cosmos.unreddit.data.remote.api.reddit.model.PostData>()
+        step("feed") {
+            val feed = source.getSubreddit("AskReddit", Sort.HOT, null)
+            posts = feed.data.children.filterIsInstance<PostChild>().map { it.data }
+            log("feed: ${posts.size} posts, after=${feed.data.after}")
+            assertTrue(posts.size >= 10)
+            assertTrue(posts.all { it.name.startsWith("t3_") && it.permalink.startsWith("/r/") })
+        }
 
-        val post = posts.maxBy { it.commentsNumber }
-        val thread = source.getPost(post.permalink, sort = Sort.BEST)
-        val comments = thread[1].data.children
-        log("thread ${post.permalink}: ${comments.count { it is CommentChild }} top-level comments")
-        assertTrue(comments.any { it is CommentChild })
+        step("about") {
+            val about = source.getSubredditInfo("AskReddit") as AboutChild
+            log("about: ${about.data.displayName}, ${about.data.subscribers} members")
+        }
 
         fun findMore(children: List<com.cosmos.unreddit.data.remote.api.reddit.model.Child>): MoreChild? =
             children.firstNotNullOfOrNull { child ->
@@ -53,16 +68,33 @@ class LiveRedlibTest {
                     else -> null
                 }
             }
-        findMore(comments)?.let { more ->
-            val loaded = source.getMoreChildren(more.data.children.single(), post.name)
-            log("more replies: ${loaded.json.data.things.size}")
+
+        posts.maxByOrNull { it.commentsNumber }?.let { post ->
+            step("thread") {
+                val comments = source.getPost(post.permalink, sort = Sort.BEST)[1].data.children
+                log("thread: ${comments.count { it is CommentChild }} top-level comments")
+                assertTrue(comments.any { it is CommentChild })
+                findMore(comments)?.let { more ->
+                    val loaded = source.getMoreChildren(more.data.children.single(), post.name)
+                    log("more replies: ${loaded.json.data.things.size}")
+                }
+            }
         }
 
-        val author = posts.map { it.author }.first { it != "[deleted]" && it != "AutoModerator" }
-        val user = source.getUserInfo(author) as AboutUserChild
-        log("user ${user.data.name}: karma ${user.data.totalKarma}")
+        posts.map { it.author }.firstOrNull { it != "[deleted]" && it != "AutoModerator" }?.let { author ->
+            step("user") {
+                val user = source.getUserInfo(author) as AboutUserChild
+                val comments = source.getUserComments(author, Sort.NEW, null).data.children
+                    .filterIsInstance<CommentChild>()
+                log("user ${user.data.name}: karma ${user.data.totalKarma}, ${comments.size} comments")
+                assertTrue(comments.all { it.data.bodyHtml.isNotBlank() })
+            }
+        }
 
-        val search = source.searchPost("android", Sort.RELEVANCE, null)
-        log("search: ${search.data.children.size} results")
+        step("search") {
+            log("search: ${source.searchPost("android", Sort.RELEVANCE, null).data.children.size} results")
+        }
+
+        assertTrue(parseProblems.joinToString("\n"), parseProblems.isEmpty())
     }
 }
