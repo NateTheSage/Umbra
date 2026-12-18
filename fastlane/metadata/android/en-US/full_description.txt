@@ -1,1 +1,15 @@
-Stealth provides features from Reddit, without the need for an account. In fact, the app doesn't even let you log in with a Reddit account.
+Stealth Revived is an account-free, privacy-oriented, and feature-rich Reddit client. It is a community-maintained fork of Stealth by CosmosDev, which is no longer updated.
+
+It provides features from Reddit, without the need for an account. In fact, the app doesn't even let you log in with a Reddit account.
+
+Features:
+- Browse Reddit (view posts, comments, subreddits, and users)
+- Search posts, subreddits and users
+- Subscribe to subreddits
+- History and saved posts and comments
+- Multiple profiles (per-profile subscriptions, history and saved items)
+- Show/hide NSFW content
+- Save photos and videos
+- Light/Dark theme
+
+Stealth Revived is not affiliated with or endorsed by Reddit.

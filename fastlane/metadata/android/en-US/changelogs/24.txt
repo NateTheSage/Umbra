@@ -1,0 +1,5 @@
+First release of the Stealth Revived fork, based on Stealth 2.3.1.
+
+Changed
+- New app ID and name, so it installs next to the original Stealth
+- About page no longer links to the original developer's contact details

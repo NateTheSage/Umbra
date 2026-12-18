@@ -1,16 +1,26 @@
 <img src="stealth.png">
 
-# Stealth for Reddit
+# Stealth Revived
 
-Stealth is an account-free, privacy-oriented, and feature-rich Reddit client. 
+An account-free, privacy-oriented, and feature-rich Reddit client for Android.
 
-It provides features from Reddit, without the need for an account. In fact, the app doesn't even let you log in with a Reddit account.
+Stealth Revived is a community-maintained fork of [Stealth](https://gitlab.com/cosmosapps/stealth) by CosmosDev, based on its last release (2.3.1). It installs alongside the original app. Please don't send bug reports for this fork to the original developer.
 
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
-     alt="Get it on F-Droid"
-     height="80">](https://f-droid.org/packages/com.cosmos.unreddit/)
+The work to make it usable again, modernize it and harden it is planned in [docs/MODERNIZATION_PLAN.md](docs/MODERNIZATION_PLAN.md).
 
-Join Stealth on Matrix: [#stealth-app:matrix.org](https://matrix.to/#/#stealth-app:matrix.org)
+## Status
+
+Early. The first builds are upstream 2.3.1 under a new app ID, and Reddit content will mostly fail to load until the new content sources (Phase 2 of the plan) land.
+
+## Installing
+
+Releases are published on this repository's Releases page as signed APKs, and can be tracked with [Obtainium](https://github.com/ImranR98/Obtainium).
+
+Signing certificate SHA-256 (verify with Obtainium or AppVerifier):
+
+```
+PLACEHOLDER: added with the first release
+```
 
 ## Features
 
@@ -27,8 +37,20 @@ Join Stealth on Matrix: [#stealth-app:matrix.org](https://matrix.to/#/#stealth-a
 - Save photos and videos
 - Light/Dark theme
 
+## Building
+
+Requires JDK 17 and the Android SDK.
+
+```bash
+./gradlew assembleDebug
+```
+
+Releases are built and signed by CI; see [docs/RELEASING.md](docs/RELEASING.md).
+
 ## License
 
-Copyright 2021 CosmosDev
+Copyright 2021 CosmosDev and Stealth Revived contributors.
 
 Licensed under the GPLv3: http://www.gnu.org/licenses/gpl-3.0.html
+
+Stealth Revived is not affiliated with or endorsed by Reddit.
