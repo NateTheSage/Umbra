@@ -39,7 +39,7 @@ PLACEHOLDER: added with the first release
 
 ## Building
 
-Requires JDK 21 and the Android SDK (compile SDK 36).
+Requires JDK 21 and the Android SDK (compile SDK 37).
 
 ```bash
 ./gradlew assembleDebug

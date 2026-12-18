@@ -3,7 +3,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
@@ -91,6 +90,7 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+        resValues = true
     }
 
     compileOptions {
@@ -114,7 +114,8 @@ room {
 dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
-    // Hilt 2.58 bundles a Kotlin metadata reader that predates Kotlin 2.5; drop with Hilt 2.61 (AGP 9).
+    // Hilt 2.61 reads Kotlin metadata only up to 2.4. Remove once a Hilt release supports
+    // the Kotlin version in use.
     ksp(libs.kotlin.metadata.jvm)
     annotationProcessor(libs.kotlin.metadata.jvm)
     ksp(libs.androidx.hilt.compiler)
@@ -157,6 +158,7 @@ dependencies {
     implementation(libs.moshi)
     implementation(libs.moshi.adapters)
 
+    implementation(libs.okhttp)
     implementation(libs.okio)
 
     implementation(libs.kotlinx.coroutines.android)

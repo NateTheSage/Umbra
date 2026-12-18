@@ -3,8 +3,6 @@ package com.cosmos.unreddit.util
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.TimeInterpolator
-import android.content.Context
-import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewPropertyAnimator
@@ -13,11 +11,11 @@ import androidx.core.view.ViewCompat
 import androidx.interpolator.view.animation.FastOutLinearInInterpolator
 import androidx.interpolator.view.animation.LinearOutSlowInInterpolator
 
-class HideBottomViewBehavior<V: View> @JvmOverloads constructor(
-    private val leftHandedMode: Boolean = false,
-    context: Context? = null,
-    attrs: AttributeSet? = null
-) : CoordinatorLayout.Behavior<V>(context, attrs) {
+// Only created from code (MainActivity), never inflated from XML, so it needs no
+// (Context, AttributeSet) constructor.
+class HideBottomViewBehavior<V: View>(
+    private val leftHandedMode: Boolean = false
+) : CoordinatorLayout.Behavior<V>() {
 
     private val LINEAR_OUT_SLOW_IN_INTERPOLATOR = FastOutLinearInInterpolator()
     private val FAST_OUT_LINEAR_IN_INTERPOLATOR = LinearOutSlowInInterpolator()
