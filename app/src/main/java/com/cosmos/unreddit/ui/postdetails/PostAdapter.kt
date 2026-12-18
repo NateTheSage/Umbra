@@ -17,6 +17,7 @@ import com.cosmos.unreddit.ui.common.widget.RedditView
 import com.cosmos.unreddit.ui.postlist.PostListAdapter
 import com.cosmos.unreddit.util.extension.load
 import com.cosmos.unreddit.util.extension.setRatio
+import com.cosmos.unreddit.ui.common.bindPost
 
 class PostAdapter(
     private val contentPreferences: ContentPreferences,
@@ -65,11 +66,11 @@ class PostAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(post: PostEntity) {
-            binding.includePostMetrics.post = post
-            binding.includePostFlairs.post = post
+            binding.includePostMetrics.bindPost(post)
+            binding.includePostFlairs.bindPost(post)
 
             binding.includePostInfo.run {
-                this.post = post
+                bindPost(post)
                 textPostAuthor.text = post.author
                 textSubreddit.text = post.subreddit
             }
@@ -152,7 +153,7 @@ class PostAdapter(
                         root.isVisible = true
                         root.setOnClickListener { postClickListener.onClick(post.crosspost) }
                         title.text = post.crosspost.title
-                        includePostInfo.post = post.crosspost
+                        includePostInfo.bindPost(post.crosspost)
                         includePostInfo.textPostAuthor.text = post.crosspost.author
                         includePostInfo.textSubreddit.text = post.crosspost.subreddit
                         includePostInfo.groupCrosspost.isVisible = false
@@ -177,8 +178,8 @@ class PostAdapter(
         }
 
         fun update(post: PostEntity) {
-            binding.includePostMetrics.post = post
-            binding.includePostFlairs.post = post
+            binding.includePostMetrics.bindPost(post)
+            binding.includePostFlairs.bindPost(post)
 
             binding.includePostMetrics.buttonSave.isChecked = post.saved
 

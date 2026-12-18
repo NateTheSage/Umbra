@@ -34,6 +34,7 @@ import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import com.cosmos.unreddit.ui.common.bindUser
 
 @AndroidEntryPoint
 class UserFragment : BaseFragment() {
@@ -159,7 +160,7 @@ class UserFragment : BaseFragment() {
         }
 
         with(user) {
-            binding.user = this
+            binding.bindUser(this)
 
             binding.userImage.load(icon) {
                 crossfade(true)

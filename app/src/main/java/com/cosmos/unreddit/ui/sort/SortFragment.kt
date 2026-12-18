@@ -17,6 +17,7 @@ import com.cosmos.unreddit.util.extension.parcelable
 import com.cosmos.unreddit.util.extension.serializable
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.chip.Chip
+import com.cosmos.unreddit.ui.common.bindType
 
 class SortFragment : BottomSheetDialogFragment() {
 
@@ -39,7 +40,7 @@ class SortFragment : BottomSheetDialogFragment() {
 
     private fun initChoices() {
         val type = arguments?.serializable(BUNDLE_KEY_TYPE) ?: SortType.GENERAL
-        binding.type = type
+        binding.bindType(type)
 
         val sorting = arguments?.parcelable<Sorting>(BUNDLE_KEY_SORTING) ?: return
         with(sorting) {

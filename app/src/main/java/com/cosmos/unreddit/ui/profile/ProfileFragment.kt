@@ -29,6 +29,7 @@ import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import com.cosmos.unreddit.ui.common.bindProfile
 
 @AndroidEntryPoint
 class ProfileFragment : BaseFragment() {
@@ -134,7 +135,7 @@ class ProfileFragment : BaseFragment() {
             viewModel.selectedProfile
                 .flowWithLifecycle(viewLifecycleOwner.lifecycle, Lifecycle.State.STARTED)
                 .collect {
-                    binding.profile = it
+                    binding.bindProfile(it)
                 }
         }
 

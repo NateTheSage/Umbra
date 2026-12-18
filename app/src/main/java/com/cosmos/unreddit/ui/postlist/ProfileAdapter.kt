@@ -7,6 +7,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.cosmos.unreddit.data.model.db.Profile
 import com.cosmos.unreddit.databinding.ItemProfileHomeBinding
+import com.cosmos.unreddit.ui.common.bindProfile
 
 class ProfileAdapter(
     val onClickListener: (Profile) -> Unit
@@ -26,7 +27,7 @@ class ProfileAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(profile: Profile) {
-            binding.profile = profile
+            binding.bindProfile(profile)
             binding.profileAvatar.setOnClickListener { onClickListener.invoke(profile) }
         }
     }

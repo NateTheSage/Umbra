@@ -34,6 +34,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.cosmos.unreddit.ui.common.bindComment
+import com.cosmos.unreddit.ui.common.bindMore
 
 class CommentAdapter(
     context: Context,
@@ -312,7 +314,7 @@ class CommentAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(comment: CommentEntity) {
-            binding.comment = comment
+            binding.bindComment(comment)
 
             binding.commentAuthor.apply {
                 setTextColor(ContextCompat.getColor(context, comment.posterType.color))
@@ -387,7 +389,7 @@ class CommentAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(more: MoreEntity) {
-            binding.more = more
+            binding.bindMore(more)
 
             binding.progress.isVisible = more.isLoading
             binding.textError.isVisible = more.isError

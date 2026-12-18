@@ -10,6 +10,7 @@ import com.cosmos.unreddit.data.model.ProfileItem
 import com.cosmos.unreddit.data.model.db.Profile
 import com.cosmos.unreddit.databinding.ItemNewProfileBinding
 import com.cosmos.unreddit.databinding.ItemProfileBinding
+import com.cosmos.unreddit.ui.common.bindProfile
 
 class ProfileManagerAdapter(
     private val currentProfile: Profile?,
@@ -89,7 +90,7 @@ class ProfileManagerAdapter(
 
         fun update(profile: Profile) {
             binding.run {
-                this.profile = profile
+                bindProfile(profile)
                 deleteIcon.isVisible = currentProfile?.id != profile.id
 
                 editIcon.setOnClickListener {

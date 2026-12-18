@@ -12,6 +12,7 @@ import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.BackupTypeItem
 import com.cosmos.unreddit.data.model.backup.BackupType
 import com.cosmos.unreddit.databinding.ItemBackupTypeBinding
+import com.cosmos.unreddit.ui.common.bindBackupType
 
 class BackupChoiceAdapter(
     private val onTypeSelected: (BackupType) -> Unit
@@ -61,7 +62,7 @@ class BackupChoiceAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(backupType: BackupTypeItem) {
-            binding.backupType = backupType
+            binding.bindBackupType(backupType)
 
             update(backupType)
 

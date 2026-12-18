@@ -11,6 +11,7 @@ import coil.size.Scale
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.User
 import com.cosmos.unreddit.databinding.ItemSearchUserBinding
+import com.cosmos.unreddit.ui.common.bindUser
 
 class SearchUserAdapter(
     private val listener: (String) -> Unit
@@ -31,7 +32,7 @@ class SearchUserAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(user: User) {
-            binding.user = user
+            binding.bindUser(user)
 
             binding.userImage.load(user.icon) {
                 crossfade(true)

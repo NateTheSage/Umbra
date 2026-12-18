@@ -11,6 +11,7 @@ import coil.size.Scale
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.db.Subscription
 import com.cosmos.unreddit.databinding.ItemSubscriptionBinding
+import com.cosmos.unreddit.ui.common.bindSubscription
 
 class SubscriptionsAdapter(
     private val listener: (String) -> Unit
@@ -32,7 +33,7 @@ class SubscriptionsAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(subscription: Subscription) {
-            binding.subscription = subscription
+            binding.bindSubscription(subscription)
 
             binding.subscriptionImage.load(subscription.icon) {
                 crossfade(true)

@@ -20,6 +20,8 @@ import com.cosmos.unreddit.util.extension.parcelable
 import com.cosmos.unreddit.util.extension.serializable
 import com.cosmos.unreddit.util.extension.shareExternalLink
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.cosmos.unreddit.ui.common.bindComment
+import com.cosmos.unreddit.ui.common.bindType
 
 class CommentMenuFragment : BottomSheetDialogFragment() {
 
@@ -39,11 +41,11 @@ class CommentMenuFragment : BottomSheetDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
 
         val type = arguments?.serializable(BUNDLE_KEY_TYPE) ?: MenuType.DETAILS
-        binding.type = type
+        binding.bindType(type)
 
         val comment = arguments?.parcelable<Comment.CommentEntity>(BUNDLE_KEY_COMMENT)
         comment?.let {
-            binding.comment = it
+            binding.bindComment(it)
 
             binding.textTitle.text = if (it.body.isFirstBlockText()) {
                 (it.body.blocks.first().block as Block.TextBlock).text

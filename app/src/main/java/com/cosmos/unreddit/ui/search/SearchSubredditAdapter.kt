@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.cosmos.unreddit.data.model.db.SubredditEntity
 import com.cosmos.unreddit.databinding.ItemSearchSubredditBinding
 import com.cosmos.unreddit.util.extension.loadSubredditIcon
+import com.cosmos.unreddit.ui.common.bindSubreddit
 
 class SearchSubredditAdapter(
     private val listener: (String) -> Unit
@@ -31,7 +32,7 @@ class SearchSubredditAdapter(
 
         fun bind(subreddit: SubredditEntity) {
             // TODO: Add NSFW flair next to name when needed
-            binding.subreddit = subreddit
+            binding.bindSubreddit(subreddit)
 
             binding.subredditImage.loadSubredditIcon(subreddit.icon)
 

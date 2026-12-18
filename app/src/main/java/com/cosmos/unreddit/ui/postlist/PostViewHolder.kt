@@ -19,6 +19,7 @@ import com.cosmos.unreddit.ui.common.widget.AwardView
 import com.cosmos.unreddit.util.ClickableMovementMethod
 import com.cosmos.unreddit.util.extension.load
 import com.cosmos.unreddit.util.extension.setRatio
+import com.cosmos.unreddit.ui.common.bindPost
 
 abstract class PostViewHolder(
     itemView: View,
@@ -55,11 +56,11 @@ abstract class PostViewHolder(
         postEntity: PostEntity,
         contentPreferences: ContentPreferences
     ) {
-        postMetricsBinding.post = postEntity
-        postFlairsBinding.post = postEntity
+        postMetricsBinding.bindPost(postEntity)
+        postFlairsBinding.bindPost(postEntity)
 
         postInfoBinding.run {
-            this.post = postEntity
+            bindPost(postEntity)
             textPostAuthor.text = postEntity.author
             textSubreddit.text = postEntity.subreddit
         }

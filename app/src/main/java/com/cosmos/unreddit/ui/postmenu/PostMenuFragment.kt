@@ -16,6 +16,8 @@ import com.cosmos.unreddit.util.extension.parcelable
 import com.cosmos.unreddit.util.extension.serializable
 import com.cosmos.unreddit.util.extension.shareExternalLink
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.cosmos.unreddit.ui.common.bindPost
+import com.cosmos.unreddit.ui.common.bindType
 
 class PostMenuFragment : BottomSheetDialogFragment() {
 
@@ -35,11 +37,11 @@ class PostMenuFragment : BottomSheetDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
 
         val type = arguments?.serializable(BUNDLE_KEY_TYPE) ?: MenuType.GENERAL
-        binding.type = type
+        binding.bindType(type)
 
         val post = arguments?.parcelable<PostEntity>(BUNDLE_KEY_POST)
         post?.let {
-            binding.post = it
+            binding.bindPost(it)
             initActions(it)
         }
     }

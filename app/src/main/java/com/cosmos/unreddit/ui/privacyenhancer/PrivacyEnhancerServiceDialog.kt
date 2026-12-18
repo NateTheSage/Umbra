@@ -18,6 +18,7 @@ import com.cosmos.unreddit.util.LinkValidator
 import com.cosmos.unreddit.util.extension.doAndDismiss
 import com.cosmos.unreddit.util.extension.parcelable
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.cosmos.unreddit.ui.common.bind
 
 class PrivacyEnhancerServiceDialog : DialogFragment(), OnShowListener {
 
@@ -74,8 +75,7 @@ class PrivacyEnhancerServiceDialog : DialogFragment(), OnShowListener {
 
     private fun initView() {
         binding.run {
-            this.redirect = this@PrivacyEnhancerServiceDialog.redirect
-            this.service = this@PrivacyEnhancerServiceDialog.service
+            bind(this@PrivacyEnhancerServiceDialog.redirect, this@PrivacyEnhancerServiceDialog.service)
 
             switchEnabled.setOnCheckedChangeListener { _, isChecked ->
                 listInstances.isEnabled = isChecked

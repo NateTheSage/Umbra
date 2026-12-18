@@ -26,6 +26,7 @@ import com.cosmos.unreddit.ui.user.UserCommentsAdapter
 import com.cosmos.unreddit.util.ClickableMovementMethod
 import com.cosmos.unreddit.util.DateUtil
 import com.cosmos.unreddit.util.extension.blurText
+import com.cosmos.unreddit.ui.common.bindComment
 
 class ProfileSavedAdapter(
     context: Context,
@@ -187,8 +188,8 @@ class ProfileSavedAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(comment: Comment.CommentEntity) {
-            binding.comment = comment
-            binding.includeItemComment.comment = comment
+            binding.bindComment(comment)
+            binding.includeItemComment.bindComment(comment)
 
             with(comment) {
                 binding.includeItemComment.commentScore.blurText(scoreHidden)

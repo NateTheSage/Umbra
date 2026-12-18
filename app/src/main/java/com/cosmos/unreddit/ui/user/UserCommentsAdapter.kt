@@ -16,6 +16,7 @@ import com.cosmos.unreddit.databinding.ItemUserCommentBinding
 import com.cosmos.unreddit.ui.common.widget.RedditView
 import com.cosmos.unreddit.util.DateUtil
 import com.cosmos.unreddit.util.extension.blurText
+import com.cosmos.unreddit.ui.common.bindComment
 
 class UserCommentsAdapter(
     context: Context,
@@ -48,8 +49,8 @@ class UserCommentsAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(comment: CommentEntity) {
-            binding.comment = comment
-            binding.includeItemComment.comment = comment
+            binding.bindComment(comment)
+            binding.includeItemComment.bindComment(comment)
 
             with(comment) {
                 binding.includeItemComment.commentScore.blurText(scoreHidden)

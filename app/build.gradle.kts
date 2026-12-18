@@ -5,8 +5,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.parcelize)
-    // kapt only remains for data binding, which is being removed.
-    alias(libs.plugins.kotlin.kapt)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.room)
@@ -85,9 +83,13 @@ android {
         includeInBundle = false
     }
 
+    testOptions {
+        // Robolectric needs merged Android resources to inflate layouts in unit tests.
+        unitTests.isIncludeAndroidResources = true
+    }
+
     buildFeatures {
         viewBinding = true
-        dataBinding = true
         buildConfig = true
     }
 
@@ -174,6 +176,8 @@ dependencies {
     implementation(libs.drawer)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)

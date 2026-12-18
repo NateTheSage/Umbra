@@ -9,6 +9,8 @@ import com.cosmos.unreddit.data.model.CreditItem
 import com.cosmos.unreddit.databinding.ItemContributorBinding
 import com.cosmos.unreddit.databinding.ItemCreditBinding
 import com.cosmos.unreddit.databinding.ItemSectionBinding
+import com.cosmos.unreddit.ui.common.bindContributor
+import com.cosmos.unreddit.ui.common.bindCredit
 
 class CreditAdapter(
     private val onClick: (CreditItem) -> Unit
@@ -52,7 +54,7 @@ class CreditAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(credit: CreditItem.Credit) {
-            binding.credit = credit
+            binding.bindCredit(credit)
             itemView.setOnClickListener { onClick.invoke(credit) }
         }
     }
@@ -73,7 +75,7 @@ class CreditAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(contributor: CreditItem.Contributor) {
-            binding.contributor = contributor
+            binding.bindContributor(contributor)
             binding.contributorDescription.run {
                 text = context.getString(contributor.description)
             }

@@ -49,6 +49,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.cosmos.unreddit.ui.common.bindSubreddit
 
 @AndroidEntryPoint
 class SubredditFragment : BaseFragment(), PopupMenu.OnMenuItemClickListener,
@@ -270,8 +271,8 @@ class SubredditFragment : BaseFragment(), PopupMenu.OnMenuItemClickListener,
     private fun bindInfo(about: SubredditEntity) {
         viewModel.isSubredditReachable = true
         with(about) {
-            bindingContent.subreddit = this
-            bindingAbout.subreddit = this
+            bindingContent.bindSubreddit(this)
+            bindingAbout.bindSubreddit(this)
 
             bindingContent.subredditImage.loadSubredditIcon(icon)
 

@@ -15,6 +15,7 @@ import com.cosmos.unreddit.util.extension.doAndDismiss
 import com.cosmos.unreddit.util.extension.openExternalLink
 import com.cosmos.unreddit.util.extension.shareExternalLink
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.cosmos.unreddit.ui.common.bindLink
 
 class LinkMenuFragment : BottomSheetDialogFragment() {
 
@@ -34,7 +35,7 @@ class LinkMenuFragment : BottomSheetDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
         val link = arguments?.getString(BUNDLE_KEY_LINK)
         link?.let {
-            binding.link = it
+            binding.bindLink(it)
             val type = when {
                 it.startsWith("/u/") -> MediaType.REDDIT_USER
                 it.startsWith("/r/") -> MediaType.REDDIT_SUBREDDIT
