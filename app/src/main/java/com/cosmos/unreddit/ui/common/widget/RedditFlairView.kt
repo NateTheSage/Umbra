@@ -5,11 +5,11 @@ import android.util.AttributeSet
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.widget.LinearLayoutCompat
-import coil.load
-import coil.size.Precision
-import coil.size.Scale
+import coil3.load
+import coil3.size.Scale
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.Flair
+import coil3.request.crossfade
 
 class RedditFlairView @JvmOverloads constructor(
     context: Context,
@@ -56,7 +56,6 @@ class RedditFlairView @JvmOverloads constructor(
                     imageView.load(data.first) {
                         crossfade(true)
                         scale(Scale.FIT)
-                        precision(Precision.AUTOMATIC)
                     }
                     addView(imageView)
                 }

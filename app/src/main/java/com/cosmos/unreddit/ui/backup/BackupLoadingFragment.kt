@@ -7,7 +7,7 @@ import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.hilt.navigation.fragment.hiltNavGraphViewModels
 import androidx.lifecycle.Lifecycle
-import coil.load
+import coil3.load
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.Resource
 import com.cosmos.unreddit.data.model.backup.BackupType

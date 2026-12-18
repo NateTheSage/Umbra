@@ -10,9 +10,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
-import coil.load
-import coil.size.Precision
-import coil.size.Scale
+import coil3.load
+import coil3.size.Scale
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.Resource
 import com.cosmos.unreddit.data.model.User
@@ -35,6 +34,7 @@ import com.google.android.material.tabs.TabLayoutMediator
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import com.cosmos.unreddit.ui.common.bindUser
+import coil3.request.crossfade
 
 @AndroidEntryPoint
 class UserFragment : BaseFragment() {
@@ -165,7 +165,6 @@ class UserFragment : BaseFragment() {
             binding.userImage.load(icon) {
                 crossfade(true)
                 scale(Scale.FILL)
-                precision(Precision.AUTOMATIC)
             }
         }
     }

@@ -20,6 +20,7 @@ object Config {
     // Android 7.0. Current AndroidX (Navigation 2.10) requires at least 24.
     const val minSdk = 24
     const val compileSdk = 37
+    const val compileSdkMinor = 1
     const val targetSdk = 33
 
     // Continues upstream's sequence (upstream 2.3.1 = 23).

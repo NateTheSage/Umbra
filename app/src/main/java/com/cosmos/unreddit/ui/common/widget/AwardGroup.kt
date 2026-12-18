@@ -4,12 +4,15 @@ import android.content.Context
 import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
-import coil.Coil
-import coil.request.ImageRequest
+import coil3.imageLoader
+import coil3.request.ImageRequest
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.Award
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
+import coil3.request.allowHardware
+import coil3.request.target
+import coil3.asDrawable
 
 class AwardGroup
 @JvmOverloads constructor(
@@ -26,11 +29,11 @@ class AwardGroup
 
         for (award in awards) {
             val chip = Chip(context).apply {
-                Coil.imageLoader(context).enqueue(ImageRequest.Builder(context).apply {
+                context.imageLoader.enqueue(ImageRequest.Builder(context).apply {
                     data(award.icon)
                     allowHardware(false)
-                    target { drawable ->
-                        chipIcon = drawable
+                    target { image ->
+                        chipIcon = image.asDrawable(resources)
                     }
                 }.build())
                 chipIconSize = awardImageSize

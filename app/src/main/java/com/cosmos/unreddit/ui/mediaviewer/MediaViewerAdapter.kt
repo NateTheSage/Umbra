@@ -7,11 +7,10 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
-import coil.Coil
-import coil.request.CachePolicy
-import coil.request.ImageRequest
-import coil.size.Precision
-import coil.size.Scale
+import coil3.imageLoader
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import coil3.size.Scale
 import com.cosmos.unreddit.data.model.GalleryMedia
 import com.cosmos.unreddit.databinding.ItemImageBinding
 import com.cosmos.unreddit.databinding.ItemVideoBinding
@@ -26,6 +25,9 @@ import com.google.android.exoplayer2.source.MergingMediaSource
 import com.google.android.exoplayer2.upstream.HttpDataSource
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.HttpURLConnection
+import coil3.request.crossfade
+import coil3.request.target
+import coil3.asDrawable
 
 class MediaViewerAdapter(
     context: Context,
@@ -110,12 +112,11 @@ class MediaViewerAdapter(
 
         private fun loadImage(image: GalleryMedia) {
             with(binding.image) {
-                Coil.imageLoader(context).enqueue(
+                context.imageLoader.enqueue(
                     ImageRequest.Builder(context).apply {
                         data(image.url)
                         crossfade(true)
                         scale(Scale.FILL)
-                        precision(Precision.AUTOMATIC)
                         memoryCachePolicy(CachePolicy.READ_ONLY)
                         diskCachePolicy(CachePolicy.READ_ONLY)
                         listener(
@@ -144,7 +145,7 @@ class MediaViewerAdapter(
                                 }
                             }
                         )
-                        target { drawable -> setImageDrawable(drawable) }
+                        target { image -> setImageDrawable(image.asDrawable(resources)) }
                     }.build()
                 )
             }

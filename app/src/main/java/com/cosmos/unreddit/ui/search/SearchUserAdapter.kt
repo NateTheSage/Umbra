@@ -5,13 +5,16 @@ import android.view.ViewGroup
 import androidx.paging.PagingDataAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
-import coil.load
-import coil.size.Precision
-import coil.size.Scale
+import coil3.load
+import coil3.size.Scale
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.User
 import com.cosmos.unreddit.databinding.ItemSearchUserBinding
 import com.cosmos.unreddit.ui.common.bindUser
+import coil3.request.crossfade
+import coil3.request.placeholder
+import coil3.request.error
+import coil3.request.fallback
 
 class SearchUserAdapter(
     private val listener: (String) -> Unit
@@ -37,7 +40,6 @@ class SearchUserAdapter(
             binding.userImage.load(user.icon) {
                 crossfade(true)
                 scale(Scale.FILL)
-                precision(Precision.AUTOMATIC)
                 placeholder(R.drawable.icon_reddit_placeholder)
                 error(R.drawable.icon_reddit_placeholder)
                 fallback(R.drawable.icon_reddit_placeholder)

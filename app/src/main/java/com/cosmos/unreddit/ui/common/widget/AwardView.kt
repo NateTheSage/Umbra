@@ -6,13 +6,16 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.widget.LinearLayoutCompat
 import androidx.core.content.ContextCompat
-import coil.Coil
-import coil.load
-import coil.request.ImageRequest
-import coil.size.Precision
-import coil.size.Scale
+import coil3.imageLoader
+import coil3.load
+import coil3.request.ImageRequest
+import coil3.size.Scale
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.Award
+import coil3.request.crossfade
+import coil3.request.allowHardware
+import coil3.request.target
+import coil3.asDrawable
 
 class AwardView @JvmOverloads constructor(
     context: Context,
@@ -64,11 +67,12 @@ class AwardView @JvmOverloads constructor(
                         i > 0
                     )
 
-                    Coil.imageLoader(context).enqueue(
+                    context.imageLoader.enqueue(
                         ImageRequest.Builder(context).apply {
                             data(awards[i].icon)
                             allowHardware(false)
-                            target { drawable ->
+                            target { image ->
+                                val drawable = image.asDrawable(resources)
                                 drawable.setBounds(0, 0, awardImageSize, awardImageSize)
                                 textView.apply {
                                     setCompoundDrawables(drawable, null, null, null)
@@ -94,7 +98,6 @@ class AwardView @JvmOverloads constructor(
                     imageView.load(awards[i].icon) {
                         crossfade(true)
                         scale(Scale.FIT)
-                        precision(Precision.AUTOMATIC)
                     }
 
                     addView(imageView)

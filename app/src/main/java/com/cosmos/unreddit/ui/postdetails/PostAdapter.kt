@@ -6,7 +6,7 @@ import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
-import coil.request.ImageRequest
+import coil3.request.ImageRequest
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.MediaType
 import com.cosmos.unreddit.data.model.PostType
@@ -18,6 +18,8 @@ import com.cosmos.unreddit.ui.postlist.PostListAdapter
 import com.cosmos.unreddit.util.extension.load
 import com.cosmos.unreddit.util.extension.setRatio
 import com.cosmos.unreddit.ui.common.bindPost
+import coil3.request.error
+import coil3.request.fallback
 
 class PostAdapter(
     private val contentPreferences: ContentPreferences,

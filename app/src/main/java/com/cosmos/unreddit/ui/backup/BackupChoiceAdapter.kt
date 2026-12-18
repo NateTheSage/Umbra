@@ -5,14 +5,17 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import coil.load
-import coil.size.Precision
-import coil.size.Scale
+import coil3.load
+import coil3.size.Scale
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.BackupTypeItem
 import com.cosmos.unreddit.data.model.backup.BackupType
 import com.cosmos.unreddit.databinding.ItemBackupTypeBinding
 import com.cosmos.unreddit.ui.common.bindBackupType
+import coil3.request.crossfade
+import coil3.request.placeholder
+import coil3.request.error
+import coil3.request.fallback
 
 class BackupChoiceAdapter(
     private val onTypeSelected: (BackupType) -> Unit
@@ -69,7 +72,6 @@ class BackupChoiceAdapter(
             binding.typeImage.load(backupType.type.icon) {
                 crossfade(true)
                 scale(Scale.FILL)
-                precision(Precision.AUTOMATIC)
                 placeholder(R.drawable.icon_reddit_placeholder)
                 error(R.drawable.icon_reddit_placeholder)
                 fallback(R.drawable.icon_reddit_placeholder)

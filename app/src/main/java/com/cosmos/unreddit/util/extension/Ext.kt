@@ -24,9 +24,8 @@ import androidx.paging.PagingDataAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
-import coil.load
-import coil.size.Precision
-import coil.size.Scale
+import coil3.load
+import coil3.size.Scale
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.Comment
 import com.cosmos.unreddit.data.model.Sorting
@@ -39,6 +38,10 @@ import com.cosmos.unreddit.ui.sort.SortFragment
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import coil3.request.crossfade
+import coil3.request.placeholder
+import coil3.request.error
+import coil3.request.fallback
 
 fun View.showSoftKeyboard() {
     requestFocus()
@@ -58,7 +61,6 @@ fun ImageView.loadSubredditIcon(uri: String?) {
     this.load(uri) {
         crossfade(true)
         scale(Scale.FILL)
-        precision(Precision.AUTOMATIC)
         placeholder(R.drawable.icon_reddit_placeholder)
         error(R.drawable.icon_reddit_placeholder)
         fallback(R.drawable.icon_reddit_placeholder)

@@ -28,7 +28,11 @@ val hasReleaseSigning = releaseStoreFile != null && rootProject.file(releaseStor
 android {
     namespace = Config.namespace
 
-    compileSdk = Config.compileSdk
+    compileSdk {
+        version = release(Config.compileSdk) {
+            minorApiLevel = Config.compileSdkMinor
+        }
+    }
 
     defaultConfig {
         applicationId = Config.applicationId
@@ -165,6 +169,7 @@ dependencies {
 
     implementation(libs.coil)
     implementation(libs.coil.gif)
+    implementation(libs.coil.network.okhttp)
 
     implementation(libs.touchimageview) {
         // Its old Kotlin runtime duplicates classes now shipped by kotlin-parcelize-runtime.

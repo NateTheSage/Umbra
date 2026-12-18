@@ -13,13 +13,16 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
-import coil.imageLoader
-import coil.request.ImageRequest
-import coil.size.Precision
-import coil.size.Scale
+import coil3.imageLoader
+import coil3.request.ImageRequest
+import coil3.size.Scale
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.util.BlurTransformation
 import com.google.android.material.textfield.TextInputLayout
+import coil3.request.crossfade
+import coil3.request.placeholder
+import coil3.request.transformations
+import coil3.request.target
 
 fun TextView.applyGradient(text: String, @ColorInt colors: IntArray) {
     val width = paint.measureText(text)
@@ -58,7 +61,6 @@ fun ImageView.load(
         .target(this)
         .crossfade(true)
         .scale(Scale.FILL)
-        .precision(Precision.AUTOMATIC)
         .placeholder(R.drawable.image_placeholder)
         .apply(builder)
         .apply {

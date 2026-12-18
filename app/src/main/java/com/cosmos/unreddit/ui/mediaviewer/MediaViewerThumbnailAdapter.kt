@@ -3,11 +3,11 @@ package com.cosmos.unreddit.ui.mediaviewer
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
-import coil.load
-import coil.size.Precision
-import coil.size.Scale
+import coil3.load
+import coil3.size.Scale
 import com.cosmos.unreddit.data.model.GalleryMedia
 import com.cosmos.unreddit.databinding.ItemThumbnailBinding
+import coil3.request.crossfade
 
 class MediaViewerThumbnailAdapter(
     private val onClick: (Int) -> Unit
@@ -59,7 +59,6 @@ class MediaViewerThumbnailAdapter(
             binding.thumbnail.load(image.url) {
                 crossfade(true)
                 scale(Scale.FILL)
-                precision(Precision.AUTOMATIC)
             }
             binding.thumbnail.setOnClickListener { onClick(absoluteAdapterPosition) }
             select(absoluteAdapterPosition == selected)

@@ -20,6 +20,8 @@ import com.cosmos.unreddit.util.ClickableMovementMethod
 import com.cosmos.unreddit.util.extension.load
 import com.cosmos.unreddit.util.extension.setRatio
 import com.cosmos.unreddit.ui.common.bindPost
+import coil3.request.error
+import coil3.request.fallback
 
 abstract class PostViewHolder(
     itemView: View,
