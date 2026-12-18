@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- No cleartext HTTP anywhere. Media links are upgraded to HTTPS (HttpsUpgrade). -->
 <network-security-config>
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="true">redgifs.com</domain>
-        <domain includeSubdomains="true">i.imgur.com</domain>
-    </domain-config>
+    <base-config cleartextTrafficPermitted="false" />
 </network-security-config>

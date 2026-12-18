@@ -122,7 +122,7 @@ class RedlibParser(private val instance: HttpUrl) {
                 val members = result.selectFirst(".search_subreddit_members")?.attr("title")
                     ?.let { NUMBER.find(it)?.value?.toIntOrNull() }
                 val icon = result.selectFirst(".search_subreddit_left img")?.attr("src")
-                    ?.let { RedlibUrls.toReddit(it, instance) }
+                    ?.let(::media)
                 val description = result.selectFirst(".search_subreddit_description")?.text()
                 AboutChild(aboutData(name, name, icon, members, null, description, null, false))
             }
@@ -241,12 +241,12 @@ class RedlibParser(private val instance: HttpUrl) {
     private fun postMedia(element: Element, fullPage: Boolean, document: Document?): PostMedia {
         val thumbnailLink = element.selectFirst("a.post_thumbnail")
         val thumbnail = thumbnailLink?.selectFirst("img")?.attr("src")
-            ?.let { RedlibUrls.toReddit(it, instance) }
+            ?.let(::media)
         val declaredType = postTypeComment(element)
 
         element.selectFirst("div.gallery")?.let { gallery ->
             val urls = gallery.select("figure").mapNotNull { figure ->
-                figure.selectFirst("a")?.attr("href")?.let { RedlibUrls.toReddit(it, instance) }
+                figure.selectFirst("a")?.attr("href")?.let(::media)
             }
             val ids = urls.indices.map { "redlib$it" }
             return PostMedia(
@@ -261,9 +261,10 @@ class RedlibParser(private val instance: HttpUrl) {
 
         element.selectFirst("video.post_media_video")?.let { video ->
             val mp4 = (video.selectFirst("source[type=video/mp4]")?.attr("src") ?: video.attr("src"))
-                .let { RedlibUrls.toReddit(it, instance) }
+                .let(::media)
+                ?: return PostMedia(kind = PostKind.LINK, thumbnail = thumbnail)
             val poster = video.attr("poster").takeIf { it.isNotBlank() }
-                ?.let { RedlibUrls.toReddit(it, instance) }
+                ?.let(::media)
             val width = video.attr("width").toIntOrNull() ?: 0
             val height = video.attr("height").toIntOrNull() ?: 0
             val redditVideo = REDDIT_VIDEO.find(mp4)
@@ -280,7 +281,8 @@ class RedlibParser(private val instance: HttpUrl) {
         }
 
         element.selectFirst("a.post_media_image")?.let { image ->
-            val url = RedlibUrls.toReddit(image.attr("href"), instance)
+            val url = media(image.attr("href"))
+                ?: return PostMedia(kind = PostKind.LINK, thumbnail = thumbnail)
             val svg = image.selectFirst("svg")
             val width = svg?.attr("width")?.removeSuffix("px")?.toIntOrNull() ?: 0
             val height = svg?.attr("height")?.removeSuffix("px")?.toIntOrNull() ?: 0
@@ -506,7 +508,7 @@ class RedlibParser(private val instance: HttpUrl) {
             aboutData(
                 name = name,
                 title = meta.selectFirst("#sub_title")?.text().orEmpty().ifBlank { name },
-                icon = meta.selectFirst("#sub_icon")?.attr("src")?.let { RedlibUrls.toReddit(it, instance) },
+                icon = meta.selectFirst("#sub_icon")?.attr("src")?.let(::media),
                 subscribers = details.getOrNull(0)?.attr("title")?.toIntOrNull(),
                 active = details.getOrNull(1)?.attr("title")?.toIntOrNull(),
                 publicDescription = meta.selectFirst("#sub_description")?.text(),
@@ -558,7 +560,7 @@ class RedlibParser(private val instance: HttpUrl) {
                 isEmployee = false,
                 subreddit = null,
                 id = null,
-                iconImg = panel.selectFirst("#user_icon")?.attr("src")?.let { RedlibUrls.toReddit(it, instance) },
+                iconImg = panel.selectFirst("#user_icon")?.attr("src")?.let(::media),
                 linkKarma = -1,
                 totalKarma = details.getOrNull(0)?.text()?.let(::parseCount) ?: -1,
                 name = panel.selectFirst("#user_name")?.text()?.removePrefix("u/") ?: requested,
@@ -594,6 +596,19 @@ class RedlibParser(private val instance: HttpUrl) {
         }
     }
 
+    /**
+     * A media URL from the page, as a Reddit CDN URL; null if it points anywhere else. An
+     * instance must not be able to make the app load images or video from other servers
+     * (tracking pixels, S-10).
+     */
+    private fun media(link: String?): String? {
+        if (link.isNullOrBlank()) return null
+        val url = RedlibUrls.toReddit(link, instance).toHttpUrlOrNull() ?: return null
+        val host = url.host
+        val isRedditMedia = url.isHttps && REDDIT_MEDIA_HOSTS.any { host == it || host.endsWith(".$it") }
+        return url.toString().takeIf { isRedditMedia }
+    }
+
     private fun distinguished(author: Element?): String? = when {
         author == null -> null
         author.hasClass("moderator") -> "moderator"
@@ -611,6 +626,8 @@ class RedlibParser(private val instance: HttpUrl) {
 
     companion object {
         private const val LISTING = "Listing"
+
+        private val REDDIT_MEDIA_HOSTS = listOf("redd.it", "redditmedia.com", "redditstatic.com")
         private const val DELETED = "[deleted]"
 
         /** User pages don't repeat the author on each comment; it's the page's user. */

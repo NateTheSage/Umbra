@@ -9,11 +9,13 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.databinding.FragmentSourcesBinding
 import com.cosmos.unreddit.ui.base.BaseFragment
+import com.cosmos.unreddit.util.CrashLogs
 import com.cosmos.unreddit.util.extension.applyWindowInsets
 import com.cosmos.unreddit.util.extension.launchRepeat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -56,6 +58,8 @@ class SourcesFragment : BaseFragment() {
         binding.buttonResetIdentity.setOnClickListener { confirmReset() }
         binding.buttonClear.setOnClickListener { sourcesViewModel.clearLog() }
         binding.buttonCopy.setOnClickListener { copyReport() }
+        binding.buttonCopyCrash.isVisible = CrashLogs.latest(requireContext()) != null
+        binding.buttonCopyCrash.setOnClickListener { copyCrashLog() }
 
         launchRepeat(Lifecycle.State.STARTED) {
             sourcesViewModel.snapshot.filterNotNull().collect { snapshot ->
@@ -81,12 +85,21 @@ class SourcesFragment : BaseFragment() {
 
     private fun copyReport() {
         val snapshot = sourcesViewModel.snapshot.value ?: return
+        copy("Stealth sources report", SourcesReport.full(snapshot))
+    }
+
+    private fun copy(label: String, text: String) {
         val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("Stealth sources report", SourcesReport.full(snapshot)))
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
         // Android 13+ shows its own confirmation.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             Toast.makeText(requireContext(), R.string.sources_report_copied, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun copyCrashLog() {
+        val log = CrashLogs.latest(requireContext())?.readText() ?: return
+        copy("Stealth crash log", log)
     }
 
     override fun onDestroyView() {

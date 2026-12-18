@@ -117,6 +117,15 @@
                     android:text="@string/sources_copy_report" />
 
                 <com.google.android.material.button.MaterialButton
+                    android:id="@+id/button_copy_crash"
+                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/sources_copy_crash"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/button_clear"
                     style="@style/Widget.MaterialComponents.Button.TextButton"
                     android:layout_width="wrap_content"

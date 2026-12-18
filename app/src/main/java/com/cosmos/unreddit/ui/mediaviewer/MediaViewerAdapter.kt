@@ -189,12 +189,14 @@ class MediaViewerAdapter(
         fun bind(video: GalleryMedia) {
             val url = video.url.toHttpUrlOrNull() ?: return
 
-            if (url.host.contains("redgifs", ignoreCase = true)) {
-                val requestProperties = url
-                    .queryParameterNames
-                    .associateWith { url.queryParameter(it) ?: "" }
-
-                exoPlayerHelper.setRequestProperties(requestProperties)
+            // Redgifs media URLs carry signing values that its CDN also wants as headers.
+            // Only for Redgifs' own hosts, and only for this item (S-07).
+            val headers = if (url.host == "redgifs.com" || url.host.endsWith(".redgifs.com")) {
+                url.queryParameterNames
+                    .filter { HEADER_NAME.matches(it) }
+                    .associateWith { url.queryParameter(it).orEmpty() }
+            } else {
+                emptyMap()
             }
 
             val player = ExoPlayer.Builder(binding.video.context)
@@ -247,7 +249,7 @@ class MediaViewerAdapter(
                     }
                 })
             } else {
-                player.setMediaSource(exoPlayerHelper.getMediaSource(videoItem))
+                player.setMediaSource(exoPlayerHelper.getMediaSource(videoItem, headers))
                 player.addListener(this)
             }
 
@@ -321,3 +323,6 @@ class MediaViewerAdapter(
         }
     }
 }
+
+/** Only plain token names may become request headers. */
+private val HEADER_NAME = Regex("^[A-Za-z0-9-]{1,40}$")

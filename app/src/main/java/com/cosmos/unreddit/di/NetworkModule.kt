@@ -1,5 +1,6 @@
 package com.cosmos.unreddit.di
 
+import com.cosmos.unreddit.data.remote.HttpsUpgrade
 import com.cosmos.unreddit.data.remote.RawJsonInterceptor
 import com.cosmos.unreddit.data.remote.api.imgur.ImgurApi
 import com.cosmos.unreddit.data.remote.api.imgur.adapter.AlbumDataAdapter
@@ -58,6 +59,11 @@ object NetworkModule {
     @Qualifier
     @Retention(AnnotationRetention.BINARY)
     annotation class GenericOkHttp
+
+    /** Client for the image loader (Coil). */
+    @Qualifier
+    @Retention(AnnotationRetention.BINARY)
+    annotation class ImageOkHttp
 
     @Qualifier
     @Retention(AnnotationRetention.BINARY)
@@ -124,9 +130,21 @@ object NetworkModule {
     @Singleton
     fun provideGenericOkHttpClient(): OkHttpClient {
         return OkHttpClient.Builder()
+            .addInterceptor(HttpsUpgrade.interceptor)
             .connectTimeout(TIMEOUT.first, TIMEOUT.second)
             .readTimeout(TIMEOUT.first, TIMEOUT.second)
             .writeTimeout(TIMEOUT.first, TIMEOUT.second)
+            .build()
+    }
+
+    @ImageOkHttp
+    @Provides
+    @Singleton
+    fun provideImageOkHttpClient(): OkHttpClient {
+        return OkHttpClient.Builder()
+            .addInterceptor(HttpsUpgrade.interceptor)
+            .connectTimeout(TIMEOUT.first, TIMEOUT.second)
+            .readTimeout(TIMEOUT.first, TIMEOUT.second)
             .build()
     }
 

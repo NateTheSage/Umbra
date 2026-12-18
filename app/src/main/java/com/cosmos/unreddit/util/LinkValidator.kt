@@ -20,6 +20,7 @@ class LinkValidator(link: String) {
 
         builder.append(link)
 
-        validUrl = builder.toString().toHttpUrlOrNull()
+        // HTTPS only: cleartext is blocked app-wide (network_security_config.xml).
+        validUrl = builder.toString().toHttpUrlOrNull()?.takeIf { it.isHttps }
     }
 }

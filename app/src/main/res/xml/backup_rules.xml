@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and older. The anonymous Reddit token and device identity are not backed up:
-     they are encrypted with a key that only exists on this device. -->
+<!-- Android 11 and older, where one rule set covers cloud backup and device transfer.
+     Nothing personal leaves the device this way: history, saved posts, subscriptions and
+     settings stay out, as does the encrypted Reddit token (its key only exists on this
+     device). The app's own export (Settings > Backup) is the way to move data. -->
 <full-backup-content>
-    <exclude domain="file" path="datastore/reddit_auth.preferences_pb" />
+    <exclude domain="database" path="." />
+    <exclude domain="file" path="datastore/" />
+    <exclude domain="sharedpref" path="." />
 </full-backup-content>

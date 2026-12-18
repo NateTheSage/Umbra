@@ -297,6 +297,14 @@ class MediaDownloadWorker @AssistedInject constructor (
             )
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
+            // The picture (possibly NSFW) is only shown once the phone is unlocked (S-06).
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(
+                NotificationCompat.Builder(applicationContext, DOWNLOAD_MANAGER_CHANNEL_ID)
+                    .setSmallIcon(R.drawable.ic_stealth)
+                    .setContentTitle(applicationContext.getString(R.string.notification_download_title))
+                    .build()
+            )
     }
 
     private fun createDownloadManagerChannel() {

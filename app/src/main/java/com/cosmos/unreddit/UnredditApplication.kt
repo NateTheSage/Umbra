@@ -13,8 +13,16 @@ import coil3.request.crossfade
 import coil3.gif.AnimatedImageDecoder
 import com.cosmos.unreddit.data.model.preferences.UiPreferences
 import com.cosmos.unreddit.data.repository.PreferencesRepository
+import com.cosmos.unreddit.util.CrashLogs
 import com.cosmos.unreddit.util.FileUncaughtExceptionHandler
+import com.cosmos.unreddit.di.NetworkModule
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.HiltAndroidApp
+import dagger.hilt.components.SingletonComponent
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import okhttp3.OkHttpClient
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
@@ -48,12 +56,20 @@ class UnredditApplication : Application(), SingletonImageLoader.Factory, Configu
             appTheme = nightMode
         }
 
-        Thread.setDefaultUncaughtExceptionHandler(FileUncaughtExceptionHandler(this))
+        Thread.setDefaultUncaughtExceptionHandler(
+            FileUncaughtExceptionHandler(this, Thread.getDefaultUncaughtExceptionHandler())
+        )
+        CrashLogs.removeLegacyLogs(this)
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {
+        val client = EntryPointAccessors
+            .fromApplication(this, ImageLoaderEntryPoint::class.java)
+            .imageOkHttpClient()
         return ImageLoader.Builder(context)
             .components {
+                // Shared client: HTTPS upgrade (and, later, the user's proxy) apply to images.
+                add(OkHttpNetworkFetcherFactory(callFactory = { client }))
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                     add(AnimatedImageDecoder.Factory())
                 } else {
@@ -68,4 +84,11 @@ class UnredditApplication : Application(), SingletonImageLoader.Factory, Configu
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
             .build()
+}
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface ImageLoaderEntryPoint {
+    @NetworkModule.ImageOkHttp
+    fun imageOkHttpClient(): OkHttpClient
 }

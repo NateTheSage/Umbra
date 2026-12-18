@@ -180,10 +180,10 @@ class SourceRouter internal constructor(
         sort: Sort,
         timeSorting: TimeSorting?,
         after: String?
-    ): Listing = route("subreddit") { getSubreddit(subreddit, sort, timeSorting, after) }
+    ): Listing = route("subreddit") { getSubreddit(RedditNames.subreddit(subreddit), sort, timeSorting, after) }
 
     override suspend fun getSubredditInfo(subreddit: String): Child =
-        route("subreddit info") { getSubredditInfo(subreddit) }
+        route("subreddit info") { getSubredditInfo(RedditNames.subreddit(subreddit)) }
 
     override suspend fun searchInSubreddit(
         subreddit: String,
@@ -192,46 +192,48 @@ class SourceRouter internal constructor(
         timeSorting: TimeSorting?,
         after: String?
     ): Listing = route("search in subreddit", scrapingSupported = false) {
-        searchInSubreddit(subreddit, query, sort, timeSorting, after)
+        searchInSubreddit(RedditNames.subreddit(subreddit), query, sort, timeSorting, after)
     }
 
     override suspend fun getPost(permalink: String, limit: Int?, sort: Sort): List<Listing> =
-        route("post") { getPost(permalink, limit, sort) }
+        route("post") { getPost(RedditNames.permalink(permalink), limit, sort) }
 
-    override suspend fun getMoreChildren(children: String, linkId: String): MoreChildren =
-        if (children.startsWith(RedlibParser.MORE_PREFIX)) {
-            // A "More replies" stub from a Redlib page: only Redlib can expand it.
-            val started = clock()
-            try {
-                redlibSource.getMoreChildren(children, linkId).also {
-                    diagnostics.record(SourceKind.REDLIB, "more comments", SourceDiagnostics.Outcome.OK, clock() - started)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                val outcome = if (isSourceFailure(e)) SourceDiagnostics.Outcome.FAILED else SourceDiagnostics.Outcome.CONTENT_ERROR
-                diagnostics.record(SourceKind.REDLIB, "more comments", outcome, clock() - started, e)
-                throw e
-            }
-        } else {
-            route("more comments", scrapingSupported = false) { getMoreChildren(children, linkId) }
+    override suspend fun getMoreChildren(children: String, linkId: String): MoreChildren {
+        RedditNames.moreChildren(children, linkId)
+        if (!children.startsWith(RedlibParser.MORE_PREFIX)) {
+            return route("more comments", scrapingSupported = false) { getMoreChildren(children, linkId) }
         }
 
-    override suspend fun getUserInfo(user: String): Child = route("user info") { getUserInfo(user) }
+        // A "More replies" stub from a Redlib page: only Redlib can expand it.
+        val started = clock()
+        try {
+            return redlibSource.getMoreChildren(children, linkId).also {
+                diagnostics.record(SourceKind.REDLIB, "more comments", SourceDiagnostics.Outcome.OK, clock() - started)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            val outcome = if (isSourceFailure(e)) SourceDiagnostics.Outcome.FAILED else SourceDiagnostics.Outcome.CONTENT_ERROR
+            diagnostics.record(SourceKind.REDLIB, "more comments", outcome, clock() - started, e)
+            throw e
+        }
+    }
+
+    override suspend fun getUserInfo(user: String): Child = route("user info") { getUserInfo(RedditNames.user(user)) }
 
     override suspend fun getUserPosts(
         user: String,
         sort: Sort,
         timeSorting: TimeSorting?,
         after: String?
-    ): Listing = route("user posts") { getUserPosts(user, sort, timeSorting, after) }
+    ): Listing = route("user posts") { getUserPosts(RedditNames.user(user), sort, timeSorting, after) }
 
     override suspend fun getUserComments(
         user: String,
         sort: Sort,
         timeSorting: TimeSorting?,
         after: String?
-    ): Listing = route("user comments") { getUserComments(user, sort, timeSorting, after) }
+    ): Listing = route("user comments") { getUserComments(RedditNames.user(user), sort, timeSorting, after) }
 
     override suspend fun searchPost(
         query: String,

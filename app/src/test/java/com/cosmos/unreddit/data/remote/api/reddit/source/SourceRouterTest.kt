@@ -208,6 +208,18 @@ class SourceRouterTest {
     }
 
     @Test
+    fun invalidNamesNeverReachASource() = runTest {
+        try {
+            router.getSubreddit("../api/v1/me", Sort.HOT, null)
+            fail()
+        } catch (e: HttpException) {
+            assertEquals(404, e.code())
+        }
+        assertEquals(0, oauth.calls)
+        assertEquals(0, legacy.calls)
+    }
+
+    @Test
     fun unknownStoredValueMeansAuto() {
         assertEquals(RedditSource.AUTO, RedditSource.fromValue(1)) // old Teddit value
         assertEquals(RedditSource.AUTO, RedditSource.fromValue(42))

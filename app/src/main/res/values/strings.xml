@@ -181,6 +181,7 @@
     <string name="sources_log_note">Kept only while the app is open. Tokens and device IDs are never shown or copied.</string>
     <string name="sources_copy_report">Copy report</string>
     <string name="sources_clear_log">Clear</string>
+    <string name="sources_copy_crash">Copy last crash log</string>
     <string name="sources_report_copied">Report copied</string>
     <string name="preference_reddit_source_reddit_scrap">Reddit (Web Scraping)</string>
 

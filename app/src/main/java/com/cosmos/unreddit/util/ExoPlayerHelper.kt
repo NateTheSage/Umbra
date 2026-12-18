@@ -12,6 +12,7 @@ import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
+import com.cosmos.unreddit.data.remote.HttpsUpgrade
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,7 +25,8 @@ class ExoPlayerHelper(context: Context) {
     private val cache: Cache = getCache(context.applicationContext)
 
     private val httpDataSourceFactory = DefaultHttpDataSource.Factory()
-        .setAllowCrossProtocolRedirects(true)
+        // No redirects from HTTPS down to cleartext HTTP.
+        .setAllowCrossProtocolRedirects(false)
         .setUserAgent(LinkUtil.USER_AGENT)
 
     private val cacheDataSourceFactory = CacheDataSource.Factory()
@@ -33,20 +35,29 @@ class ExoPlayerHelper(context: Context) {
 
     val defaultMediaSourceFactory by lazy { DefaultMediaSourceFactory(cacheDataSourceFactory) }
 
-    fun setRequestProperties(requestProperties: Map<String, String>) {
-        httpDataSourceFactory.setDefaultRequestProperties(requestProperties)
-    }
-
     fun getMediaItem(url: String): MediaItem {
-        return MediaItem.fromUri(url)
+        return MediaItem.fromUri(HttpsUpgrade.upgrade(url))
     }
 
-    fun getMediaSource(url: String): MediaSource {
-        return getMediaSource(getMediaItem(url))
+    fun getMediaSource(url: String, headers: Map<String, String> = emptyMap()): MediaSource {
+        return getMediaSource(getMediaItem(url), headers)
     }
 
-    fun getMediaSource(mediaItem: MediaItem): MediaSource {
-        return defaultMediaSourceFactory.createMediaSource(mediaItem)
+    /**
+     * @param headers extra request headers for this item only (Redgifs wants some). They
+     * never leak into other items' requests.
+     */
+    fun getMediaSource(mediaItem: MediaItem, headers: Map<String, String> = emptyMap()): MediaSource {
+        if (headers.isEmpty()) return defaultMediaSourceFactory.createMediaSource(mediaItem)
+
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(false)
+            .setUserAgent(LinkUtil.USER_AGENT)
+            .setDefaultRequestProperties(headers)
+        val cacheFactory = CacheDataSource.Factory()
+            .setCache(cache)
+            .setUpstreamDataSourceFactory(httpFactory)
+        return DefaultMediaSourceFactory(cacheFactory).createMediaSource(mediaItem)
     }
 
     /**

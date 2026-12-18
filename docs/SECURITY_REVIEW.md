@@ -9,25 +9,25 @@ Severity: **High**: easy to trigger, real harm. **Medium**: real exposure under 
 use. **Low**: needs unusual conditions or has small impact. **Info**: hardening or a
 decision to record.
 
-Each finding names the phase that should fix it (see `MODERNIZATION_PLAN.md`). Nothing here
-is fixed yet except where marked.
+Each finding names the phase that should fix it (see `MODERNIZATION_PLAN.md`). Fixed findings are marked;
+the rest are open.
 
 ## Summary
 
 | ID | Severity | Finding | Fix in |
 |---|---|---|---|
 | S-01 | High | A link with a non-web address crashes the app when tapped | **Fixed** |
-| S-02 | Medium | Cleartext HTTP allowed to redgifs.com and i.imgur.com | Phase 4 |
-| S-03 | Medium | Android backups upload history, saved posts and settings | Phase 4 |
+| S-02 | Medium | Cleartext HTTP allowed to redgifs.com and i.imgur.com | **Fixed** |
+| S-03 | Medium | Android backups upload history, saved posts and settings | **Fixed** |
 | S-04 | Medium | "Redlib only" still loads media from Reddit, exposing the IP | Phase 4 (wording fixed now) |
 | S-05 | Medium | Backup export is unencrypted JSON | Phase 4 |
-| S-06 | Medium | Download notifications show the image on the lock screen | Phase 4 |
-| S-07 | Low | Redgifs URLs can inject HTTP headers into later media requests | Phase 4 |
-| S-08 | Low | Crash logs kept forever on external storage | Phase 4 |
-| S-09 | Low | Names from deep links reach URL paths unchecked | Phase 4 |
-| S-10 | Low | A Redlib instance can make the app fetch any URL | Phase 4 |
+| S-06 | Medium | Download notifications show the image on the lock screen | **Fixed** |
+| S-07 | Low | Redgifs URLs can inject HTTP headers into later media requests | **Fixed** |
+| S-08 | Low | Crash logs kept forever on external storage | **Fixed** |
+| S-09 | Low | Names from deep links reach URL paths unchecked | **Fixed** |
+| S-10 | Low | A Redlib instance can make the app fetch any URL | **Fixed** |
 | S-11 | Low | HTTP Redlib instances (LAN, .onion) are accepted but can't work | Phase 4 |
-| S-12 | Low | Error logging stays in release builds | Phase 4 |
+| S-12 | Low | Error logging stays in release builds | **Fixed** |
 | S-13 | Info | Local data relies on Android's storage encryption | Phase 5 (options) |
 | S-14 | Info | No screenshot / recent-apps protection option | Phase 5 |
 | S-15 | Info | Anonymous token and device identity: handled; residual linkability | Phase 4 |
@@ -67,6 +67,8 @@ else with a short message, and wrap `startActivity` / `launchUrl` in
 
 ## S-02 · Medium · Cleartext HTTP allowed to redgifs.com and i.imgur.com
 
+**Status: fixed.** `network_security_config` forbids cleartext everywhere; `HttpsUpgrade` upgrades http media URLs in the image loader, the generic client and the video player; ExoPlayer no longer follows HTTPS→HTTP redirects.
+
 **Where:** `res/xml/network_security_config.xml`.
 
 **Issue:** `cleartextTrafficPermitted="true"` for `redgifs.com` (with subdomains) and
@@ -80,6 +82,8 @@ viewed, including NSFW, and can replace it.
 and ExoPlayer interceptor) instead of relying on each call site.
 
 ## S-03 · Medium · Android backups upload history, saved posts and settings
+
+**Status: fixed.** Cloud backup excludes the database, DataStore and shared preferences. Device-to-device transfer keeps them, except the Reddit token file. Android 11 and older (one rule set) exclude them entirely.
 
 **Where:** `AndroidManifest.xml` (`allowBackup="true"`), `res/xml/backup_rules.xml`,
 `res/xml/data_extraction_rules.xml`.
@@ -126,6 +130,8 @@ must reject files over a size limit before parsing.
 
 ## S-06 · Medium · Download notifications show the image on the lock screen
 
+**Status: fixed.** The download notification is `VISIBILITY_PRIVATE` with an image-free public version, so the picture only shows when the phone is unlocked.
+
 **Where:** `data/worker/MediaDownloadWorker.kt` (BigPictureStyle, no visibility set).
 
 **Issue:** The "download complete" notification shows the downloaded image as a big
@@ -139,6 +145,8 @@ Never attach the picture for NSFW posts, and offer a setting to drop previews al
 
 ## S-07 · Low · Redgifs URLs can inject HTTP headers into later media requests
 
+**Status: fixed.** Headers only for `redgifs.com` and its subdomains, only plain token names, and set on a per-item data source instead of the shared factory.
+
 **Where:** `ui/mediaviewer/MediaViewerAdapter.kt` (`bind`), `util/ExoPlayerHelper.kt`.
 
 **Issue:** For any video URL whose host *contains* "redgifs" (`redgifs.attacker.example`
@@ -149,6 +157,8 @@ helper's shared data source factory, so later videos in the same viewer get them
 Redgifs actually needs. Set headers per media item instead of on the shared factory.
 
 ## S-08 · Low · Crash logs kept forever on external storage
+
+**Status: fixed.** Logs go to internal storage (`files/crash`), the last 5 are kept, contents pass through `SourceDiagnostics.redact`, the old external folder is deleted at start, and the handler chains to Android's. "Copy last crash log" is in Sources & diagnostics.
 
 **Where:** `util/FileUncaughtExceptionHandler.kt`.
 
@@ -162,6 +172,8 @@ which hides crashes from Android's own reporting.
 default handler instead of `exitProcess`.
 
 ## S-09 · Low · Names from deep links reach URL paths unchecked
+
+**Status: fixed.** `RedditNames` checks subreddit and user names, permalinks and more-children IDs at the router, before any source; invalid values are reported as 404.
 
 **Where:** `res/navigation/*.xml` deep links (`content://reddit/subreddit/{subreddit}`,
 `.*.reddit.com/r/{subreddit}`, …); `RedlibSource` (`encodedPath("/r/$subreddit/…")`);
@@ -180,6 +192,8 @@ for users) and permalinks (`^/r/[^/]+/comments/[a-z0-9]+(/…)?$`) at the naviga
 and in the sources.
 
 ## S-10 · Low · A Redlib instance can make the app fetch any URL
+
+**Status: fixed.** `RedlibParser.media` accepts only HTTPS URLs on Reddit's media hosts (redd.it, redditmedia.com, redditstatic.com); anything else is dropped. Outbound article links are unaffected.
 
 **Where:** `RedlibParser` / `RedlibUrls.toReddit` keep absolute URLs that don't point at
 the instance.
@@ -205,6 +219,8 @@ require HTTPS, or explain the limitation in the instance editor. Don't allow cle
 broadly.
 
 ## S-12 · Low · Error logging stays in release builds
+
+**Status: fixed.** R8 removes `android.util.Log` calls in release builds (`-assumenosideeffects` with `***` return types; checked in the release dex: no Log calls left).
 
 **Where:** `data/remote/datasource/*DataSource.kt` (`Log.e(..., exception)`),
 `PullToRefreshLayout`.

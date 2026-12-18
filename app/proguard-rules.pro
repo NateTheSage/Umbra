@@ -26,3 +26,14 @@
     public static ** valueOf(java.lang.String);
 }
 
+
+# Release builds don't log (S-12): exceptions there can include request URLs with
+# subreddit and user names. Useful errors go to Settings > Sources & diagnostics instead.
+-assumenosideeffects class android.util.Log {
+    public static *** v(...);
+    public static *** d(...);
+    public static *** i(...);
+    public static *** w(...);
+    public static *** e(...);
+    public static *** wtf(...);
+}
