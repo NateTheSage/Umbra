@@ -40,7 +40,10 @@ data class DataPreferences(
         /** Only Reddit's API with the anonymous app token. */
         REDDIT_APP(4),
 
-        /** Only the user's Redlib instances; Reddit never sees the phone's IP. */
+        /**
+         * Only the user's Redlib instances for pages. Media still loads from Reddit's CDN,
+         * so Reddit does see the phone's IP for images and videos.
+         */
         REDLIB(5),
 
         /** Only the public www.reddit.com JSON pages (legacy, mostly blocked now). */

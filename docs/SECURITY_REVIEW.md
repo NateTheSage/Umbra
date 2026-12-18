@@ -1,0 +1,272 @@
+# Security and privacy review
+
+Date: 2026-12-18 · Scope: the whole app at commit `919b77e` (upstream 2.3.1 plus this fork's
+changes through Phase 3). Method: source review of network configuration, manifest and
+intents, link handling, HTML rendering, storage and backups, logging, the new Reddit token
+layer, the Redlib source and the media hosts. No dynamic testing on a device yet.
+
+Severity: **High**: easy to trigger, real harm. **Medium**: real exposure under ordinary
+use. **Low**: needs unusual conditions or has small impact. **Info**: hardening or a
+decision to record.
+
+Each finding names the phase that should fix it (see `MODERNIZATION_PLAN.md`). Nothing here
+is fixed yet except where marked.
+
+## Summary
+
+| ID | Severity | Finding | Fix in |
+|---|---|---|---|
+| S-01 | High | A link with a non-web address crashes the app when tapped | Before next release |
+| S-02 | Medium | Cleartext HTTP allowed to redgifs.com and i.imgur.com | Phase 4 |
+| S-03 | Medium | Android backups upload history, saved posts and settings | Phase 4 |
+| S-04 | Medium | "Redlib only" still loads media from Reddit, exposing the IP | Phase 4 (wording fixed now) |
+| S-05 | Medium | Backup export is unencrypted JSON | Phase 4 |
+| S-06 | Medium | Download notifications show the image on the lock screen | Phase 4 |
+| S-07 | Low | Redgifs URLs can inject HTTP headers into later media requests | Phase 4 |
+| S-08 | Low | Crash logs kept forever on external storage | Phase 4 |
+| S-09 | Low | Names from deep links reach URL paths unchecked | Phase 4 |
+| S-10 | Low | A Redlib instance can make the app fetch any URL | Phase 4 |
+| S-11 | Low | HTTP Redlib instances (LAN, .onion) are accepted but can't work | Phase 4 |
+| S-12 | Low | Error logging stays in release builds | Phase 4 |
+| S-13 | Info | Local data relies on Android's storage encryption | Phase 5 (options) |
+| S-14 | Info | No screenshot / recent-apps protection option | Phase 5 |
+| S-15 | Info | Anonymous token and device identity: handled; residual linkability | Phase 4 |
+| S-16 | Info | Supply chain: good start, verification metadata missing | Phase 4 |
+| S-17 | Info | Exported activity accepts deep links from any app | Covered by S-09 |
+| S-18 | Info | Impersonating the official app is a terms-of-service risk | Decision recorded |
+
+---
+
+## S-01 · High · A link with a non-web address crashes the app when tapped
+
+**Where:** `util/LinkHandler.kt` (`handleLink` → `openLink` → `openBrowser`),
+`ui/base/BaseFragment.kt` (`openRedditLink`).
+
+**Issue:** Links in posts, comments and sidebars that aren't `http(s)` fall through to
+`openBrowser`, which hands them to Custom Tabs (`startActivity`) without checking the scheme
+and without catching `ActivityNotFoundException`. Examples:
+- Reddit's own relative links that aren't `/r/…` or `/u/…`, very common in sidebars:
+  `/message/compose/?to=/r/…`, `/wiki/…`, `/search?q=…`. With no scheme, no app handles
+  them, so the app crashes.
+- `javascript:…`, `file:///…` (FileUriExposedException), unknown schemes: crash.
+- `content://reddit/…`, `tel:`, `market:` and other app schemes are passed on to whatever
+  app handles them.
+
+**Impact:** Anyone who can post a comment can make the app crash for every reader who taps
+the link. No code runs (there is no WebView), but it is an easy, repeatable denial of service.
+
+**Fix:** In `LinkHandler`, resolve Reddit-relative paths against `https://www.reddit.com`.
+Then allow only `http` and `https` (perhaps `mailto:` with a confirmation), drop everything
+else with a short message, and wrap `startActivity` / `launchUrl` in
+`try { … } catch (ActivityNotFoundException)`. Add tests for these link shapes.
+
+## S-02 · Medium · Cleartext HTTP allowed to redgifs.com and i.imgur.com
+
+**Where:** `res/xml/network_security_config.xml`.
+
+**Issue:** `cleartextTrafficPermitted="true"` for `redgifs.com` (with subdomains) and
+`i.imgur.com`. Any `http://` link to these hosts is fetched unencrypted. The viewer upgrades
+some links (`String.https`), but thumbnails and other paths don't go through it.
+
+**Impact:** Anyone on the network path (public Wi-Fi, a hostile VPN) can see what media is
+viewed, including NSFW, and can replace it.
+
+**Fix:** Remove the `domain-config`. Upgrade every media URL to HTTPS in one place (a Coil
+and ExoPlayer interceptor) instead of relying on each call site.
+
+## S-03 · Medium · Android backups upload history, saved posts and settings
+
+**Where:** `AndroidManifest.xml` (`allowBackup="true"`), `res/xml/backup_rules.xml`,
+`res/xml/data_extraction_rules.xml`.
+
+**Issue:** Only the encrypted Reddit token file is excluded. The Room database
+(subscriptions, saved posts and comments, viewing history, profiles) and the preferences
+(including Redlib instances) go to Google Drive backup and to device-to-device transfer.
+
+**Impact:** For a privacy-focused client, a copy of what you read and subscribe to sits in
+your Google account without you being asked.
+
+**Fix:** Exclude `database/` and `datastore/` from `cloud-backup`, keeping
+`device-transfer` if wanted, or set `allowBackup="false"`. The app's own export
+(S-05) is the supported way to move data.
+
+## S-04 · Medium · "Redlib only" still loads media from Reddit, exposing the IP
+
+**Where:** `data/remote/api/redlib/RedlibUrls.kt` (by design), settings copy.
+
+**Issue:** The Redlib source turns Redlib's media links (`/img/…`, `/vid/…`) back into
+Reddit CDN links, so the app's media handling recognises them. In "Redlib only" mode, page
+requests go to the instance, but images and videos still load from `i.redd.it`,
+`v.redd.it` and `preview.redd.it`, so Reddit sees the phone's IP. The settings text said
+"Reddit never sees your phone's IP".
+
+**Status:** The wording was corrected in this review (strings, code comments, plan).
+
+**Fix:** Add "Load media through the instance". Keep the instance's `/img`, `/vid`,
+`/hls` and `/preview` URLs, and teach `PostData.mediaType` and the media viewer to recognise
+them. Make it the default in "Redlib only" mode.
+
+## S-05 · Medium · Backup export is unencrypted JSON
+
+**Where:** `data/local/backup/StealthBackupManager.kt`, `ui/backup/*`.
+
+**Issue:** The export writes subscriptions, profiles and saved items as plain JSON to a
+location the user picks (often a cloud folder). An earlier plan draft assumed an encrypted
+export; there is none.
+
+**Fix:** Offer a passphrase. Encrypt with AES-256-GCM, a key derived with
+PBKDF2-HMAC-SHA256 (≥ 600k iterations) or Argon2id, and a random salt and nonce, with a
+format version header. Keep plain JSON as an explicit choice for interoperability. Import
+must reject files over a size limit before parsing.
+
+## S-06 · Medium · Download notifications show the image on the lock screen
+
+**Where:** `data/worker/MediaDownloadWorker.kt` (BigPictureStyle, no visibility set).
+
+**Issue:** The "download complete" notification shows the downloaded image as a big
+picture. The visibility isn't set, so the lock screen follows the system setting, which
+often shows full content.
+
+**Impact:** NSFW or private images appear on the lock screen.
+
+**Fix:** `setVisibility(VISIBILITY_PRIVATE)` with a `setPublicVersion` that has no image.
+Never attach the picture for NSFW posts, and offer a setting to drop previews altogether.
+
+## S-07 · Low · Redgifs URLs can inject HTTP headers into later media requests
+
+**Where:** `ui/mediaviewer/MediaViewerAdapter.kt` (`bind`), `util/ExoPlayerHelper.kt`.
+
+**Issue:** For any video URL whose host *contains* "redgifs" (`redgifs.attacker.example`
+matches), every query parameter becomes an HTTP request header. The headers are set on the
+helper's shared data source factory, so later videos in the same viewer get them too.
+
+**Fix:** Match the host exactly (`redgifs.com` or a subdomain). Allow only the parameters
+Redgifs actually needs. Set headers per media item instead of on the shared factory.
+
+## S-08 · Low · Crash logs kept forever on external storage
+
+**Where:** `util/FileUncaughtExceptionHandler.kt`.
+
+**Issue:** Every crash writes a full stack trace to `Android/data/<app>/files/uncaught/`,
+and files are never removed. On Android 7–9 any app with storage permission can read them.
+Messages may contain subreddit names and URLs. The handler also calls `exitProcess(0)`,
+which hides crashes from Android's own reporting.
+
+**Fix:** Write to internal storage, keep the last few, redact with
+`SourceDiagnostics.redact`, and let the user share them from Settings. Chain to the previous
+default handler instead of `exitProcess`.
+
+## S-09 · Low · Names from deep links reach URL paths unchecked
+
+**Where:** `res/navigation/*.xml` deep links (`content://reddit/subreddit/{subreddit}`,
+`.*.reddit.com/r/{subreddit}`, …); `RedlibSource` (`encodedPath("/r/$subreddit/…")`);
+`RedditApi.getPost` (`@Path(encoded = true) permalink`).
+
+**Issue:** Subreddit and user names, and permalinks, from links and other apps' intents
+are placed into request paths unchecked. Dot segments or encoded characters can steer a GET
+to another path on the same host (Reddit's API with the anonymous token, or the user's
+Redlib instance).
+
+**Impact:** Small: GET requests only, same host, no secrets beyond the anonymous token.
+Still worth closing.
+
+**Fix:** Validate names (`^[A-Za-z0-9_+-]{1,50}$` for subreddits, `^[A-Za-z0-9_-]{1,30}$`
+for users) and permalinks (`^/r/[^/]+/comments/[a-z0-9]+(/…)?$`) at the navigation boundary
+and in the sources.
+
+## S-10 · Low · A Redlib instance can make the app fetch any URL
+
+**Where:** `RedlibParser` / `RedlibUrls.toReddit` keep absolute URLs that don't point at
+the instance.
+
+**Issue:** Thumbnails, icons and media URLs in a page are trusted. A malicious or
+compromised instance can make the app load images from any server (tracking pixels), or
+point "video" at any host.
+
+**Fix:** Accept media only from the instance itself or from Reddit's media hosts; drop
+anything else.
+
+## S-11 · Low · HTTP Redlib instances (LAN, .onion) are accepted but can't work
+
+**Where:** `RedlibInstances.normalize` vs. the network security config.
+
+**Issue:** `normalize` accepts `http://` for `.onion`, `.local` and private IPs. The
+network security config blocks cleartext by default, so these instances fail with a
+generic error.
+
+**Fix:** Support `.onion` properly: an Orbot/SOCKS proxy setting (Phase 4 "Proxy / Tor")
+plus `<domain includeSubdomains="true">onion</domain>` with cleartext. For LAN instances,
+require HTTPS, or explain the limitation in the instance editor. Don't allow cleartext
+broadly.
+
+## S-12 · Low · Error logging stays in release builds
+
+**Where:** `data/remote/datasource/*DataSource.kt` (`Log.e(..., exception)`),
+`PullToRefreshLayout`.
+
+**Issue:** Exceptions, including request URLs with subreddit and user names, go to logcat
+in release builds. Since Android 4.1 other apps can't read logcat, but `adb`, bug reports
+and some OEM tools can.
+
+**Fix:** R8 `-assumenosideeffects class android.util.Log { *; }` for release, and route
+useful errors to `SourceDiagnostics` (already redacted, in memory only).
+
+## S-13 · Info · Local data relies on Android's storage encryption
+
+The Room database (history, saved items), Coil's image disk cache and the media cache are
+stored unencrypted in the app sandbox. That is normal and protected by file-based encryption
+on modern devices. Options for Phase 5: turn off history, clear caches on exit, and "panic
+clear" (wipe history, caches and identity).
+
+## S-14 · Info · No screenshot / recent-apps protection option
+
+There's no option to set `FLAG_SECURE`, so content shows in the recent-apps preview and can
+be screenshotted. Add an opt-in setting.
+
+## S-15 · Info · Anonymous token and device identity
+
+Handled well: the token, loid, session and device identity are AES-GCM encrypted with an
+Android Keystore key, excluded from backups, never logged, and redacted in diagnostics
+(tested). No user account or credentials are involved.
+
+Residual: the random device ID is stable until the user resets it, so Reddit can link all
+of a device's activity. Consider an "automatic new identity every N days" option. Keep the
+manual reset.
+
+## S-16 · Info · Supply chain
+
+Good: JitPack removed (all dependencies from Google Maven and Maven Central), GitHub Actions
+pinned to commit SHAs, Dependabot, Gradle wrapper checksum pinned, release certificate
+checked in CI.
+
+Missing: `gradle/verification-metadata.xml` (checksum verification of every dependency),
+an OSV/dependency vulnerability scan in CI, and reproducible-build settings for F-Droid and
+IzzyOnDroid verification (Phase 4 table).
+
+## S-17 · Info · Exported activity accepts deep links from any app
+
+`MainActivity` is exported (it must be, as the launcher), and the navigation graph adds
+VIEW intent filters for `*.reddit.com`, `redd.it` and `content://reddit/…`. Any app can open
+a subreddit, user or post screen. That's navigation only, with no state change. Input
+validation is covered by S-09.
+
+## S-18 · Info · Impersonating the official app
+
+The Reddit source presents itself as Reddit's Android app to get an anonymous token. That
+is a terms-of-service and distribution risk, not a technical vulnerability. It was decided
+knowingly (no Play Store; F-Droid-style repos and Obtainium) and is recorded in the plan.
+Reddit can revoke it at any time; the source router and Redlib are the mitigation.
+
+---
+
+## Not issues (checked)
+
+- No WebView. Post and comment HTML is rendered with `HtmlCompat.fromHtml` and **no
+  image getter**, so body HTML can't load remote images or run scripts.
+- No custom TLS trust managers, hostname verifiers or certificate overrides.
+- No raw SQL with user input (Room queries; `execSQL` only in migrations with constants).
+- PendingIntents are explicit and immutable (fixed in Phase 1); no runtime-registered
+  receivers; no foreground services.
+- The Media3 video cache has its own folder and is cleared off the main thread (fixed in
+  Phase 1).
+- Diagnostics are in memory only and redacted; "Copy report" contains no secrets (tested).

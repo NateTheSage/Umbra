@@ -24,8 +24,9 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Reddit content through a Redlib instance, scraped from its HTML (Redlib has no JSON
- * API). Requests never reach Reddit from the phone, so this keeps working when Reddit
- * rate-limits or blocks the phone's own IP, e.g. on a VPN.
+ * API). Page requests never reach Reddit from the phone, so this keeps working when
+ * Reddit rate-limits or blocks the phone's own IP, e.g. on a VPN. Media links are turned
+ * back into Reddit CDN links (see [RedlibUrls]), so images and videos do come from Reddit.
  *
  * Gaps compared with Reddit's API: no "load more comments" for top-level comments
  * (Redlib shows what Reddit returns at first), no user search, and approximate counts
