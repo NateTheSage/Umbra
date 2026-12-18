@@ -9,8 +9,8 @@ data class VideoFile(
     val url: String,
 
     @Json(name = "size")
-    val size: Int,
+    val size: Int?,
 
     @Json(name = "duration")
-    val duration: Double
+    val duration: Double?
 )

@@ -13,7 +13,10 @@ data class GalleryMedia(
 
     val sound: String? = null,
 
-    val description: String? = null
+    val description: String? = null,
+
+    /** What to save when [url] is a stream (e.g. an HLS playlist); null to save [url]. */
+    val downloadUrl: String? = null
 ) : Parcelable {
 
     enum class Type(val value: Int) {
@@ -29,9 +32,10 @@ data class GalleryMedia(
             type: Type,
             url: String,
             sound: String? = null,
-            description: String? = null
+            description: String? = null,
+            downloadUrl: String? = null
         ): List<GalleryMedia> {
-            return listOf(GalleryMedia(type, url, sound, description))
+            return listOf(GalleryMedia(type, url, sound, description, downloadUrl))
         }
     }
 }

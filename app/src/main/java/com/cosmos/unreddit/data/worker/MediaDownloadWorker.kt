@@ -38,6 +38,7 @@ import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import com.cosmos.unreddit.di.NetworkModule.GenericOkHttp
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okio.BufferedSink
@@ -51,7 +52,8 @@ import java.util.Date
 class MediaDownloadWorker @AssistedInject constructor (
     @Assisted appContext: Context,
     @Assisted params: WorkerParameters,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    @GenericOkHttp private val okHttpClient: OkHttpClient
 ) : CoroutineWorker(appContext, params) {
 
     private val filename: String
@@ -163,36 +165,36 @@ class MediaDownloadWorker @AssistedInject constructor (
 
         withContext(ioDispatcher) {
             runCatching {
-                val response = OkHttpClient().newCall(Request.Builder().url(url).build()).execute()
-
-                if (response.isSuccessful) {
-                    val values = ContentValues().apply {
-                        put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-                        put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                        put(MediaStore.MediaColumns.IS_PENDING, 1)
-                    }
-
-                    val resolver = applicationContext.contentResolver
-                    uri = resolver.insert(collection, values)
-
-                    uri?.let {
-                        resolver.openOutputStream(it)?.use { outputStream ->
-                            val sink = outputStream.sink().buffer()
-
-                            response.body?.source()?.let { source ->
-                                sink.writeAllWhileActive(source)
-                            }
-
-                            sink.close()
+                okHttpClient.newCall(Request.Builder().url(url).build()).execute().use { response ->
+                    if (response.isSuccessful) {
+                        val values = ContentValues().apply {
+                            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                            put(MediaStore.MediaColumns.IS_PENDING, 1)
                         }
 
-                        if (!isStopped) {
-                            values.clear()
-                            values.put(MediaStore.Video.Media.IS_PENDING, 0)
+                        val resolver = applicationContext.contentResolver
+                        uri = resolver.insert(collection, values)
 
-                            resolver.update(it, values, null, null)
-                        } else {
-                            resolver.delete(it, null, null)
+                        uri?.let {
+                            resolver.openOutputStream(it)?.use { outputStream ->
+                                val sink = outputStream.sink().buffer()
+
+                                response.body?.source()?.let { source ->
+                                    sink.writeAllWhileActive(source)
+                                }
+
+                                sink.close()
+                            }
+
+                            if (!isStopped) {
+                                values.clear()
+                                values.put(MediaStore.Video.Media.IS_PENDING, 0)
+
+                                resolver.update(it, values, null, null)
+                            } else {
+                                resolver.delete(it, null, null)
+                            }
                         }
                     }
                 }
@@ -229,28 +231,28 @@ class MediaDownloadWorker @AssistedInject constructor (
 
         withContext(ioDispatcher) {
             runCatching {
-                val response = OkHttpClient().newCall(Request.Builder().url(url).build()).execute()
+                okHttpClient.newCall(Request.Builder().url(url).build()).execute().use { response ->
+                    if (response.isSuccessful) {
+                        val sink = file.sink().buffer()
 
-                if (response.isSuccessful) {
-                    val sink = file.sink().buffer()
+                        response.body?.source()?.let { source ->
+                            sink.writeAllWhileActive(source)
+                        }
 
-                    response.body?.source()?.let { source ->
-                        sink.writeAllWhileActive(source)
-                    }
+                        sink.close()
 
-                    sink.close()
+                        if (!isStopped) {
+                            MediaScannerConnection.scanFile(
+                                applicationContext,
+                                arrayOf(file.absolutePath),
+                                arrayOf(mimeType),
+                                null
+                            )
 
-                    if (!isStopped) {
-                        MediaScannerConnection.scanFile(
-                            applicationContext,
-                            arrayOf(file.absolutePath),
-                            arrayOf(mimeType),
-                            null
-                        )
-
-                        uri = Uri.fromFile(file)
-                    } else {
-                        file.delete()
+                            uri = Uri.fromFile(file)
+                        } else {
+                            file.delete()
+                        }
                     }
                 }
             }.onFailure {

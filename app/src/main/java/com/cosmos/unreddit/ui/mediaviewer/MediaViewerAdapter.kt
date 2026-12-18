@@ -226,6 +226,26 @@ class MediaViewerAdapter(
                         initAudioVolume(tracks)
                     }
                 })
+            } else if (LinkUtil.isHlsPlaylist(video.url) && video.downloadUrl != null) {
+                player.setMediaSource(exoPlayerHelper.getMediaSource(videoItem))
+                // If the stream won't play, the plain MP4 still shows the video (silently).
+                player.addListener(object : Player.Listener {
+                    private var fellBack = false
+
+                    override fun onPlayerError(error: PlaybackException) {
+                        if (!fellBack) {
+                            fellBack = true
+                            player.setMediaSource(exoPlayerHelper.getMediaSource(video.downloadUrl))
+                            player.prepare()
+                        } else {
+                            binding.infoRetry.show()
+                        }
+                    }
+
+                    override fun onTracksChanged(tracks: Tracks) {
+                        initAudioVolume(tracks)
+                    }
+                })
             } else {
                 player.setMediaSource(exoPlayerHelper.getMediaSource(videoItem))
                 player.addListener(this)

@@ -8,7 +8,12 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object LinkUtil {
 
-    const val USER_AGENT = "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:15.0) Gecko/20100101 Firefox/15.0.1"
+    /**
+     * Browser user agent for media hosts (Redgifs, video CDNs). Redgifs ties its temporary
+     * token to the user agent, so the token request, the API and the player must all
+     * send this same value. Firefox 15 (2012) was increasingly refused.
+     */
+    const val USER_AGENT = "Mozilla/5.0 (Android 15; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0"
 
     private val HTTP_REGEX = Regex("^\\bhttp\\b")
 
@@ -18,11 +23,11 @@ object LinkUtil {
     private val SUBREDDIT_REGEX = Regex("/r/[A-Za-z0-9_-]{3,21}")
     private val USER_REGEX = Regex("/u/[A-Za-z0-9_-]{3,20}")
 
-    private val REDDIT_LINK = Regex("(.+?)\\.reddit\\.com")
+    private val REDDIT_LINK = Regex("((.+?)\\.)?reddit\\.com")
     private val IMGUR_LINK = Regex("([im]\\.)?(stack\\.)?imgur\\.(com|io)")
     private val GFYCAT_LINK = Regex("(.+?\\.)?gfycat\\.com")
     private val REDGIFS_LINK = Regex("(.+?\\.)?redgifs\\.com")
-    private val STREAMABLE_LINK = Regex("(.+?)\\.streamable\\.com")
+    private val STREAMABLE_LINK = Regex("(.+?\\.)?streamable\\.com")
 
     private const val REDDIT_SOUNDTRACK_NAME: String = "DASH_AUDIO_128"
 
@@ -58,13 +63,31 @@ object LinkUtil {
         return link.replace(REDDIT_VIDEO_REGEX, REDDIT_SOUNDTRACK_NAME)
     }
 
+    /**
+     * Reddit's HLS playlist for a v.redd.it video: video and audio together, in the
+     * quality the connection allows. Null if [link] isn't a v.redd.it video.
+     */
+    fun getRedditHlsPlaylist(link: String): String? {
+        val url = link.toHttpUrlOrNull() ?: return null
+        if (url.host != "v.redd.it") return null
+        val id = url.pathSegments.firstOrNull { it.isNotEmpty() } ?: return null
+        return "https://v.redd.it/$id/HLSPlaylist.m3u8"
+    }
+
+    fun isHlsPlaylist(link: String): Boolean =
+        link.toHttpUrlOrNull()?.encodedPath?.endsWith(".m3u8") == true
+
     fun isRedditSoundTrack(link: String): Boolean {
         return link.contains(REDDIT_SOUNDTRACK_NAME)
     }
 
-    fun getGfycatId(link: String): String {
-        return link.toHttpUrlOrNull()?.pathSegments?.lastOrNull() ?: return link
+    /** Last path segment of a media link, e.g. the ID in `redgifs.com/watch/<id>`. */
+    fun getLastPathSegment(link: String): String {
+        return link.toHttpUrlOrNull()?.pathSegments?.lastOrNull { it.isNotEmpty() } ?: link
     }
+
+    /** The Internet Archive's latest copy of [link]. */
+    fun getArchiveLink(link: String): String = "https://web.archive.org/web/2023/$link"
 
     fun getStreamableShortcode(link: String): String {
         return link.toHttpUrlOrNull()?.pathSegments?.getOrNull(0) ?: ""

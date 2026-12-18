@@ -306,7 +306,7 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
         media?.let {
             MediaDownloadWorker.enqueueWork(
                 requireContext().applicationContext,
-                it.url,
+                it.downloadUrl ?: it.url,
                 it.type
             )
 
@@ -321,6 +321,7 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
     private fun handleError(code: Int?) {
         when (code) {
             403, 404 -> showNotFoundDialog()
+            451 -> showBlockedInRegionDialog()
             else -> showRetryBar()
         }
     }
@@ -341,6 +342,16 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
         if (!binding.infoRetry.isVisible) {
             binding.infoRetry.show()
         }
+    }
+
+    /** HTTP 451: the host refuses this country (e.g. Imgur in the UK since 2025). */
+    private fun showBlockedInRegionDialog() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.dialog_media_blocked_region_title)
+            .setMessage(R.string.dialog_media_blocked_region_body)
+            .setPositiveButton(R.string.dialog_ok) { _, _ -> dismiss() }
+            .setCancelable(false)
+            .show()
     }
 
     private fun showNotFoundDialog() {

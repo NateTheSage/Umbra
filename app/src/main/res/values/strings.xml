@@ -159,6 +159,11 @@
     <string name="dialog_redlib_instances_public">Public list</string>
     <string name="dialog_redlib_instances_invalid">Not a valid HTTPS address: %1$s</string>
     <string name="dialog_redlib_public_title">Public Redlib instances</string>
+    <string name="dialog_gfycat_gone_title">Gfycat has shut down</string>
+    <string name="dialog_gfycat_gone_message">Gfycat closed in 2023 and its videos are gone. The Internet Archive may have kept a copy of this one.</string>
+    <string name="dialog_gfycat_gone_archive">Open archived copy</string>
+    <string name="dialog_media_blocked_region_title">Not available in your region</string>
+    <string name="dialog_media_blocked_region_body">This media host refuses connections from your country. A VPN can help.</string>
     <string name="preference_sources_status">Sources &amp; diagnostics</string>
     <string name="preference_sources_status_summary">What each source is doing, recent requests, device identity</string>
     <string name="fragment_sources_label">Sources &amp; diagnostics</string>

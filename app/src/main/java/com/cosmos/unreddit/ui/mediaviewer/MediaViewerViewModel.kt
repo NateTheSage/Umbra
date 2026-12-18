@@ -9,7 +9,6 @@ import com.cosmos.unreddit.data.model.MediaType
 import com.cosmos.unreddit.data.model.Resource
 import com.cosmos.unreddit.data.model.Sort
 import com.cosmos.unreddit.data.model.Sorting
-import com.cosmos.unreddit.data.repository.GfycatRepository
 import com.cosmos.unreddit.data.repository.ImgurRepository
 import com.cosmos.unreddit.data.repository.PostListRepository
 import com.cosmos.unreddit.data.repository.PreferencesRepository
@@ -44,7 +43,6 @@ class MediaViewerViewModel
 @Inject constructor(
     private val imgurRepository: ImgurRepository,
     private val streamableRepository: StreamableRepository,
-    private val gfycatRepository: GfycatRepository,
     private val redgifsRepository: RedgifsRepository,
     private val postListRepository: PostListRepository,
     private val postMapper: PostMapper2,
@@ -98,29 +96,18 @@ class MediaViewerViewModel
                 setMedia(GalleryMedia.singleton(Type.VIDEO, link))
             }
             MediaType.REDDIT_VIDEO -> {
+                // The HLS playlist carries the sound; the separate audio file's name varies.
+                val hls = LinkUtil.getRedditHlsPlaylist(link)
                 setMedia(
-                    GalleryMedia.singleton(Type.VIDEO, link, LinkUtil.getRedditSoundTrack(link))
+                    if (hls != null) {
+                        GalleryMedia.singleton(Type.VIDEO, hls, downloadUrl = link)
+                    } else {
+                        GalleryMedia.singleton(Type.VIDEO, link, LinkUtil.getRedditSoundTrack(link))
+                    }
                 )
             }
-            MediaType.GFYCAT -> {
-                val id = LinkUtil.getGfycatId(link)
-
-                gfycatRepository.getGfycatGif(id)
-                    .onStart {
-                        _media.value = Resource.Loading()
-                    }
-                    .catch {
-                        catchError(it)
-                    }
-                    .map {
-                        GalleryMedia.singleton(Type.VIDEO, it.gfyItem.contentUrls.mp4.url)
-                    }
-                    .collect {
-                        setMedia(it)
-                    }
-            }
             MediaType.REDGIFS -> {
-                val id = LinkUtil.getGfycatId(link)
+                val id = LinkUtil.getLastPathSegment(link)
 
                 redgifsRepository.getRedgifsGif(id)
                     .onStart {
@@ -130,7 +117,7 @@ class MediaViewerViewModel
                         catchError(it)
                     }
                     .map {
-                        GalleryMedia.singleton(Type.VIDEO, it.gif.urls.hd)
+                        GalleryMedia.singleton(Type.VIDEO, it.gif.urls.hd ?: it.gif.urls.sd)
                     }
                     .collect {
                         setMedia(it)
@@ -143,7 +130,8 @@ class MediaViewerViewModel
                 }.catch {
                     catchError(it)
                 }.map { video ->
-                    GalleryMedia.singleton(Type.VIDEO, video.files.mp4.url)
+                    val url = video.files.bestUrl ?: throw IOException("Streamable has no playable file")
+                    GalleryMedia.singleton(Type.VIDEO, url)
                 }.collect {
                     setMedia(it)
                 }

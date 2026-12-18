@@ -9,11 +9,11 @@ data class Token(
     val token: String,
 
     @Json(name = "addr")
-    val addr: String,
+    val addr: String?,
 
     @Json(name = "agent")
-    val agent: String,
+    val agent: String?,
 
     @Json(name = "rtfm")
-    val rtfm: String
+    val rtfm: String?
 )

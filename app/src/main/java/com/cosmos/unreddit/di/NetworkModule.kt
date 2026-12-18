@@ -1,7 +1,6 @@
 package com.cosmos.unreddit.di
 
 import com.cosmos.unreddit.data.remote.RawJsonInterceptor
-import com.cosmos.unreddit.data.remote.api.gfycat.GfycatApi
 import com.cosmos.unreddit.data.remote.api.imgur.ImgurApi
 import com.cosmos.unreddit.data.remote.api.imgur.adapter.AlbumDataAdapter
 import com.cosmos.unreddit.data.remote.api.reddit.JsonInterceptor
@@ -201,20 +200,6 @@ object NetworkModule {
             .client(okHttpClient)
             .build()
             .create(StreamableApi::class.java)
-    }
-
-    @Provides
-    @Singleton
-    fun provideGfycatApi(
-        @BasicMoshi moshi: Moshi,
-        @GenericOkHttp okHttpClient: OkHttpClient
-    ): GfycatApi {
-        return Retrofit.Builder()
-            .baseUrl(GfycatApi.BASE_URL_GFYCAT)
-            .addConverterFactory(MoshiConverterFactory.create(moshi))
-            .client(okHttpClient)
-            .build()
-            .create(GfycatApi::class.java)
     }
 
     @Provides

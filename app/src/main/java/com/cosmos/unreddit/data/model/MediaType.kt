@@ -14,8 +14,10 @@ enum class MediaType {
     // Imgur
     IMGUR_GALLERY, IMGUR_ALBUM, IMGUR_IMAGE, IMGUR_VIDEO, IMGUR_GIF, IMGUR_LINK,
 
-    // Gfycat
-    GFYCAT, REDGIFS,
+    /** Gfycat shut down in 2023. Kept because saved posts store this value by name. */
+    GFYCAT,
+
+    REDGIFS,
 
     // Streamable
     STREAMABLE,

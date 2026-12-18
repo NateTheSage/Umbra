@@ -115,9 +115,25 @@ class LinkHandler @Inject constructor(
     }
 
     fun openMedia(link: String, mediaType: MediaType) {
+        if (mediaType == MediaType.GFYCAT) {
+            showGfycatGone(link)
+            return
+        }
         MediaViewerFragment.newInstance(link, mediaType).run {
             show(fragment.parentFragmentManager, MediaViewerFragment.TAG)
         }
+    }
+
+    /** Gfycat shut down in 2023; the Internet Archive may still have the video. */
+    private fun showGfycatGone(link: String) {
+        MaterialAlertDialogBuilder(fragment.requireContext())
+            .setTitle(R.string.dialog_gfycat_gone_title)
+            .setMessage(R.string.dialog_gfycat_gone_message)
+            .setPositiveButton(R.string.dialog_gfycat_gone_archive) { _, _ ->
+                openBrowser(LinkUtil.getArchiveLink(link))
+            }
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .show()
     }
 
     fun openBrowser(link: String) {
