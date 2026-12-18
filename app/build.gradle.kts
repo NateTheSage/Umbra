@@ -66,6 +66,9 @@ android {
 
     buildTypes {
         getByName("release") {
+            // Reproducible builds: no Git details in the APK, so a build from a source
+            // archive (no .git) matches one from a checkout.
+            vcsInfo.include = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

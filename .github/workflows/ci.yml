@@ -36,7 +36,7 @@ jobs:
       - name: Build debug APK and run unit tests
         run: ./gradlew --no-daemon --stacktrace assembleDebug testDebugUnitTest
 
-      # Non-blocking until a lint baseline exists (planned for Phase 1).
+      # Non-blocking: lint only reports missing translations (de, es) for now.
       - name: Lint
         continue-on-error: true
         run: ./gradlew --no-daemon lintDebug
@@ -50,3 +50,19 @@ jobs:
             app/build/reports/
           if-no-files-found: warn
           retention-days: 14
+
+  dependencies:
+    name: Known vulnerabilities in dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Every dependency is pinned by checksum in gradle/verification-metadata.xml,
+      # which OSV-Scanner reads as the full dependency list.
+      - uses: google/osv-scanner-action/osv-scanner-action@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
+        with:
+          scan-args: |-
+            --lockfile=gradle/verification-metadata.xml

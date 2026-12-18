@@ -42,3 +42,26 @@ keyPassword=…
 ```
 
 Then run `./gradlew assembleRelease`. Without the file or the `STEALTH_*` environment variables, release builds are produced unsigned.
+
+## Updating dependencies
+
+Every dependency is pinned by SHA-256 in `gradle/verification-metadata.xml`: Gradle refuses
+any artifact whose checksum doesn't match. After changing a dependency (by hand or by merging
+a Dependabot pull request, whose CI fails until this is done), regenerate the file and
+review the diff:
+
+```bash
+./gradlew --write-verification-metadata sha256 assembleDebug assembleRelease testDebugUnitTest lintDebug
+```
+
+Only new or changed versions should appear in the diff. A changed checksum for a version
+that was already listed means the artifact itself changed: stop and investigate.
+
+CI also scans the pinned dependencies for known vulnerabilities (OSV-Scanner).
+
+## Reproducible builds
+
+The release APK is reproducible: two clean builds of the same commit are byte-identical
+(checked on one machine; across machines and paths, not yet). Git details are left out of
+the APK (`vcsInfo.include = false`), and dependency metadata is disabled
+(`dependenciesInfo`), so a build from a source archive matches a build from a checkout.

@@ -176,7 +176,10 @@ Order matters. Do each step as its own PR with the app running at the end.
 - [ ] Shared media `OkHttpClient` (fixes per-download `OkHttpClient()` in `MediaDownloadWorker`). Downloads go to MediaStore; no storage permission needed on API 29+.
 
 ### Phase 4: Security & privacy hardening
-> Findings to fix are listed in [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md) (S-01 to S-18). **S-01 (crash on non-web links) should be fixed before any release**, ahead of the rest of Phase 4.
+> Findings to fix are listed in [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md) (S-01 to S-18).
+
+**Status 2026-12-18: done in code; not run on a device.** Fixed: S-01 to S-12, S-15, S-16 (see the review for each). Done from the table below: cleartext (none except `.onion`), backups (cloud backup gets nothing personal), secrets at rest (Keystore-encrypted token store, Phase 2), logging (stripped from release, verified in the dex), instance URL validation (HTTPS only; Redlib host checks), link handling (S-01), tracking parameters (stripped on share and copy), proxy / Tor (Orbot, SOCKS5, HTTP; fails closed), exported components (deep-link names validated, S-09), dependency hygiene (checksums, OSV scan), reproducible builds (byte-identical on one machine). Also: encrypted backup export (S-05), media through Redlib (S-04), private download notifications (S-06), optional identity rotation (S-15).
+Not done: showing an instance's certificate issuer when it's added (trust on first use), and cross-machine reproducibility testing. S-13, S-14 and S-17 are Phase 5 options or accepted.
  (~1 week, partly parallel with Phase 2)
 | Item | Change |
 |---|---|

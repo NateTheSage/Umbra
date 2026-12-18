@@ -31,7 +31,7 @@ the rest are open.
 | S-13 | Info | Local data relies on Android's storage encryption | Phase 5 (options) |
 | S-14 | Info | No screenshot / recent-apps protection option | Phase 5 |
 | S-15 | Info | Anonymous token and device identity: handled; residual linkability | **Fixed** (optional rotation) |
-| S-16 | Info | Supply chain: good start, verification metadata missing | Phase 4 |
+| S-16 | Info | Supply chain: good start, verification metadata missing | **Fixed** |
 | S-17 | Info | Exported activity accepts deep links from any app | Covered by S-09 |
 | S-18 | Info | Impersonating the official app is a terms-of-service risk | Decision recorded |
 
@@ -283,6 +283,12 @@ of a device's activity. Consider an "automatic new identity every N days" option
 manual reset.
 
 ## S-16 · Info · Supply chain
+
+**Status: addressed.** `gradle/verification-metadata.xml` pins all 594 components by
+SHA-256; a full build verifies cleanly. CI scans them with OSV-Scanner (action pinned by
+SHA). Two clean release builds are byte-identical, and Git details are no longer embedded.
+The update procedure is in `RELEASING.md`. Dependabot PRs need a checksum refresh before
+CI passes.
 
 Good: JitPack removed (all dependencies from Google Maven and Maven Central), GitHub Actions
 pinned to commit SHAs, Dependabot, Gradle wrapper checksum pinned, release certificate
