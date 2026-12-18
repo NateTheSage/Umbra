@@ -123,7 +123,7 @@
     <string name="dialog_reddit_source_title">Reddit Source</string>
 
     <string name="dialog_reddit_source_disclaimer_title">Disclaimer</string>
-    <string name="dialog_reddit_source_disclaimer_body">This is an experimental feature.\nTeddit doesn\'t provide an API for all of Reddit\'s content. Therefore, some requests will still be sent to reddit.com.</string>
+    <string name="dialog_reddit_source_legacy_disclaimer_body">Reddit now blocks most requests to these public pages, so this source often fails. \"Automatic\" already falls back to it when the Reddit app API is unavailable.</string>
     <string name="dialog_reddit_source_scrap_disclaimer_body">This is an experimental feature.\nSome data are missing compared to the official APIs, and some features are not implemented/implementable.\nThis source uses old.reddit.com.</string>
 
     <string name="empty_data">Nothing to see here…</string>
@@ -147,9 +147,10 @@
     <string name="preference_show_spoiler_preview">Show Spoiler preview</string>
 
     <string name="preference_reddit_source">Reddit Source</string>
-    <string name="preference_reddit_source_reddit">Reddit</string>
+    <string name="preference_reddit_source_auto">Automatic (recommended)</string>
+    <string name="preference_reddit_source_app">Reddit app API (no login)</string>
+    <string name="preference_reddit_source_reddit">Reddit website JSON (legacy)</string>
     <string name="preference_reddit_source_reddit_scrap">Reddit (Web Scraping)</string>
-    <string name="preference_reddit_source_teddit">Teddit</string>
 
     <string name="preference_backup">Import/Export</string>
 

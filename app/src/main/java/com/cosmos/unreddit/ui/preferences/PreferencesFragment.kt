@@ -18,19 +18,14 @@ import androidx.recyclerview.widget.RecyclerView
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.preferences.ContentPreferences.PreferencesKeys
 import com.cosmos.unreddit.data.model.preferences.DataPreferences
-import com.cosmos.unreddit.data.model.preferences.DataPreferences.RedditSource.REDDIT
-import com.cosmos.unreddit.data.model.preferences.DataPreferences.RedditSource.REDDIT_SCRAP
-import com.cosmos.unreddit.data.model.preferences.DataPreferences.RedditSource.TEDDIT
+import com.cosmos.unreddit.data.model.preferences.DataPreferences.RedditSource
 import com.cosmos.unreddit.data.model.preferences.UiPreferences
 import com.cosmos.unreddit.databinding.LayoutPreferenceListBinding
 import com.cosmos.unreddit.ui.policydisclaimer.PolicyDisclaimerDialogFragment
-import com.cosmos.unreddit.ui.redditsource.RedditSourceDialogFragment
 import com.cosmos.unreddit.util.extension.applyWindowInsets
 import com.cosmos.unreddit.util.extension.getNavOptions
 import com.cosmos.unreddit.util.extension.latest
 import com.cosmos.unreddit.util.extension.launchRepeat
-import com.cosmos.unreddit.util.extension.restart
-import com.cosmos.unreddit.util.extension.serializable
 import com.cosmos.unreddit.util.extension.unredditApplication
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
@@ -85,7 +80,6 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             clipToPadding = false
         }
 
-        initResultListener()
         bindViewModel()
     }
 
@@ -151,7 +145,7 @@ class PreferencesFragment : PreferenceFragmentCompat() {
         )?.apply {
             setOnPreferenceClickListener {
                 viewModel.redditSource.latest?.let { source ->
-                    showRedditSourceDialog(source.first, source.second)
+                    showRedditSourceDialog(RedditSource.fromValue(source))
                 }
                 true
             }
@@ -177,42 +171,6 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             setOnPreferenceClickListener {
                 showPolicyDisclaimer()
                 true
-            }
-        }
-    }
-
-    private fun initResultListener() {
-        childFragmentManager.setFragmentResultListener(
-            RedditSourceDialogFragment.REQUEST_KEY_SOURCE,
-            viewLifecycleOwner
-        ) { _, bundle ->
-            val source = bundle.serializable(RedditSourceDialogFragment.KEY_SOURCE)
-                ?: REDDIT
-            val instance = bundle.serializable<String>(RedditSourceDialogFragment.KEY_INSTANCE)
-
-            when (source) {
-                REDDIT -> {
-                    // Update value without asking for confirmation
-                    updateRedditSource(source.value)
-                }
-
-                TEDDIT -> {
-                    // Show disclaimer to user
-                    showRedditSourceDisclaimer(
-                        R.string.dialog_reddit_source_disclaimer_body,
-                        source,
-                        instance,
-                        true
-                    )
-                }
-
-                REDDIT_SCRAP -> {
-                    showRedditSourceDisclaimer(
-                        R.string.dialog_reddit_source_scrap_disclaimer_body,
-                        source,
-                        null
-                    )
-                }
             }
         }
     }
@@ -256,24 +214,7 @@ class PreferencesFragment : PreferenceFragmentCompat() {
 
             launch {
                 viewModel.redditSource.collect { value ->
-                    DataPreferences.RedditSource.fromValue(value.first).let {
-                        val summary = when (it) {
-                            REDDIT -> getString(R.string.preference_reddit_source_reddit)
-
-                            REDDIT_SCRAP -> {
-                                getString(R.string.preference_reddit_source_reddit_scrap)
-                            }
-
-                            TEDDIT -> {
-                                String.format(
-                                    "%s - %s",
-                                    getString(R.string.preference_reddit_source_teddit),
-                                    value.second
-                                )
-                            }
-                        }
-                        sourcePreference?.summary = summary
-                    }
+                    sourcePreference?.summary = getString(RedditSource.fromValue(value).label)
                 }
             }
 
@@ -307,20 +248,44 @@ class PreferencesFragment : PreferenceFragmentCompat() {
         viewModel.setNightMode(mode)
     }
 
-    private fun showRedditSourceDialog(source: Int, instance: String) {
-        RedditSourceDialogFragment.show(
-            childFragmentManager,
-            DataPreferences.RedditSource.fromValue(source),
-            instance,
-            viewModel.tedditInstances
-        )
+    private fun showRedditSourceDialog(current: RedditSource) {
+        val sources = RedditSource.SELECTABLE
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.dialog_reddit_source_title)
+            .setSingleChoiceItems(
+                sources.map { getString(it.label) }.toTypedArray(),
+                sources.indexOf(current)
+            ) { dialog, which ->
+                val source = sources[which]
+                dialog.dismiss()
+                when (source) {
+                    RedditSource.REDDIT_SCRAP -> showRedditSourceDisclaimer(
+                        R.string.dialog_reddit_source_scrap_disclaimer_body,
+                        source
+                    )
+                    RedditSource.REDDIT -> showRedditSourceDisclaimer(
+                        R.string.dialog_reddit_source_legacy_disclaimer_body,
+                        source
+                    )
+                    else -> updateRedditSource(source.value)
+                }
+            }
+            .setNeutralButton(R.string.dialog_cancel) { dialog, _ -> dialog.dismiss() }
+            .show()
     }
+
+    @get:StringRes
+    private val RedditSource.label: Int
+        get() = when (this) {
+            RedditSource.AUTO -> R.string.preference_reddit_source_auto
+            RedditSource.REDDIT_APP -> R.string.preference_reddit_source_app
+            RedditSource.REDDIT -> R.string.preference_reddit_source_reddit
+            RedditSource.REDDIT_SCRAP -> R.string.preference_reddit_source_reddit_scrap
+        }
 
     private fun showRedditSourceDisclaimer(
         @StringRes message: Int,
-        source: DataPreferences.RedditSource,
-        instance: String?,
-        restartRequired: Boolean = false
+        source: RedditSource
     ) {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.dialog_reddit_source_disclaimer_title)
@@ -335,37 +300,14 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             .show()
             .apply {
                 getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
-                    updateRedditSource(source.value, instance)
-                    if (restartRequired) {
-                        showRestartRequiredDialog()
-                    }
+                    updateRedditSource(source.value)
                     dismiss()
                 }
             }
     }
 
-    private fun showRestartRequiredDialog() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.dialog_restart_required_title)
-            .setMessage(R.string.dialog_restart_required_message)
-            .setPositiveButton(R.string.ok) { _, _ ->
-                // Ignore
-            }
-            .setNeutralButton(R.string.dialog_restart_required_later) { dialog, _ ->
-                dialog.dismiss()
-            }
-            .setCancelable(false)
-            .show()
-            .apply {
-                getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
-                    requireContext().restart()
-                    dismiss()
-                }
-            }
-    }
-
-    private fun updateRedditSource(source: Int, instance: String? = null) {
-        viewModel.setRedditSource(source, instance)
+    private fun updateRedditSource(source: Int) {
+        viewModel.setRedditSource(source)
     }
 
     private fun openBackup() {
@@ -385,12 +327,6 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             PreferencesFragmentDirections.openPrivacyEnhancer(),
             navOptions
         )
-    }
-
-    override fun onStop() {
-        super.onStop()
-        childFragmentManager
-            .clearFragmentResultListener(RedditSourceDialogFragment.REQUEST_KEY_SOURCE)
     }
 
     override fun onDestroyView() {

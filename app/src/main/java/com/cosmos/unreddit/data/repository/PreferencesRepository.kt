@@ -101,23 +101,9 @@ class PreferencesRepository @Inject constructor(
         )
     }
 
-    fun getRedditSource(defaultValue: Int = DataPreferences.RedditSource.REDDIT.value): Flow<Int> {
+    fun getRedditSource(defaultValue: Int = DataPreferences.RedditSource.DEFAULT.value): Flow<Int> {
         return preferencesDatastore.getValue(
             DataPreferences.PreferencesKeys.REDDIT_SOURCE,
-            defaultValue
-        )
-    }
-
-    suspend fun setRedditSourceInstance(instance: String) {
-        preferencesDatastore.setValue(
-            DataPreferences.PreferencesKeys.REDDIT_SOURCE_INSTANCE,
-            instance
-        )
-    }
-
-    fun getRedditSourceInstance(defaultValue: String = ""): Flow<String> {
-        return preferencesDatastore.getValue(
-            DataPreferences.PreferencesKeys.REDDIT_SOURCE_INSTANCE,
             defaultValue
         )
     }

@@ -1,25 +1,73 @@
 package com.cosmos.unreddit.data.model.preferences
 
+import androidx.datastore.core.DataMigration
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 
 data class DataPreferences(
     val redditSource: Int,
-    val redditSourceInstance: String,
     val enablePrivacyEnhancer: Boolean
 ) {
     object PreferencesKeys {
         val REDDIT_SOURCE = intPreferencesKey("reddit_source")
-        val REDDIT_SOURCE_INSTANCE = stringPreferencesKey("reddit_source_instance")
         val PRIVACY_ENHANCER = booleanPreferencesKey("privacy_enhancer")
+
+        /** Teddit instance, no longer used; removed by [RedditSourceMigration]. */
+        internal val LEGACY_TEDDIT_INSTANCE = stringPreferencesKey("reddit_source_instance")
+        internal val REDDIT_SOURCE_MIGRATED = booleanPreferencesKey("reddit_source_migrated_v2")
     }
 
+    /**
+     * Where Reddit content comes from. Values are stored, so never reuse one: 1 was
+     * Teddit (shut down) and now reads as [AUTO].
+     */
     enum class RedditSource(val value: Int) {
-        REDDIT(0), TEDDIT(1), REDDIT_SCRAP(2);
+        /** The app-token API first, then the other sources if it fails. */
+        AUTO(3),
+
+        /** Only Reddit's API with the anonymous app token. */
+        REDDIT_APP(4),
+
+        /** Only the public www.reddit.com JSON pages (legacy, mostly blocked now). */
+        REDDIT(0),
+
+        /** Only old.reddit.com scraping. */
+        REDDIT_SCRAP(2);
 
         companion object {
-            fun fromValue(value: Int): RedditSource = values().find { it.value == value } ?: REDDIT
+            val DEFAULT = AUTO
+
+            /** Order shown in Settings. */
+            val SELECTABLE = listOf(AUTO, REDDIT_APP, REDDIT, REDDIT_SCRAP)
+
+            fun fromValue(value: Int): RedditSource = entries.find { it.value == value } ?: DEFAULT
         }
+    }
+
+    /**
+     * One-time move to the new sources: Teddit and the old default (www.reddit.com JSON,
+     * which Reddit now mostly blocks) become [RedditSource.AUTO]. An explicit choice of
+     * the scraper is kept.
+     */
+    object RedditSourceMigration : DataMigration<Preferences> {
+        override suspend fun shouldMigrate(currentData: Preferences): Boolean =
+            currentData[PreferencesKeys.REDDIT_SOURCE_MIGRATED] != true
+
+        override suspend fun migrate(currentData: Preferences): Preferences {
+            val preferences = currentData.toMutablePreferences()
+            when (preferences[PreferencesKeys.REDDIT_SOURCE]) {
+                RedditSource.REDDIT.value, LEGACY_TEDDIT ->
+                    preferences[PreferencesKeys.REDDIT_SOURCE] = RedditSource.AUTO.value
+            }
+            preferences.remove(PreferencesKeys.LEGACY_TEDDIT_INSTANCE)
+            preferences[PreferencesKeys.REDDIT_SOURCE_MIGRATED] = true
+            return preferences.toPreferences()
+        }
+
+        override suspend fun cleanUp() = Unit
+
+        private const val LEGACY_TEDDIT = 1
     }
 }

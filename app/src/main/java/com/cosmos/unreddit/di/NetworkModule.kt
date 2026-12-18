@@ -1,7 +1,6 @@
 package com.cosmos.unreddit.di
 
 import com.cosmos.unreddit.data.remote.RawJsonInterceptor
-import com.cosmos.unreddit.data.remote.TargetRedditInterceptor
 import com.cosmos.unreddit.data.remote.api.gfycat.GfycatApi
 import com.cosmos.unreddit.data.remote.api.imgur.ImgurApi
 import com.cosmos.unreddit.data.remote.api.imgur.adapter.AlbumDataAdapter
@@ -9,7 +8,6 @@ import com.cosmos.unreddit.data.remote.api.reddit.JsonInterceptor
 import com.cosmos.unreddit.data.remote.api.reddit.RedditApi
 import com.cosmos.unreddit.data.remote.api.reddit.RedditCookieJar
 import com.cosmos.unreddit.data.remote.api.reddit.SortingConverterFactory
-import com.cosmos.unreddit.data.remote.api.reddit.TedditApi
 import com.cosmos.unreddit.data.remote.api.reddit.adapter.EditedAdapter
 import com.cosmos.unreddit.data.remote.api.reddit.adapter.MediaMetadataAdapter
 import com.cosmos.unreddit.data.remote.api.reddit.adapter.NullToEmptyStringAdapter
@@ -23,17 +21,12 @@ import com.cosmos.unreddit.data.remote.api.reddit.model.MoreChild
 import com.cosmos.unreddit.data.remote.api.reddit.model.PostChild
 import com.cosmos.unreddit.data.remote.api.redgifs.RedgifsApi
 import com.cosmos.unreddit.data.remote.api.streamable.StreamableApi
-import com.cosmos.unreddit.data.repository.PreferencesRepository
-import com.cosmos.unreddit.util.LinkValidator
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.adapters.PolymorphicJsonAdapterFactory
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.runBlocking
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
@@ -62,10 +55,6 @@ object NetworkModule {
     @Qualifier
     @Retention(AnnotationRetention.BINARY)
     annotation class RedditOkHttp
-
-    @Qualifier
-    @Retention(AnnotationRetention.BINARY)
-    annotation class TedditOkHttp
 
     @Qualifier
     @Retention(AnnotationRetention.BINARY)
@@ -131,19 +120,6 @@ object NetworkModule {
             .build()
     }
 
-    @TedditOkHttp
-    @Provides
-    @Singleton
-    fun provideTedditOkHttpClient(): OkHttpClient {
-        return OkHttpClient.Builder()
-            .addInterceptor(RawJsonInterceptor())
-            .addInterceptor(TargetRedditInterceptor())
-            .connectTimeout(TIMEOUT.first, TIMEOUT.second)
-            .readTimeout(TIMEOUT.first, TIMEOUT.second)
-            .writeTimeout(TIMEOUT.first, TIMEOUT.second)
-            .build()
-    }
-
     @GenericOkHttp
     @Provides
     @Singleton
@@ -197,33 +173,6 @@ object NetworkModule {
             .client(okHttpClient)
             .build()
             .create(RedditApi::class.java)
-    }
-
-    @Provides
-    @Singleton
-    fun provideTedditApi(
-        @RedditMoshi moshi: Moshi,
-        @TedditOkHttp okHttpClient: OkHttpClient,
-        preferencesRepository: PreferencesRepository
-    ): TedditApi {
-        // Get the saved instance unless it's empty, then take Teddit's default instance
-        val url = runBlocking {
-            preferencesRepository
-                .getRedditSourceInstance()
-                .firstOrNull()
-                .takeUnless { it.isNullOrEmpty() }
-                ?: TedditApi.BASE_URL
-        }
-
-        val httpUrl = LinkValidator(url).validUrl ?: TedditApi.BASE_URL.toHttpUrl()
-
-        return Retrofit.Builder()
-            .baseUrl(httpUrl)
-            .addConverterFactory(MoshiConverterFactory.create(moshi))
-            .addConverterFactory(SortingConverterFactory())
-            .client(okHttpClient)
-            .build()
-            .create(TedditApi::class.java)
     }
 
     @Provides

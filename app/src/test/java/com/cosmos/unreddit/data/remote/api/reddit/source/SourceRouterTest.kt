@@ -1,0 +1,172 @@
+package com.cosmos.unreddit.data.remote.api.reddit.source
+
+import com.cosmos.unreddit.data.model.Sort
+import com.cosmos.unreddit.data.model.TimeSorting
+import com.cosmos.unreddit.data.model.preferences.DataPreferences.RedditSource
+import com.cosmos.unreddit.data.remote.api.reddit.model.Child
+import com.cosmos.unreddit.data.remote.api.reddit.model.Listing
+import com.cosmos.unreddit.data.remote.api.reddit.model.ListingData
+import com.cosmos.unreddit.data.remote.api.reddit.model.MoreChildren
+import com.squareup.moshi.JsonEncodingException
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.fail
+import org.junit.Test
+import retrofit2.HttpException
+import retrofit2.Response
+import java.io.IOException
+
+class SourceRouterTest {
+
+    private var now = 0L
+    private var choice = RedditSource.AUTO
+
+    private val oauth = FakeSource("oauth")
+    private val legacy = FakeSource("legacy")
+    private val scraping = FakeSource("scraping")
+
+    private val router = SourceRouter({ flowOf(choice.value) }, oauth, legacy, scraping, { now })
+
+    private suspend fun fetch() = router.getSubreddit("pics", Sort.HOT, null)
+
+    private fun http(code: Int, body: String = "") =
+        HttpException(Response.error<Any>(code, body.toResponseBody()))
+
+    @Test
+    fun autoUsesTheAppApiWhenItWorks() = runTest {
+        assertSame(oauth.listing, fetch())
+        assertEquals(0, legacy.calls)
+    }
+
+    @Test
+    fun autoFallsBackWhenTheAppApiIsBlocked() = runTest {
+        oauth.failWith = http(403, "<html>blocked</html>")
+        assertSame(legacy.listing, fetch())
+
+        legacy.failWith = http(429)
+        oauth.calls = 0
+        // oauth is now backing off, legacy fails, scraping answers.
+        assertSame(scraping.listing, fetch())
+        assertEquals(0, oauth.calls)
+    }
+
+    @Test
+    fun tokenAndParsingFailuresAlsoFallBack() = runTest {
+        oauth.failWith = IOException("token request failed")
+        assertSame(legacy.listing, fetch())
+
+        now += 10 * 60_000 // past any backoff
+        oauth.failWith = JsonEncodingException("got HTML")
+        assertSame(legacy.listing, fetch())
+    }
+
+    @Test
+    fun contentErrorsAreNotRetriedElsewhere() = runTest {
+        oauth.failWith = http(404)
+        expectFailure(404)
+
+        oauth.failWith = http(403, """{"reason": "private", "message": "Forbidden", "error": 403}""")
+        expectFailure(403)
+
+        assertEquals(0, legacy.calls)
+    }
+
+    @Test
+    fun failingSourceIsSkippedUntilItsBackoffEnds() = runTest {
+        oauth.failWith = http(500)
+        fetch()
+        oauth.failWith = null
+        oauth.calls = 0
+
+        now += 29_000
+        assertSame(legacy.listing, fetch())
+        assertEquals(0, oauth.calls)
+
+        now += 2_000
+        assertSame(oauth.listing, fetch())
+    }
+
+    @Test
+    fun everySourceIsTriedWhenAllAreBackingOff() = runTest {
+        oauth.failWith = http(500)
+        legacy.failWith = http(500)
+        scraping.failWith = http(500)
+        try {
+            fetch()
+            fail()
+        } catch (e: HttpException) {
+            assertEquals(500, e.code())
+        }
+
+        oauth.failWith = null
+        assertSame(oauth.listing, fetch())
+    }
+
+    @Test
+    fun scraperIsSkippedForOperationsItDoesNotImplement() = runTest {
+        oauth.failWith = http(503)
+        legacy.failWith = http(503)
+        try {
+            router.searchPost("kotlin", null, null)
+            fail()
+        } catch (e: HttpException) {
+            assertEquals(0, scraping.calls)
+        }
+    }
+
+    @Test
+    fun explicitChoiceUsesOnlyThatSource() = runTest {
+        choice = RedditSource.REDDIT_APP
+        oauth.failWith = http(403)
+        expectFailure(403)
+        assertEquals(0, legacy.calls)
+
+        choice = RedditSource.REDDIT_SCRAP
+        assertSame(scraping.listing, fetch())
+        // Not implemented by the scraper: uses the JSON source, as before.
+        router.searchUser("someone", null, null)
+        assertEquals(1, legacy.calls)
+    }
+
+    @Test
+    fun unknownStoredValueMeansAuto() {
+        assertEquals(RedditSource.AUTO, RedditSource.fromValue(1)) // old Teddit value
+        assertEquals(RedditSource.AUTO, RedditSource.fromValue(42))
+    }
+
+    private suspend fun expectFailure(code: Int) {
+        try {
+            fetch()
+            fail("Expected HTTP $code")
+        } catch (e: HttpException) {
+            assertEquals(code, e.code())
+        }
+    }
+
+    private class FakeSource(name: String) : BaseRedditSource {
+        val listing = Listing(name, ListingData(null, null, emptyList(), null, null))
+        var failWith: Throwable? = null
+        var calls = 0
+
+        private fun answer(): Listing {
+            calls++
+            failWith?.let { throw it }
+            return listing
+        }
+
+        override suspend fun getSubreddit(subreddit: String, sort: Sort, timeSorting: TimeSorting?, after: String?) = answer()
+        override suspend fun getSubredditInfo(subreddit: String): Child = throw UnsupportedOperationException()
+        override suspend fun searchInSubreddit(subreddit: String, query: String, sort: Sort?, timeSorting: TimeSorting?, after: String?) = answer()
+        override suspend fun getPost(permalink: String, limit: Int?, sort: Sort) = listOf(answer())
+        override suspend fun getMoreChildren(children: String, linkId: String): MoreChildren = throw UnsupportedOperationException()
+        override suspend fun getUserInfo(user: String): Child = throw UnsupportedOperationException()
+        override suspend fun getUserPosts(user: String, sort: Sort, timeSorting: TimeSorting?, after: String?) = answer()
+        override suspend fun getUserComments(user: String, sort: Sort, timeSorting: TimeSorting?, after: String?) = answer()
+        override suspend fun searchPost(query: String, sort: Sort?, timeSorting: TimeSorting?, after: String?) = answer()
+        override suspend fun searchUser(query: String, sort: Sort?, timeSorting: TimeSorting?, after: String?) = answer()
+        override suspend fun searchSubreddit(query: String, sort: Sort?, timeSorting: TimeSorting?, after: String?) = answer()
+    }
+}

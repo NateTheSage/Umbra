@@ -5,6 +5,7 @@ import com.squareup.moshi.JsonClass
 import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.JsonEncodingException
 import com.squareup.moshi.Moshi
+import okhttp3.Credentials
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
@@ -12,7 +13,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
-import java.util.Base64
 
 /**
  * Asks Reddit for an anonymous token the way the official Android app does before
@@ -26,9 +26,6 @@ class RedditTokenFetcher(
 ) {
 
     suspend fun fetch(identity: DeviceIdentity, previous: RedditToken? = null): RedditToken {
-        val credentials = Base64.getEncoder()
-            .encodeToString("$ANDROID_CLIENT_ID:".toByteArray(Charsets.UTF_8))
-
         val request = Request.Builder()
             .url(tokenUrl)
             .apply {
@@ -36,7 +33,8 @@ class RedditTokenFetcher(
                 previous?.loid?.let { header(HEADER_LOID, it) }
                 previous?.session?.let { header(HEADER_SESSION, it) }
             }
-            .header("Authorization", "Basic $credentials")
+            // Basic auth with the app's client ID and an empty secret.
+            .header("Authorization", Credentials.basic(ANDROID_CLIENT_ID, ""))
             .post(SCOPES_BODY.toRequestBody(JSON))
             .build()
 
