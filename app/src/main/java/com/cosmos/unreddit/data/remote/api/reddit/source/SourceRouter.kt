@@ -14,8 +14,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import retrofit2.HttpException
 import java.io.IOException
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -28,8 +26,9 @@ import kotlin.coroutines.cancellation.CancellationException
  *
  * Errors about the content itself (not found, private or banned subreddit) are passed
  * straight to the caller: another source would only say the same.
+ *
+ * Provided by [com.cosmos.unreddit.di.SourcesModule], so tests can swap it for a fake.
  */
-@Singleton
 class SourceRouter internal constructor(
     private val preferences: () -> Flow<RoutingPreferences>,
     private val oauthSource: BaseRedditSource,
@@ -40,7 +39,6 @@ class SourceRouter internal constructor(
     private val clock: () -> Long
 ) : BaseRedditSource {
 
-    @Inject
     constructor(
         preferencesRepository: PreferencesRepository,
         oauthSource: RedditOAuthSource,

@@ -44,7 +44,6 @@ import com.cosmos.unreddit.util.extension.currentNavigationFragment
 import com.cosmos.unreddit.util.extension.isPast
 import com.cosmos.unreddit.util.extension.launchRepeat
 import com.cosmos.unreddit.util.extension.safeInsets
-import com.cosmos.unreddit.util.extension.unredditApplication
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.shape.CornerFamily
 import com.google.android.material.shape.MaterialShapeDrawable
@@ -98,11 +97,12 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        setTheme(unredditApplication.appTheme)
+        // Falls back to the default theme under a test application.
+        setTheme((application as? UnredditApplication)?.appTheme ?: R.style.AppTheme)
         DynamicTheme.apply(
             theme,
-            enabled = unredditApplication.dynamicColor,
-            amoled = unredditApplication.appTheme == R.style.AmoledAppTheme
+            enabled = (application as? UnredditApplication)?.dynamicColor == true,
+            amoled = (application as? UnredditApplication)?.appTheme == R.style.AmoledAppTheme
         )
         super.onCreate(savedInstanceState)
         applySecureScreen()
@@ -323,7 +323,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
      * Dialogs (media viewer, menus) have their own windows, so they get the flag too.
      */
     private fun applySecureScreen() {
-        if (!unredditApplication.secureScreen) return
+        if ((application as? UnredditApplication)?.secureScreen != true) return
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         supportFragmentManager.registerFragmentLifecycleCallbacks(
             object : FragmentManager.FragmentLifecycleCallbacks() {

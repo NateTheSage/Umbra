@@ -33,11 +33,7 @@ class LinkRedirector @Inject constructor(
 
     fun getRedirectLink(link: String): LinkRedirect? {
         val url = link.toHttpUrlOrNull() ?: return null
-        val redirect = toRedirect.firstNotNullOfOrNull { entry ->
-            entry.value.takeIf { it.mode.isEnabled && url.host.matches(entry.key) }
-        }
-        val redirectUrl = redirect?.getRedirectLink(url)
-        return redirectUrl?.let { LinkRedirect(url, it, redirect.mode) }
+        return findRedirect(url, toRedirect)
     }
 
     suspend fun setPrivacyEnhancerEnabled(enable: Boolean) {
@@ -52,12 +48,24 @@ class LinkRedirector @Inject constructor(
         }
     }
 
-    private fun Redirect.getRedirectLink(url: HttpUrl): HttpUrl {
-        return url.newBuilder().host(redirect).build()
-    }
-
     private suspend fun List<Redirect>.getRedirects(): Map<Regex, Redirect> {
         return withContext(defaultDispatcher) { associateBy { Regex(it.pattern) } }
+    }
+
+    companion object {
+        /**
+         * The first enabled rule whose pattern matches the link's whole host, with the link moved
+         * to that rule's instance (same scheme, path and query). Null when no rule applies or the
+         * instance isn't a valid host.
+         */
+        internal fun findRedirect(url: HttpUrl, rules: Map<Regex, Redirect>): LinkRedirect? {
+            val redirect = rules.entries.firstOrNull { (pattern, rule) ->
+                rule.mode.isEnabled && url.host.matches(pattern)
+            }?.value ?: return null
+            val target = runCatching { url.newBuilder().host(redirect.redirect).build() }
+                .getOrNull() ?: return null
+            return LinkRedirect(url, target, redirect.mode)
+        }
     }
 
     data class LinkRedirect(

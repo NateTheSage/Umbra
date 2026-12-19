@@ -49,7 +49,7 @@ android {
         buildConfigField("String", "MATRIX_URL", "\"${Config.matrixUrl}\"")
         buildConfigField("String", "CONTACT_EMAIL", "\"${Config.contactEmail}\"")
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "com.cosmos.unreddit.HiltTestRunner"
 
         vectorDrawables.useSupportLibrary = true
     }
@@ -124,6 +124,15 @@ kotlin {
 
 room {
     schemaDirectory("$projectDir/schemas")
+}
+
+// Room's MigrationTestHelper reads the exported schemas as assets. Robolectric only sees the
+// debug variant's assets, so they go there (debug builds only; never in a release APK).
+android.sourceSets.getByName("debug").assets.directories.add("$projectDir/schemas")
+
+// Tests that run both on the JVM (Robolectric) and on a device or emulator: the smoke test.
+listOf("test", "androidTest").forEach {
+    android.sourceSets.getByName(it).kotlin.directories.add("src/sharedTest/java")
 }
 
 dependencies {
@@ -202,13 +211,22 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.room.testing)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.androidx.test.espresso.core)
+    testImplementation(libs.hilt.android.testing)
+    kspTest(libs.hilt.android.compiler)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.hilt.android.testing)
+    kspAndroidTest(libs.hilt.android.compiler)
 }
