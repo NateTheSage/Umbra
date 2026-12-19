@@ -1,4 +1,4 @@
-Stealth Revived is an account-free, privacy-oriented, and feature-rich Reddit client. It is a community-maintained fork of Stealth by CosmosDev, which is no longer updated.
+Umbra is an account-free, privacy-oriented, and feature-rich Reddit client. It began as a fork of Stealth by CosmosDev, which is no longer updated, and has been rebuilt to work with today's Reddit.
 
 It provides features from Reddit, without the need for an account. In fact, the app doesn't even let you log in with a Reddit account.
 
@@ -10,6 +10,8 @@ Features:
 - Multiple profiles (per-profile subscriptions, history and saved items)
 - Show/hide NSFW content
 - Save photos and videos
-- Light/Dark theme
+- Light/Dark theme, optional wallpaper colors
+- Redlib as a fallback or as the only source
+- Proxy and Tor support
 
-Stealth Revived is not affiliated with or endorsed by Reddit.
+Umbra is not affiliated with or endorsed by Reddit.

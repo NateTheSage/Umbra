@@ -1,4 +1,4 @@
-# Stealth Modernization Plan
+# Umbra (formerly Stealth Revived) Modernization Plan
 
 Status: draft v1 · 2026-12-18
 Scope: bring Stealth back to a working, maintained, privacy-first Reddit reader, distributed via F-Droid-style repos and Obtainium (not Google Play).
@@ -76,7 +76,7 @@ Redlib has **no JSON API**, so this is an HTML scraper (jsoup, already a depende
   - **Only instances the user adds are used**, in their order (last working one first, failing ones backed off). Public instances were tested from a script: one answered with an Anubis bot wall, another with a decoy page of generated text served as HTTP 200. Their operators turn away apps on purpose, so the app doesn't rotate through them by itself and doesn't pose as a browser.
   - A bundled snapshot of `redlib-org/redlib-instances` is offered as suggestions in Settings, next to the advice to self-host or use a friend's instance.
   - Every page is checked for Redlib's own markup before parsing, so a bot wall or decoy is treated as instance failure, never shown as content.
-  - Requests send an honest user agent (`Stealth/<version> (Android; Redlib client)`) and Redlib's display settings as cookies, so nothing is stored on the instance.
+  - Requests send an honest user agent (`Umbra/<version> (Android; Redlib client)`) and Redlib's display settings as cookies, so nothing is stored on the instance.
 - **Expected gaps vs. the OAuth source:** "load more comments" (Redlib renders a link to a deeper thread page; follow it), fewer sorting options on some pages, and no subreddit rules endpoint. The UI must handle a missing capability: sources declare a `Capabilities` set and the UI hides what isn't supported.
 
 ### 1.3 `LegacyJsonSource`
@@ -98,15 +98,15 @@ Estimates assume one experienced Android developer. "Done when" is the exit crit
 ### Phase 0: Fork setup (2–3 days)
 - [x] Fork parity check: Stealth-For-Everything = upstream 2.2.1 with no changes. Base on upstream 2.3.1 (done 2026-12-18).
 - [x] New repo layout: `main` branched from upstream history, base tagged `upstream-2.3.1`. *(Pushed once a GitHub repo exists.)*
-- [x] **New `applicationId`** and name, set in one place (`buildSrc/.../Config.kt`). Currently the placeholders `com.cosmos.unreddit.revived` / "Stealth Revived"; **final values needed before the first public release.** Icon tint not done yet. Upstream data moves over with the existing backup/restore screen (export in Stealth, import in the fork).
+- [x] **New `applicationId`** and name, set in one place (`buildSrc/.../Config.kt`). Final values (2026-12-19): `io.github.natethesage.umbra` / "Umbra", version 3.0.0 (versionCode = major×10000 + minor×100 + patch = 30000). Icon tint not done yet. Upstream data moves over with the existing backup/restore screen (export in Stealth, import in the fork).
 - [x] About page contact links configurable; upstream's email/GitLab/Matrix removed (buttons hidden while empty).
 - [ ] Release signing key, generated and stored offline (`scripts/generate-release-key.sh`; **run by the maintainer on their own computer**). Publish its fingerprint in the README for Obtainium/AppVerifier.
-- [x] GitHub Actions: `ci.yml` (build + unit tests blocking, lint non-blocking: 91 pre-existing MissingTranslation errors), `release.yml` (tag `v<versionName>` → signed APK, certificate pinned via `STEALTH_CERT_SHA256`, SHA256SUMS, GitHub Release). Single universal APK: the app has no native libraries, so per-ABI splits add nothing. Actions pinned to commit SHAs; Dependabot for actions. See `docs/RELEASING.md`.
-- [x] `fastlane/metadata` refresh (en-US title, descriptions, changelog 24). es-AR descriptions still say "Stealth".
+- [x] GitHub Actions: `ci.yml` (build + unit tests blocking, lint non-blocking: 91 pre-existing MissingTranslation errors), `release.yml` (tag `v<versionName>` → signed APK, certificate pinned via `UMBRA_CERT_SHA256`, SHA256SUMS, GitHub Release). Single universal APK: the app has no native libraries, so per-ABI splits add nothing. Actions pinned to commit SHAs; Dependabot for actions. See `docs/RELEASING.md`.
+- [x] `fastlane/metadata` refresh (en-US title, descriptions, changelog 30000; es-AR name).
 
 **Done when:** the unmodified 2.3.1 code builds in CI under the new ID.
 
-*Status 2026-12-18:* verified locally with the same commands as CI (JDK 17, SDK 33): debug build and unit tests pass; unsigned and signed (throwaway key, via the `STEALTH_*` variables) release builds work; APK reports `com.cosmos.unreddit.revived`, versionCode 24, label "Stealth Revived". Not yet run on GitHub Actions or on a device. Remaining: GitHub repo, signing key and secrets, final app ID/name.
+*Status 2026-12-18:* verified locally with the same commands as CI (JDK 17, SDK 33): debug build and unit tests pass; unsigned and signed (throwaway key, via the signing variables, then named `STEALTH_*`) release builds work; APK reports `com.cosmos.unreddit.revived`, versionCode 24, label "Stealth Revived". Not yet run on GitHub Actions or on a device. Remaining: GitHub repo, signing key and secrets, final app ID/name.
 
 ### Phase 1: Toolchain modernization (1.5–2 weeks)
 Order matters. Do each step as its own PR with the app running at the end.
@@ -162,7 +162,7 @@ Order matters. Do each step as its own PR with the app running at the end.
 - `data/remote/api/reddit/oauth/`: per-install `DeviceIdentity`, `RedditTokenFetcher` (loid endpoint, app client ID, no login), `RedditTokenManager` (lazy refresh 2 min before expiry; one shared refresh after a 401; rotation when the rate limit is low; 30 s cooldown after a failure), `RedditOAuthInterceptor` (API host, `raw_json`, shuffled app headers, redirects kept on Reddit with the token, `%2F` comment-route encoding), Keystore-encrypted DataStore excluded from backups. The planned coroutine refresh scheduler wasn't needed: lazy refresh on use does the same with no background work.
 - `SourceRouter` replaces `CurrentSource`: Automatic = app API → legacy JSON → old.reddit scraper, falling back only on source failures, with per-source backoff. `ContentSource`/`Capabilities` is deferred to the Redlib step; for now the scraper's stubbed operations are skipped explicitly.
 - Teddit removed, with a one-time preference migration. The settings picker is simplified.
-- Tests: 37 new JVM tests (URL rewriting, token fetch/manager/interceptor against a mock server, router rules, migration) plus an opt-in live test (`STEALTH_LIVE_TESTS=1`).
+- Tests: 37 new JVM tests (URL rewriting, token fetch/manager/interceptor against a mock server, router rules, migration) plus an opt-in live test (`UMBRA_LIVE_TESTS=1`).
 - **Live result from a cloud data-center IP:** the token, subreddit feeds (paging, sorting) and subreddit info work. Post threads (with or without the `%2F` encoding), `/api/info`, user pages and search return Reddit's "blocked by network security" page, while feeds keep working with the same token, so the block is per route, not per token. Reddit judges data-center IPs more strictly, so **this must be re-run from a home or mobile connection** before deciding anything. If threads stay blocked there too, comments depend on the fallbacks (scraper, Redlib), which makes step 4 urgent.
 
 ### Phase 3: Media hosts (3–5 days)
@@ -224,7 +224,7 @@ Tests: 177 unit tests (token layer, `SourceRouter` fallback and rate-limit pause
 - **Room migrations**: every path from schema 1 (rebuilt from upstream's history) to 4. The schema hasn't changed since upstream 2.3.1.
 - **Privacy-enhancer rules**: the bundled patterns match their services and no lookalike hosts.
 Weekly live checks (`live-checks.yml`): Reddit app API, Redlib instances from a repository variable, Redlib template drift against the commit the fixtures were written from (instead of fixture sets per Redlib version; the parser handles the known variations), and the dependency scan. Failures open an issue.
-Release: unit tests before signing, changelog file required (≤ 500 characters), one universal APK named `stealth-revived-<version>.apk` (native code is ~70 KB, so no per-ABI split), the R8 mapping, and checksums. `CHANGELOG.md` and the versionCode 24 notes describe the fork's first release.
+Release: unit tests before signing, changelog file required (≤ 500 characters), one universal APK named `umbra-<version>.apk` (native code is ~70 KB, so no per-ABI split), the R8 mapping, and checksums. `CHANGELOG.md` and the versionCode 30000 notes describe the fork's first release.
 Not done: running the workflows on GitHub, choosing the version number scheme and the final app ID/name before the first public tag.
 
 - Unit tests: token providers (mock web server), `SourceRouter` fallback, rate-limit logic, URL validator, privacy-enhancer rules.
@@ -232,7 +232,7 @@ Not done: running the workflows on GitHub, choosing the version number scheme an
 - Reddit OAuth contract test (scheduled, live, allowed to fail): gets a token, loads `/r/popular`, and reports. It catches Reddit-side changes early.
 - Room migration tests from the 2.3.1 schema onward.
 - One instrumented smoke test (feed → post → media viewer) on an emulator in CI.
-- Release: semantic versioning, changelog, signed APKs + checksums, and Obtainium-friendly asset names (`stealth-<ver>-<abi>.apk`).
+- Release: semantic versioning, changelog, signed APKs + checksums, and Obtainium-friendly asset names (`umbra-<ver>.apk`).
 
 ---
 
@@ -270,3 +270,7 @@ About **8–9 weeks to 1.0** for one developer. M2 alone (about 4.5 weeks in) al
 3. Minimum Android version: keep 23 (Android 6), or raise to 26 to simplify notifications, storage and Keystore handling? Recommendation: 26.
 4. Should media also go through Redlib by default when the Redlib source is active (more private, slower)?
 5. Compose migration in 1.0, or strictly after? Recommendation: after.
+
+## Rename (2026-12-19)
+
+The fork is now **Umbra**: app ID `io.github.natethesage.umbra`, version 3.0.0 (versionCode 30000; `major×10000 + minor×100 + patch`). Existing Stealth Revived test installs are a different app and need a reinstall; Stealth backups still restore. Release assets are `umbra-<version>.apk`; CI secrets and variables use the `UMBRA_` prefix. The Kotlin package stays `com.cosmos.unreddit`. The launcher icon is still Stealth's.

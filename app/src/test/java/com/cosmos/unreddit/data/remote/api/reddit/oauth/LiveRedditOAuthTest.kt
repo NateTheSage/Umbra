@@ -31,7 +31,7 @@ import retrofit2.converter.moshi.MoshiConverterFactory
  *
  * Off by default; never runs in CI:
  *
- *     STEALTH_LIVE_TESTS=1 ./gradlew testDebugUnitTest --tests '*LiveRedditOAuthTest' --rerun
+ *     UMBRA_LIVE_TESTS=1 ./gradlew testDebugUnitTest --tests '*LiveRedditOAuthTest' --rerun
  */
 class LiveRedditOAuthTest {
 
@@ -43,7 +43,7 @@ class LiveRedditOAuthTest {
         @BeforeClass
         @JvmStatic
         fun setUp() {
-            assumeTrue("Set STEALTH_LIVE_TESTS=1 to run", System.getenv("STEALTH_LIVE_TESTS") == "1")
+            assumeTrue("Set UMBRA_LIVE_TESTS=1 to run", System.getenv("UMBRA_LIVE_TESTS") == "1")
 
             val versions = java.io.File("src/main/assets/${RedditAppVersions.ASSET}")
                 .inputStream().use(RedditAppVersions::parse)

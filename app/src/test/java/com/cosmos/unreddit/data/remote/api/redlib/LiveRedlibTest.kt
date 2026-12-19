@@ -18,14 +18,14 @@ import org.junit.Test
  * Reads a real Redlib instance through the app's parser, to catch template changes the
  * hand-written fixtures don't have. Use an instance you run or may use:
  *
- *     STEALTH_REDLIB_INSTANCE=redlib.example.org ./gradlew testDebugUnitTest --tests '*LiveRedlibTest' --rerun
+ *     UMBRA_REDLIB_INSTANCE=redlib.example.org ./gradlew testDebugUnitTest --tests '*LiveRedlibTest' --rerun
  */
 class LiveRedlibTest {
 
     @Test
     fun readingPathWorks() = runBlocking {
-        val instance = System.getenv("STEALTH_REDLIB_INSTANCE").orEmpty()
-        assumeTrue("Set STEALTH_REDLIB_INSTANCE to run", instance.isNotBlank())
+        val instance = System.getenv("UMBRA_REDLIB_INSTANCE").orEmpty()
+        assumeTrue("Set UMBRA_REDLIB_INSTANCE to run", instance.isNotBlank())
 
         val source = RedlibSource(OkHttpClient(), RedlibInstances({ flowOf(instance) }), Dispatchers.IO)
         fun log(message: String) = println("[live-redlib] $message")

@@ -1,4 +1,4 @@
-First release of Stealth Revived, based on Stealth 2.3.1.
+Umbra 3.0.0, the first release. Based on Stealth 2.3.1.
 
 - Reddit works again without an account
 - Redlib fallback when Reddit blocks or limits you, or Redlib only
@@ -9,4 +9,4 @@ First release of Stealth Revived, based on Stealth 2.3.1.
 - Reddit video sound, Redgifs and Streamable fixed
 - Security fixes (docs/SECURITY_REVIEW.md)
 
-Installs next to the original Stealth. Android 7.0+.
+Installs next to Stealth and imports its backups. Android 7.0+.

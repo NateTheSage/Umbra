@@ -34,7 +34,7 @@ class SourcesReportTest {
 
     private val snapshot = SourcesSnapshot(
         nowMillis = now,
-        appVersion = "2.3.1-r1",
+        appVersion = "3.0.0",
         choice = RedditSource.AUTO,
         legacyInAuto = false,
         scraperInAuto = true,
@@ -85,7 +85,7 @@ class SourcesReportTest {
     @Test
     fun reportHasLogAndNoSecrets() {
         val report = SourcesReport.full(snapshot)
-        assertTrue(report, report.contains("Stealth 2.3.1-r1"))
+        assertTrue(report, report.contains("Umbra 3.0.0"))
         assertTrue(report, report.contains("app    FAILED"))
         assertTrue(report, report.contains("redlib OK"))
         assertFalse(report, report.contains("Bearer"))

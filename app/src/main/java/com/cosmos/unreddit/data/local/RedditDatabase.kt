@@ -53,7 +53,7 @@ abstract class RedditDatabase : RoomDatabase() {
 
     companion object {
         private const val DEFAULT_PROFILE_ID = 1
-        private const val DEFAULT_PROFILE_NAME = "Stealth"
+        private const val DEFAULT_PROFILE_NAME = "Umbra"
 
         private fun insertDefaultProfile(database: SupportSQLiteDatabase) {
             database.execSQL("INSERT INTO profile (id, name) VALUES($DEFAULT_PROFILE_ID, '$DEFAULT_PROFILE_NAME')")

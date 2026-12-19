@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Creates the release signing key for Stealth Revived and prints the values to store as
+# Creates the release signing key for Umbra and prints the values to store as
 # GitHub Actions secrets. Run this ONCE, on a computer you trust, not on a CI or cloud machine.
 # Keep the .jks file and its passwords backed up offline: losing them means existing installs
 # can never be updated again; leaking them lets anyone ship updates that look like yours.
 set -euo pipefail
 
-out=${1:-stealth-revived-release.jks}
-alias=${STEALTH_KEY_ALIAS:-stealth-revived}
+out=${1:-umbra-release.jks}
+alias=${UMBRA_KEY_ALIAS:-umbra}
 
 if [ -e "$out" ]; then
   echo "Refusing to overwrite existing $out" >&2
@@ -25,7 +25,7 @@ KS_PASS="$pass" keytool -genkeypair -v \
   -keystore "$out" -storetype PKCS12 \
   -storepass:env KS_PASS -keypass:env KS_PASS \
   -alias "$alias" -keyalg RSA -keysize 4096 -validity 10950 \
-  -dname "CN=Stealth Revived"
+  -dname "CN=Umbra"
 
 fingerprint=$(KS_PASS="$pass" keytool -list -v -keystore "$out" -storepass:env KS_PASS -alias "$alias" \
   | sed -n 's/^[[:space:]]*SHA256: //p' | head -1)
@@ -36,12 +36,12 @@ Created $out
 
 Add these in GitHub: Settings > Secrets and variables > Actions.
 Secrets (Environment "release" recommended):
-  STEALTH_KEYSTORE_BASE64   output of:  base64 -w0 $out   (macOS: base64 -i $out)
-  STEALTH_KEYSTORE_PASSWORD the password you just entered
-  STEALTH_KEY_PASSWORD      the same password
-  STEALTH_KEY_ALIAS         $alias
+  UMBRA_KEYSTORE_BASE64   output of:  base64 -w0 $out   (macOS: base64 -i $out)
+  UMBRA_KEYSTORE_PASSWORD the password you just entered
+  UMBRA_KEY_PASSWORD      the same password
+  UMBRA_KEY_ALIAS         $alias
 Variable:
-  STEALTH_CERT_SHA256       $fingerprint
+  UMBRA_CERT_SHA256       $fingerprint
 
 Publish the certificate fingerprint in the README so users can verify downloads
 (Obtainium / AppVerifier):

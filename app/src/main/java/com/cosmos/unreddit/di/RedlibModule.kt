@@ -55,7 +55,7 @@ object RedlibModule {
             .addInterceptor { chain ->
                 chain.proceed(
                     chain.request().newBuilder()
-                        .header("User-Agent", "Stealth/${BuildConfig.VERSION_NAME} (Android; Redlib client)")
+                        .header("User-Agent", "Umbra/${BuildConfig.VERSION_NAME} (Android; Redlib client)")
                         .build()
                 )
             }

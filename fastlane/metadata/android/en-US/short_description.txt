@@ -1,1 +1,1 @@
-Account-free, privacy-oriented Reddit client. A revived fork of Stealth.
+Account-free, privacy-oriented Reddit client, built on Stealth.

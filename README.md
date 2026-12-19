@@ -1,16 +1,14 @@
-<img src="stealth.png">
-
-# Stealth Revived
+# Umbra
 
 An account-free, privacy-oriented, and feature-rich Reddit client for Android.
 
-Stealth Revived is a community-maintained fork of [Stealth](https://gitlab.com/cosmosapps/stealth) by CosmosDev, based on its last release (2.3.1). It installs alongside the original app. Please don't send bug reports for this fork to the original developer.
+Umbra is a fork of [Stealth](https://gitlab.com/cosmosapps/stealth) by CosmosDev, based on its last release (2.3.1) and largely rebuilt: new content sources, Material 3, Compose screens and a security review. It installs alongside Stealth and can restore Stealth backups. Please don't send bug reports for Umbra to the original developer.
 
 The work to make it usable again, modernize it and harden it is planned in [docs/MODERNIZATION_PLAN.md](docs/MODERNIZATION_PLAN.md).
 
 ## Status
 
-Early. The first builds are upstream 2.3.1 under a new app ID, and Reddit content will mostly fail to load until the new content sources (Phase 2 of the plan) land.
+Preparing the first release, 3.0.0. Reddit loads without an account through the official app's anonymous access, with [Redlib](https://github.com/redlib-org/redlib) instances as a fallback or as the only source. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Installing
 
@@ -35,7 +33,8 @@ PLACEHOLDER: added with the first release
 - Image flairs
 - Awards
 - Save photos and videos
-- Light/Dark theme
+- Light/Dark theme, optional wallpaper colors
+- Redlib fallback, proxy and Tor support
 
 ## Building
 
@@ -49,8 +48,8 @@ Releases are built and signed by CI; see [docs/RELEASING.md](docs/RELEASING.md).
 
 ## License
 
-Copyright 2021 CosmosDev and Stealth Revived contributors.
+Copyright 2021 CosmosDev and Umbra contributors.
 
 Licensed under the GPLv3: http://www.gnu.org/licenses/gpl-3.0.html
 
-Stealth Revived is not affiliated with or endorsed by Reddit.
+Umbra is not affiliated with or endorsed by Reddit.

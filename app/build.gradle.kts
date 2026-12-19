@@ -23,7 +23,7 @@ fun signingValue(env: String, property: String): String? =
     System.getenv(env)?.takeIf { it.isNotBlank() }
         ?: keystoreProperties.getProperty(property)?.takeIf { it.isNotBlank() }
 
-val releaseStoreFile = signingValue("STEALTH_KEYSTORE_FILE", "storeFile")
+val releaseStoreFile = signingValue("UMBRA_KEYSTORE_FILE", "storeFile")
 val hasReleaseSigning = releaseStoreFile != null && rootProject.file(releaseStoreFile).exists()
 
 android {
@@ -58,9 +58,9 @@ android {
         if (hasReleaseSigning) {
             create("release") {
                 storeFile = rootProject.file(releaseStoreFile!!)
-                storePassword = signingValue("STEALTH_KEYSTORE_PASSWORD", "storePassword")
-                keyAlias = signingValue("STEALTH_KEY_ALIAS", "keyAlias")
-                keyPassword = signingValue("STEALTH_KEY_PASSWORD", "keyPassword")
+                storePassword = signingValue("UMBRA_KEYSTORE_PASSWORD", "storePassword")
+                keyAlias = signingValue("UMBRA_KEY_ALIAS", "keyAlias")
+                keyPassword = signingValue("UMBRA_KEY_PASSWORD", "keyPassword")
             }
         }
     }

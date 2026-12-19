@@ -3,16 +3,15 @@ object Config {
     // future upstream patches stay easy to compare; it is not visible to users.
     const val namespace = "com.cosmos.unreddit"
 
-    // Package name users and stores see. Must differ from upstream ("com.cosmos.unreddit")
-    // so this fork installs side by side with the original Stealth.
-    // PLACEHOLDER: replace with the final ID before the first public release; changing it
-    // afterwards makes existing installs unable to update.
-    const val applicationId = "com.cosmos.unreddit.revived"
+    // Package name users and stores see. Never change it after the first public release:
+    // Android treats a new ID as a different app, so existing installs could not update.
+    const val applicationId = "io.github.natethesage.umbra"
 
-    const val appName = "Stealth Revived"
+    const val appName = "Umbra"
 
     // Shown on the About screen. Leave a value empty to hide its button.
-    // PLACEHOLDER: set sourceUrl to this fork's repository once it exists.
+    // Set sourceUrl to the repository (e.g. https://github.com/NateTheSage/umbra) once it
+    // is public.
     const val sourceUrl = ""
     const val matrixUrl = ""
     const val contactEmail = ""
@@ -25,7 +24,8 @@ object Config {
     // docs/MODERNIZATION_PLAN.md.
     const val targetSdk = 36
 
-    // Continues upstream's sequence (upstream 2.3.1 = 23).
-    const val versionCode = 24
-    const val versionName = "2.3.1-r1"
+    // Semantic versioning. versionCode = major * 10000 + minor * 100 + patch, so 3.0.0 is
+    // 30000 and 3.1.2 is 30102 (minor and patch stay below 100).
+    const val versionCode = 30000
+    const val versionName = "3.0.0"
 }

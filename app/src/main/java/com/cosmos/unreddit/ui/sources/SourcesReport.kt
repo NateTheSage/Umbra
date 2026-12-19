@@ -133,7 +133,7 @@ object SourcesReport {
 
     /** The text "Copy report" puts on the clipboard. */
     fun full(snapshot: SourcesSnapshot): String = buildString {
-        appendLine("Stealth ${snapshot.appVersion} — sources report")
+        appendLine("Umbra ${snapshot.appVersion} — sources report")
         appendLine("Generated ${format("yyyy-MM-dd HH:mm:ss", snapshot.nowMillis)} UTC")
         appendLine()
         appendLine(status(snapshot))

@@ -82,7 +82,7 @@ class SourcesFragment : BaseFragment() {
 
     private fun copyReport() {
         val snapshot = sourcesViewModel.snapshot.value ?: return
-        copy("Stealth sources report", SourcesReport.full(snapshot))
+        copy("Umbra sources report", SourcesReport.full(snapshot))
     }
 
     private fun copy(label: String, text: String) {
@@ -96,7 +96,7 @@ class SourcesFragment : BaseFragment() {
 
     private fun copyCrashLog() {
         val log = CrashLogs.latest(requireContext())?.readText() ?: return
-        copy("Stealth crash log", log)
+        copy("Umbra crash log", log)
     }
 }
 

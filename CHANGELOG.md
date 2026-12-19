@@ -1,7 +1,10 @@
-# Unreleased - Stealth Revived
+# 3.0.0 - Unreleased - Umbra
 
-First release of the Stealth Revived fork, based on Stealth 2.3.1. Installs next to the
-original (new app ID). Requires Android 7.0 or later.
+First release of Umbra, a fork of Stealth 2.3.1 by CosmosDev. New name, app ID
+(`io.github.natethesage.umbra`) and version line; installs next to Stealth and restores its
+backups. Requires Android 7.0 or later.
+
+Entries below this release are Stealth's own history.
 
 ### Added
 - Reddit works again without an account: anonymous requests as the official Android app

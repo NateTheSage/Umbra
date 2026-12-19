@@ -81,7 +81,7 @@ lint/tmp/
 gen-external-apklibs
 output.json
 
-### Stealth Revived ###
+### Umbra ###
 # Never commit signing keys
 *.jks
 *.keystore

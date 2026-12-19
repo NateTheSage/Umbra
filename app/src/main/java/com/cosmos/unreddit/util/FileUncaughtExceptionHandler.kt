@@ -45,7 +45,7 @@ object CrashLogs {
         val stack = StringWriter().also { throwable.printStackTrace(PrintWriter(it)) }.toString()
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())
         File(dir, "crash-$stamp.log").writeText(
-            "Stealth ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
+            "Umbra ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
                 "Android ${android.os.Build.VERSION.SDK_INT}\n\n" +
                 SourceDiagnostics.redact(stack)
         )

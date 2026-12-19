@@ -355,11 +355,11 @@
 
     <string name="backup_location_button_pick">Pick File</string>
     <string name="backup_location_explanation_backup">Select a file to back up your profiles, subscriptions, and saved items</string>
-    <string name="backup_location_explanation_restore_stealth">Select a Stealth backup file to restore your profiles, subscriptions, and saved items</string>
-    <string name="backup_location_explanation_restore_reddit">Select Reddit\'s "mine.json" file to import your Reddit\'s subscriptions to Stealth</string>
+    <string name="backup_location_explanation_restore_stealth">Select an Umbra or Stealth backup file to restore your profiles, subscriptions, and saved items</string>
+    <string name="backup_location_explanation_restore_reddit">Select Reddit\'s "mine.json" file to import your Reddit\'s subscriptions to Umbra</string>
 
     <string name="backup_loading_success_backup">Backup complete!</string>
-    <string name="backup_loading_success_restore_stealth">Stealth backup restored successfully!</string>
+    <string name="backup_loading_success_restore_stealth">Backup restored successfully!</string>
     <string name="backup_loading_success_restore_reddit">Reddit data imported successfully!</string>
 
     <string name="backup_loading_failed_backup">Something went wrong while backing up your data.\nPlease try again.</string>

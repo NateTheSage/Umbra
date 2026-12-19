@@ -8,6 +8,6 @@ enum class BackupType(
     @DrawableRes val icon: Int,
     val mime: Array<String>
 ) {
-    STEALTH("Stealth", R.drawable.ic_stealth, arrayOf("application/json")),
+    STEALTH("Umbra / Stealth", R.drawable.ic_stealth, arrayOf("application/json")),
     REDDIT("Reddit", R.drawable.ic_reddit, arrayOf("application/json"))
 }

@@ -78,7 +78,7 @@ class DatabaseMigrationTest {
                 val subs = db.subscriptionDao().getSubscriptionsFromProfile(1).first()
                 assertEquals(listOf("AskScience"), subs.map { it.name })
                 assertEquals(listOf("abc123"), db.historyDao().getHistoryIdsFromProfile(1).first())
-                assertEquals("Stealth", db.profileDao().getAllProfiles().first().single().name)
+                assertEquals("Umbra", db.profileDao().getAllProfiles().first().single().name)
             }
         }
     }

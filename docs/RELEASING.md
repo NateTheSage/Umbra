@@ -8,37 +8,37 @@ Releases are built, signed and published by `.github/workflows/release.yml` when
    ```bash
    scripts/generate-release-key.sh
    ```
-   It creates `stealth-revived-release.jks` and prints the values below. Back up the file and its password offline, in two places. If you lose them, existing installs can never update; if they leak, others can ship updates that look like yours.
+   It creates `umbra-release.jks` and prints the values below. Back up the file and its password offline, in two places. If you lose them, existing installs can never update; if they leak, others can ship updates that look like yours.
 2. In GitHub, create an Environment named `release` (Settings > Environments). Optionally restrict it to tags matching `v*` and require your approval.
 3. Add these as **Environment secrets** of `release`:
-   - `STEALTH_KEYSTORE_BASE64`: `base64 -w0 stealth-revived-release.jks` (macOS: `base64 -i …`)
-   - `STEALTH_KEYSTORE_PASSWORD`
-   - `STEALTH_KEY_PASSWORD` (same as the keystore password for PKCS12 keys)
-   - `STEALTH_KEY_ALIAS`
-4. Add the repository **variable** `STEALTH_CERT_SHA256` with the printed fingerprint. The workflow refuses to publish an APK signed with any other certificate.
+   - `UMBRA_KEYSTORE_BASE64`: `base64 -w0 umbra-release.jks` (macOS: `base64 -i …`)
+   - `UMBRA_KEYSTORE_PASSWORD`
+   - `UMBRA_KEY_PASSWORD` (same as the keystore password for PKCS12 keys)
+   - `UMBRA_KEY_ALIAS`
+4. Add the repository **variable** `UMBRA_CERT_SHA256` with the printed fingerprint. The workflow refuses to publish an APK signed with any other certificate.
 5. Put the same fingerprint in the README.
-6. Optional, for the weekly live checks: the repository variable `STEALTH_REDLIB_INSTANCES`, a
+6. Optional, for the weekly live checks: the repository variable `UMBRA_REDLIB_INSTANCES`, a
    space-separated list of Redlib hosts that accept scripts (most public ones don't).
 
 ## Each release
 
-1. Bump `versionCode` and `versionName` in `buildSrc/src/main/kotlin/Config.kt`.
+1. Bump `versionName` (semantic version) and `versionCode` (major×10000 + minor×100 + patch, e.g. 3.1.2 → 30102) in `buildSrc/src/main/kotlin/Config.kt`.
 2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, at most 500 characters
    (F-Droid's limit). It becomes the release notes; the workflow stops if it is missing or longer.
 3. Move the `Unreleased` section of `CHANGELOG.md` under the new version and date.
 4. Check that CI is green for the commit, including the emulator smoke test.
 5. Commit, then tag and push:
    ```bash
-   git tag v2.3.1-r1 && git push origin v2.3.1-r1
+   git tag v3.0.0 && git push origin v3.0.0
    ```
    The tag must equal `v` + `versionName`, or the workflow stops.
 
 The workflow runs the unit tests (with the Robolectric smoke test), builds and signs the APK,
 checks the signing certificate, and publishes:
 
-- `stealth-revived-<version>.apk`: one APK for all devices. The app's native code is about
+- `umbra-<version>.apk`: one APK for all devices. The app's native code is about
   70 KB, so per-ABI APKs would save nothing worth a second download to pick from.
-- `stealth-revived-<version>-mapping.txt.gz`: the R8 mapping. Release builds are obfuscated;
+- `umbra-<version>-mapping.txt.gz`: the R8 mapping. Release builds are obfuscated;
   use it with `retrace` (Android SDK `cmdline-tools`) to read a stack trace from a user's crash log.
 - `SHA256SUMS.txt` for both.
 
@@ -49,13 +49,13 @@ A version name containing `alpha`, `beta` or `rc` is published as a pre-release.
 Create a git-ignored `keystore.properties` in the repository root:
 
 ```
-storeFile=/absolute/path/to/stealth-revived-release.jks
+storeFile=/absolute/path/to/umbra-release.jks
 storePassword=…
-keyAlias=stealth-revived
+keyAlias=umbra
 keyPassword=…
 ```
 
-Then run `./gradlew assembleRelease`. Without the file or the `STEALTH_*` environment variables, release builds are produced unsigned.
+Then run `./gradlew assembleRelease`. Without the file or the `UMBRA_*` environment variables, release builds are produced unsigned.
 
 ## Updating dependencies
 
@@ -103,7 +103,7 @@ Then update the commit in `THIRD_PARTY_NOTICES.md`.
   Robolectric), lint, the smoke test on an Android 14 emulator, and a dependency
   vulnerability scan.
 - **Live checks** (`.github/workflows/live-checks.yml`, Mondays and on demand): Reddit's app
-  API with the anonymous token, the Redlib instances in `STEALTH_REDLIB_INSTANCES`, whether
+  API with the anonymous token, the Redlib instances in `UMBRA_REDLIB_INSTANCES`, whether
   Redlib's page templates changed since the parser fixtures were written, and the dependency
   scan again for new advisories. A failure opens an issue labelled `live-check` (or comments
   on the open one). Reddit often refuses GitHub's IPs, so confirm a Reddit API failure from a

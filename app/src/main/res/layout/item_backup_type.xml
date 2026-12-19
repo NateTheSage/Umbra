@@ -37,7 +37,7 @@
             app:layout_constraintBottom_toBottomOf="parent"
             android:layout_marginStart="@dimen/subscriptions_margin_horizontal"
             android:textAppearance="@style/TextAppearanceSubscription"
-            tools:text="Stealth"/>
+            tools:text="Umbra / Stealth"/>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
 </com.google.android.material.card.MaterialCardView>

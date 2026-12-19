@@ -36,7 +36,7 @@ jobs:
       # blocked" rather than "the app is broken". The issue says so; check from a home network.
       - name: Get a token and load /r/popular
         env:
-          STEALTH_LIVE_TESTS: "1"
+          UMBRA_LIVE_TESTS: "1"
         run: ./gradlew --no-daemon testDebugUnitTest --tests '*LiveRedditOAuthTest' --rerun
 
       - name: Report
@@ -47,7 +47,7 @@ jobs:
           DETAIL: >-
             The anonymous app-token request or the /r/popular request failed. If the log shows
             HTTP 403 or 429 for every request, Reddit may only be refusing GitHub's IPs: run
-            `STEALTH_LIVE_TESTS=1 ./gradlew testDebugUnitTest --tests '*LiveRedditOAuthTest' --rerun`
+            `UMBRA_LIVE_TESTS=1 ./gradlew testDebugUnitTest --tests '*LiveRedditOAuthTest' --rerun`
             from a home connection before changing anything.
         run: .github/scripts/report-live-check.sh
 
@@ -61,7 +61,7 @@ jobs:
     env:
       # Space-separated hosts, set as a repository variable. Most public instances refuse
       # non-browser clients, so use instances you run or know accept scripts.
-      INSTANCES: ${{ vars.STEALTH_REDLIB_INSTANCES }}
+      INSTANCES: ${{ vars.UMBRA_REDLIB_INSTANCES }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -75,13 +75,13 @@ jobs:
       - name: Parse live pages from each instance
         run: |
           if [ -z "$INSTANCES" ]; then
-            echo "::notice::Repository variable STEALTH_REDLIB_INSTANCES is not set; skipping."
+            echo "::notice::Repository variable UMBRA_REDLIB_INSTANCES is not set; skipping."
             exit 0
           fi
           failed=""
           for instance in $INSTANCES; do
             echo "::group::$instance"
-            STEALTH_REDLIB_INSTANCE="$instance" ./gradlew --no-daemon testDebugUnitTest \
+            UMBRA_REDLIB_INSTANCE="$instance" ./gradlew --no-daemon testDebugUnitTest \
               --tests '*LiveRedlibTest' --rerun || failed="$failed $instance"
             echo "::endgroup::"
           done
@@ -96,7 +96,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHECK: Redlib instances
           DETAIL: >-
-            Pages from at least one Redlib instance in STEALTH_REDLIB_INSTANCES could not be
+            Pages from at least one Redlib instance in UMBRA_REDLIB_INSTANCES could not be
             parsed (see the log for which). Either the instance is down or blocks scripts, or
             Redlib changed its pages and RedlibParser needs updating.
         run: .github/scripts/report-live-check.sh
