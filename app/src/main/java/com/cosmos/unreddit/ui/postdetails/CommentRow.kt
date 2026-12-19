@@ -26,6 +26,20 @@ data class CommentRow(
             is MoreEntity -> "more:${comment.id}"
         }
 
+        /**
+         * Rows for [comments], with keys made unique. A list key must never repeat (Compose
+         * throws), but IDs come from Reddit or a third-party Redlib instance: a page without
+         * comment IDs, or a "load more" answer repeating a comment, must not crash the screen.
+         */
+        fun rowsOf(comments: List<Comment>): List<CommentRow> {
+            val seen = HashMap<String, Int>()
+            return comments.map { comment ->
+                val row = of(comment)
+                val count = seen.merge(row.key, 1, Int::plus)!!
+                if (count == 1) row else row.copy(key = "${row.key}#$count")
+            }
+        }
+
         fun of(comment: Comment): CommentRow = when (comment) {
             is CommentEntity -> CommentRow(
                 key = keyOf(comment),

@@ -41,7 +41,7 @@ class CommentListTest {
                 CommentList(
                     header = { Text("POST HEADER") },
                     status = status,
-                    rows = comments.map(CommentRow::of),
+                    rows = CommentRow.rowsOf(comments),
                     linkListener = null,
                     actions = actions,
                     state = rememberLazyListState()
@@ -71,6 +71,22 @@ class CommentListTest {
         show(Resource.Success(listOf(top)), listOf(top))
         // Not expanded: both replies hidden.
         compose.onNodeWithText("2").assertExists()
+    }
+
+    @Test
+    fun repeatedIdsFromASourceDoNotCrashAndStayDistinct() {
+        // A Redlib page without comment ids gives every comment the name "t1_".
+        val list = listOf(
+            comment("", author = "first"),
+            comment("", author = "second"),
+            more("", depth = 0, parent = "t3_post", children = listOf("a")),
+            more("", depth = 0, parent = "t3_post", children = listOf("b"))
+        )
+        show(Resource.Success(list), list)
+
+        compose.onNodeWithText("second").performClick()
+        assertEquals(listOf("toggle t1_#2"), calls)
+        assertEquals(listOf("t1_", "t1_#2", "more:", "more:#2"), CommentRow.rowsOf(list).map { it.key })
     }
 
     @Test

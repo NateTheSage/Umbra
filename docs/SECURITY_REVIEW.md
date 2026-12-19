@@ -33,6 +33,12 @@ the rest are open.
 | S-15 | Info | Anonymous token and device identity: handled; residual linkability | **Fixed** (optional rotation) |
 | S-16 | Info | Supply chain: good start, verification metadata missing | **Fixed** |
 | S-17 | Info | Exported activity accepts deep links from any app | Covered by S-09 |
+| S-19 | Medium | Repeated comment IDs from a source crash the post screen (Compose) | **Fixed** |
+| S-20 | Low | Navigation's deep-link extras from other apps reach the navigation host | **Hardened** (not reproduced) |
+| S-21 | Low | An invalid privacy-enhancer instance crashed every matching link tap | **Fixed** |
+| S-22 | Info | Debug builds export two test-helper activities from Compose libraries | Accepted |
+| S-23 | Info | Copied diagnostics and crash logs aren't marked sensitive on the clipboard | Open |
+| S-24 | Info | Privacy-enhancer lists point to shut-down services | Open |
 | S-18 | Info | Impersonating the official app is a terms-of-service risk | Decision recorded |
 
 ---
@@ -333,3 +339,92 @@ Reddit can revoke it at any time; the source router and Redlib are the mitigatio
 - The Media3 video cache has its own folder and is cleared off the main thread (fixed in
   Phase 1).
 - Diagnostics are in memory only and redacted; "Copy report" contains no secrets (tested).
+
+---
+
+# Addendum 2026-12-19: Compose refactor and Phase 6
+
+Scope: commits `b3629d0` (Compose, Settings and Sources), `f1d75a4` (post details comment
+list), `4147f9d` (opening posts through Navigation) and the Phase 6 test and CI changes.
+Method: source review of everything those commits changed, comparison with the code they
+replaced, the release manifest and APK contents, plus tests written to reproduce each
+finding. The Robolectric smoke test is the first run of the app's real screens; still no
+device.
+
+## S-19 · Medium · Repeated comment IDs from a source crash the post screen
+
+*Introduced by the Compose refactor; fixed.* The comment list keyed each row by the
+comment's name. Compose's lazy lists throw when a key repeats, while the old RecyclerView
+tolerated it. IDs come from Reddit or from a Redlib instance, which is a third-party server
+(or a user-added one): a Redlib page whose comments have no `id` attribute (a fork, a
+template change, or a hostile instance) names every comment `t1_`, and Reddit's
+`morechildren` occasionally returns a comment already shown. Either crashed post details
+every time it opened. Fix: `CommentRow.rowsOf` gives repeated keys a `#2`, `#3`… suffix,
+and the ViewModel finds rows by the comment object, not by recomputing the key. Test:
+`CommentListTest.repeatedIdsFromASourceDoNotCrashAndStayDistinct` (fails with "Key "t1_" was
+already used" without the fix).
+
+## S-20 · Low · Navigation's deep-link extras from other apps reach the navigation host
+
+*Not introduced by the refactor; hardened.* `MainActivity` is exported. Links (VIEW) and
+shares (SEND) were already rebuilt as fresh intents, but any other intent was passed to the
+navigation host unchanged, and Navigation reads its own `android-support-nav:` extras as an
+explicit deep link: in principle, any app could open any screen with arguments of its
+choosing (post details now takes a `PostEntity` or a thread link from its arguments). A test
+sending both a hand-built and a `NavDeepLinkBuilder`-made intent did not reach post details,
+so it was not reproduced; but nothing in the app guaranteed that. Fix: those extras are
+removed before the navigation host is created, and an extras bundle that can't be read
+starts the app clean. The app never sends itself such extras. Test: `ExternalIntentTest`.
+
+## S-21 · Low · An invalid privacy-enhancer instance crashed every matching link tap
+
+*Not introduced by the refactor; fixed while adding tests.* `LinkRedirector` built the
+redirected URL with `HttpUrl.Builder.host(instance)`, which throws for a value that isn't a
+host. A bad instance therefore crashed the app on every tap of a matching link. The rule is
+now skipped instead. Test: `LinkRedirectorTest`, which also checks that the bundled patterns
+match only their services' hosts (no `youtube.com.evil.example`). The one nested pattern,
+`(.*\.)*medium\.com`, was timed by hand on hostile host names: no slowdown.
+
+## S-22 · Info · Debug builds export two test-helper activities
+
+`ui-tooling` (`PreviewActivity`) and `ui-test-manifest` (`ComponentActivity`) are debug-only
+dependencies and are absent from the release manifest and APK (checked). In debug builds
+both are exported. The app has no `@Preview` functions, so `PreviewActivity` can't show
+anything. Accepted; don't hand out debug APKs (CI keeps them as 14-day artifacts).
+
+## S-23 · Info · Copied diagnostics and crash logs aren't marked sensitive
+
+"Copy report" and "Copy last crash log" put text on the clipboard without
+`ClipDescription.EXTRA_IS_SENSITIVE`, so Android 13+ shows it in the copy preview and
+keyboards may keep it in clipboard history. The report is redacted; a crash log may name
+subreddits or posts. Unchanged by the refactor. Suggested: set the flag (one line each).
+
+## S-24 · Info · Privacy-enhancer lists point to shut-down services
+
+The bundled `res/raw/instances.json` (upstream's) redirects Instagram to Bibliogram and
+Reddit links to Teddit or Libreddit, all shut down, plus many Nitter instances that no longer
+work. Following such a redirect fails or lands on whoever now owns the domain. Suggested:
+refresh the list or drop dead services, and point the Reddit rule at the user's Redlib
+instances instead.
+
+## Checked in the refactor, not issues
+
+- Release manifest: no new components; Compose tooling and test manifests are debug-only;
+  no schemas or test classes in the release APK.
+- Comment and post HTML still goes through `RedditView` and `LinkHandler` (S-01's checks);
+  Compose `Text` only shows plain strings (author, flair text, counts).
+- Lazy-list view reuse: each `AndroidView`'s `update` rebinds text, link listener and both
+  click listeners, so a reused view never acts on the previous comment.
+- Settings: every confirmation dialog and every "only with an instance" / "only with NSFW"
+  dependency of the old screen is kept (compared call by call).
+- "Hide content in recent apps" covers the Compose screens (same window; no Compose popups
+  or dialogs are used).
+- No logging in the new code. The fake sources and the Hilt test runner live only in test
+  source sets.
+- CI: the job allowed to open issues runs only on schedule or by hand, never on pull
+  requests; repository variables reach scripts through the environment, not expression
+  substitution; every action is pinned by commit.
+
+Also found while writing the smoke test (a crash, not a security issue): every post tap
+crashed under Navigation 2.10, which rejects fragments added to its host by hand. Fixed in
+`4147f9d`.

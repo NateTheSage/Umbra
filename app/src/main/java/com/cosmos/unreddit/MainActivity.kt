@@ -166,7 +166,21 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
             Intent.ACTION_VIEW -> incoming.dataString
             Intent.ACTION_SEND -> incoming.getStringExtra(Intent.EXTRA_TEXT)?.let(IncomingLinks::fromSharedText)
             else -> null
-        } ?: return null
+        }
+        if (link == null) {
+            // This activity is exported. The navigation host reads Navigation's own deep-link
+            // extras from the starting intent, which would let any app open any screen with
+            // arguments of its choosing. The app never sends itself those, so they are dropped.
+            // An extras bundle that can't be read at all (a bad Parcelable) means a clean start.
+            runCatching {
+                incoming.extras?.keySet()
+                    ?.filter { it.startsWith(NAVIGATION_EXTRA_PREFIX) }
+                    ?.forEach(incoming::removeExtra)
+            }.onFailure {
+                intent = Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN)
+            }
+            return null
+        }
 
         val result = IncomingLinks.classify(link)
         intent = if (result is IncomingLinks.Result.Open) {
@@ -389,6 +403,9 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     }
 
     companion object {
+        /** Prefix of the extras Navigation reads as explicit deep links. */
+        private const val NAVIGATION_EXTRA_PREFIX = "android-support-nav:"
+
         private val POLICY_DISCLAIMER_DATE = Calendar
             .getInstance()
             .apply { set(1900 + 123, 5, 10) }

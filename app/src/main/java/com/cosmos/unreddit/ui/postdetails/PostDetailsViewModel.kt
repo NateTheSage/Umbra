@@ -101,18 +101,22 @@ class PostDetailsViewModel @Inject constructor(
 
     /** Copies the tree's mutable state into immutable rows for the UI. */
     private fun publishComments() {
-        _commentRows.value = tree.map(CommentRow::of)
+        _commentRows.value = CommentRow.rowsOf(tree)
     }
+
+    /** The comment shown in the row with [key] (keys are only unique within the shown rows). */
+    private fun rowComment(key: String): Comment? = _commentRows.value.firstOrNull { it.key == key }?.comment
 
     /** Expands or collapses the replies of the comment with [key]. */
     fun toggleComment(key: String) {
-        val index = tree.indexOfFirst { CommentRow.keyOf(it) == key }
+        val comment = rowComment(key) ?: return
+        val index = tree.indexOfFirst { it === comment }
         if (index >= 0 && CommentTree.toggle(tree, index)) publishComments()
     }
 
     /** Loads the next batch of the "load more" row with [key]. */
     fun loadMoreComments(key: String) {
-        val more = tree.firstOrNull { CommentRow.keyOf(it) == key } as? MoreEntity ?: return
+        val more = rowComment(key) as? MoreEntity ?: return
         val post = (_post.value as? Resource.Success)?.data ?: return
         if (more.isLoading) return
 

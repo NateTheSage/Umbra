@@ -191,7 +191,7 @@ class ComposeRenderTest {
                 CommentList(
                     header = {},
                     status = Resource.Success(sampleComments),
-                    rows = sampleComments.map(CommentRow::of),
+                    rows = CommentRow.rowsOf(sampleComments),
                     linkListener = null,
                     actions = noCommentActions,
                     state = rememberLazyListState()
