@@ -1,6 +1,7 @@
 package com.cosmos.unreddit.ui.common.widget
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
@@ -13,6 +14,7 @@ import com.google.android.material.chip.ChipGroup
 import coil3.request.allowHardware
 import coil3.request.target
 import coil3.asDrawable
+import com.google.android.material.color.MaterialColors
 
 class AwardGroup
 @JvmOverloads constructor(
@@ -23,6 +25,7 @@ class AwardGroup
 
     private val awardImageSize = context.resources.getDimension(R.dimen.award_image_size)
     private val textColor = ContextCompat.getColor(context, R.color.text_color)
+    private val chipColor = MaterialColors.getColor(this, R.attr.appColorChip)
 
     fun setAwards(awards: List<Award>) {
         removeAllViews()
@@ -41,7 +44,7 @@ class AwardGroup
                 textSize = 12F
                 text = context.getString(R.string.award_count, award.count)
                 setTextColor(textColor)
-                setChipBackgroundColorResource(R.color.chip_background_color)
+                chipBackgroundColor = ColorStateList.valueOf(chipColor)
             }
             addView(chip as View)
         }

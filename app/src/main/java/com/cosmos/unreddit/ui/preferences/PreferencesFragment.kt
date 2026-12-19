@@ -34,6 +34,7 @@ import com.cosmos.unreddit.data.remote.api.redlib.RedlibInstances
 import com.cosmos.unreddit.databinding.DialogRedlibInstancesBinding
 import com.cosmos.unreddit.databinding.LayoutPreferenceListBinding
 import com.cosmos.unreddit.ui.policydisclaimer.PolicyDisclaimerDialogFragment
+import com.cosmos.unreddit.util.DynamicTheme
 import com.cosmos.unreddit.util.ExoPlayerHelper
 import com.cosmos.unreddit.util.extension.applyWindowInsets
 import com.cosmos.unreddit.util.extension.getNavOptions
@@ -65,6 +66,7 @@ class PreferencesFragment : PreferenceFragmentCompat() {
     private var proxyPreference: Preference? = null
     private var textScalePreference: Preference? = null
     private var secureScreenPreference: SwitchPreferenceCompat? = null
+    private var dynamicColorPreference: SwitchPreferenceCompat? = null
     private var rememberReadPreference: SwitchPreferenceCompat? = null
     private var redlibInAutoPreference: SwitchPreferenceCompat? = null
     private var imagesViaRedlibPreference: SwitchPreferenceCompat? = null
@@ -217,6 +219,21 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             }
         }
 
+        dynamicColorPreference = findPreference<SwitchPreferenceCompat>(
+            UiPreferences.PreferencesKeys.DYNAMIC_COLOR.name
+        )?.apply {
+            // Wallpaper colors need Android 12; older devices don't see the option.
+            isVisible = DynamicTheme.isAvailable
+            setOnPreferenceChangeListener { _, newValue ->
+                val enabled = newValue as Boolean
+                viewModel.setDynamicColor(enabled) {
+                    unredditApplication?.dynamicColor = enabled
+                    activity?.recreate()
+                }
+                true
+            }
+        }
+
         secureScreenPreference = findPreference<SwitchPreferenceCompat>(
             UiPreferences.PreferencesKeys.SECURE_SCREEN.name
         )?.apply {
@@ -336,6 +353,10 @@ class PreferencesFragment : PreferenceFragmentCompat() {
 
             launch {
                 viewModel.secureScreen.collect { secureScreenPreference?.isChecked = it }
+            }
+
+            launch {
+                viewModel.dynamicColor.collect { dynamicColorPreference?.isChecked = it }
             }
 
             launch {

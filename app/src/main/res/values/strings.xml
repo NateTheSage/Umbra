@@ -216,6 +216,8 @@
     <string name="preference_category_privacy">Privacy</string>
     <string name="preference_remember_read">Remember read posts</string>
     <string name="preference_remember_read_summary">Shows posts you opened as read. Stored only on this device</string>
+    <string name="preference_dynamic_color">Use wallpaper colors</string>
+    <string name="preference_dynamic_color_summary">Match the app\'s colors to your wallpaper instead of the default purple</string>
     <string name="preference_secure_screen">Hide content in recent apps</string>
     <string name="preference_secure_screen_summary">Also blocks screenshots and screen recording of the app</string>
     <string name="preference_clear_data">Clear history and caches</string>

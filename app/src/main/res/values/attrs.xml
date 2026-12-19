@@ -1,5 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The app's palette as theme attributes, so dynamic color can replace it.
+         BaseTheme sets the fixed palette; ThemeOverlay.App.DynamicColors maps them
+         to the wallpaper roles. -->
+    <attr name="appColorPrimaryLight" format="color|reference"/>
+    <attr name="appColorAccent" format="color|reference"/>
+    <attr name="appColorChip" format="color|reference"/>
+    <attr name="appColorCard" format="color|reference"/>
+    <attr name="appColorTextSecondary" format="color|reference"/>
+    <attr name="appColorPrimarySoft" format="color|reference"/>
+    <attr name="appColorPrimaryFaint" format="color|reference"/>
+    <attr name="appColorAccentSoft" format="color|reference"/>
+    <!-- The video progress bar reads plain colors, so these can't be alpha selectors. -->
+    <!-- Track of an unchecked switch; must contrast with the appColorPrimaryLight thumb. -->
+    <attr name="appColorSwitchTrack" format="color|reference"/>
+    <!-- Text on top of appColorPrimaryLight (info bars). -->
+    <attr name="appColorOnPrimaryLight" format="color|reference"/>
+    <attr name="appColorPlayerBuffered" format="color|reference"/>
+    <attr name="appColorPlayerUnplayed" format="color|reference"/>
+    <!-- Theme overlay of filled buttons: the fixed palette fills them with the lighter
+         purple; under dynamic color they keep Material 3's primary. -->
+    <attr name="appButtonThemeOverlay" format="reference"/>
+
     <declare-styleable name="CardButton">
         <attr name="icon" format="reference"/>
     </declare-styleable>

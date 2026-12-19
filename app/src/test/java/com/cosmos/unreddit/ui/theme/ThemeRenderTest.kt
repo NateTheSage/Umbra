@@ -19,6 +19,7 @@ import org.robolectric.Shadows
 import androidx.appcompat.app.AppCompatActivity
 import androidx.test.core.app.ApplicationProvider
 import com.cosmos.unreddit.R
+import com.cosmos.unreddit.util.DynamicTheme
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,11 +80,8 @@ class ThemeRenderTest {
     }
 
     /** Widgets that only appear from code: dialogs, sheets, snackbars, populated tabs. */
-    private fun renderComponents(variant: String, theme: Int) {
-        val activity = Robolectric.buildActivity(AppCompatActivity::class.java)
-            .also { it.get().setTheme(theme) }
-            .setup()
-            .get()
+    private fun renderComponents(variant: String, theme: Int, dynamic: Boolean = false) {
+        val activity = themedActivity(theme, dynamic)
 
         val dialog = MaterialAlertDialogBuilder(activity)
             .setTitle("Dialog title")
@@ -172,14 +170,44 @@ class ThemeRenderTest {
         check(width > 0)
     }
 
-    private fun renderAll(variant: String, theme: Int) {
+    // Wallpaper colors (Robolectric supplies Android's default system palette).
+    @Test
+    fun layoutsInflateWithDynamicColorLight() = renderAll("dynamic_light", R.style.AppTheme, dynamic = true)
+
+    @Test
+    fun layoutsInflateWithDynamicColorDark() {
+        RuntimeEnvironment.setQualifiers("+night")
+        renderAll("dynamic_dark", R.style.AppTheme, dynamic = true)
+    }
+
+    @Test
+    fun layoutsInflateWithDynamicColorAmoled() {
+        RuntimeEnvironment.setQualifiers("+night")
+        renderAll("dynamic_amoled", R.style.AmoledAppTheme, dynamic = true)
+    }
+
+    @Test
+    fun componentsRenderWithDynamicColor() {
+        RuntimeEnvironment.setQualifiers("+night")
+        renderComponents("dynamic_dark", R.style.AppTheme, dynamic = true)
+    }
+
+    private fun themedActivity(theme: Int, dynamic: Boolean): AppCompatActivity =
+        Robolectric.buildActivity(AppCompatActivity::class.java)
+            .also {
+                it.get().setTheme(theme)
+                if (dynamic) {
+                    DynamicTheme.applyOverlays(it.get().theme, amoled = theme == R.style.AmoledAppTheme)
+                }
+            }
+            .setup()
+            .get()
+
+    private fun renderAll(variant: String, theme: Int, dynamic: Boolean = false) {
         val app = ApplicationProvider.getApplicationContext<Application>()
         // A real AppCompatActivity, so its inflater turns <Button>, <EditText> and the
         // like into their Material widgets exactly as on a device.
-        val activity = Robolectric.buildActivity(AppCompatActivity::class.java)
-            .also { it.get().setTheme(theme) }
-            .create()
-            .get()
+        val activity = themedActivity(theme, dynamic)
         val context: Context = activity
         val failures = mutableListOf<String>()
         var inflated = 0
@@ -191,7 +219,14 @@ class ThemeRenderTest {
             val view = try {
                 val parent = FrameLayout(context)
                 val inflater = if (name in fragmentHosts) {
-                    hostInflater(androidx.appcompat.view.ContextThemeWrapper(app, theme))
+                    hostInflater(
+                        // The activity's theme (dynamic overlays included), without its
+                        // inflater factory, which can't be replaced.
+                        android.view.ContextThemeWrapper(
+                            app,
+                            app.resources.newTheme().apply { setTo(activity.theme) }
+                        )
+                    )
                 } else {
                     activity.layoutInflater
                 }

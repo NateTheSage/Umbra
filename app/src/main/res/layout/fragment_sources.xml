@@ -64,7 +64,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/sources_fallbacks_note"
-                android:textColor="@color/text_color_secondary"
+                android:textColor="?attr/appColorTextSecondary"
                 android:textSize="12sp" />
 
             <TextView
@@ -110,7 +110,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/sources_log_note"
-                android:textColor="@color/text_color_secondary"
+                android:textColor="?attr/appColorTextSecondary"
                 android:textSize="12sp" />
 
             <LinearLayout

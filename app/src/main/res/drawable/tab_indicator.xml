@@ -6,7 +6,7 @@
                 android:width="@dimen/tab_indicator_width"
                 android:height="@dimen/tab_indicator_height"/>
             <corners android:radius="@dimen/tab_indicator_radius"/>
-            <solid android:color="@color/colorPrimary"/>
+            <solid android:color="?attr/colorPrimary"/>
         </shape>
     </item>
 </layer-list>

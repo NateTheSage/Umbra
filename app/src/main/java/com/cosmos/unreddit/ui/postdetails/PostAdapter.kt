@@ -3,13 +3,13 @@ package com.cosmos.unreddit.ui.postdetails
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import coil3.request.ImageRequest
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.MediaType
 import com.cosmos.unreddit.data.model.PostType
+import com.cosmos.unreddit.data.model.PosterType
 import com.cosmos.unreddit.data.model.db.PostEntity
 import com.cosmos.unreddit.data.model.preferences.ContentPreferences
 import com.cosmos.unreddit.databinding.ItemPostHeaderBinding
@@ -83,7 +83,7 @@ class PostAdapter(
 
             binding.includePostInfo.groupCrosspost.isVisible = false
             binding.includePostInfo.textPostAuthor.apply {
-                setTextColor(ContextCompat.getColor(context, post.posterType.color))
+                setTextColor(PosterType.authorColor(context, post.posterType))
             }
 
             bindText(post)

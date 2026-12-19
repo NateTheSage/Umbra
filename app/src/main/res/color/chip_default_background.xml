@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The Material Components chip background: colorOnSurface (colorPrimaryLight) at 10%, 24% when checked. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:alpha="0.24" android:color="@color/colorPrimaryLight" android:state_checked="true"/>
-    <item android:alpha="0.10" android:color="@color/colorPrimaryLight"/>
+    <item android:alpha="0.24" android:color="?attr/appColorPrimaryLight" android:state_checked="true"/>
+    <item android:alpha="0.10" android:color="?attr/appColorPrimaryLight"/>
 </selector>

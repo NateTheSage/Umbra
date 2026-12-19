@@ -49,7 +49,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/pick_button"
-        android:textColor="@color/text_color_secondary"
+        android:textColor="?attr/appColorTextSecondary"
         android:textSize="12sp"
         tools:text="backup.json"/>
 

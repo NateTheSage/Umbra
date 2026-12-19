@@ -7,6 +7,7 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.MediaType
+import com.cosmos.unreddit.data.model.PosterType
 import com.cosmos.unreddit.data.model.db.PostEntity
 import com.cosmos.unreddit.data.model.preferences.ContentPreferences
 import com.cosmos.unreddit.databinding.IncludePostFlairsBinding
@@ -84,7 +85,7 @@ abstract class PostViewHolder(
         }
 
         postInfoBinding.textPostAuthor.apply {
-            setTextColor(ContextCompat.getColor(context, postEntity.posterType.color))
+            setTextColor(PosterType.authorColor(context, postEntity.posterType))
         }
 
         when {

@@ -2,6 +2,8 @@ package com.cosmos.unreddit.data.model
 
 import android.content.Context
 import androidx.annotation.ColorRes
+import androidx.core.content.ContextCompat
+import com.google.android.material.color.MaterialColors
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.util.PostUtil
 
@@ -11,6 +13,21 @@ enum class PosterType(val value: Int, @ColorRes val color: Int) {
     MODERATOR(2, R.color.moderator_color);
 
     companion object {
+        /**
+         * The author name color: regular authors use the theme's primary color, so it
+         * follows dynamic color; admins and moderators keep their fixed colors.
+         */
+        fun authorColor(context: Context, posterType: PosterType): Int =
+            if (posterType == REGULAR) {
+                MaterialColors.getColor(
+                    context,
+                    androidx.appcompat.R.attr.colorPrimary,
+                    ContextCompat.getColor(context, posterType.color)
+                )
+            } else {
+                ContextCompat.getColor(context, posterType.color)
+            }
+
         fun toType(type: Int): PosterType {
             return when (type) {
                 REGULAR.value -> REGULAR

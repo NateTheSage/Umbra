@@ -22,7 +22,7 @@
         app:layout_constraintHorizontal_bias="0"
         android:layout_marginEnd="8dp"
         android:background="@drawable/comment_indicator_background"
-        android:backgroundTint="@color/colorPrimary"
+        android:backgroundTint="?attr/colorPrimary"
         android:visibility="gone"
         tools:visibility="visible"/>
 

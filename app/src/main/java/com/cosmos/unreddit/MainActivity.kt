@@ -36,6 +36,7 @@ import com.cosmos.unreddit.ui.policydisclaimer.PolicyDisclaimerDialogFragment
 import com.cosmos.unreddit.ui.postlist.PostListFragment
 import com.cosmos.unreddit.ui.sources.FallbackNotice
 import com.cosmos.unreddit.util.Browsers
+import com.cosmos.unreddit.util.DynamicTheme
 import com.cosmos.unreddit.util.HideBottomViewBehavior
 import com.cosmos.unreddit.util.IncomingLinks
 import com.cosmos.unreddit.util.extension.clearWindowInsetsListener
@@ -98,6 +99,11 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(unredditApplication.appTheme)
+        DynamicTheme.apply(
+            theme,
+            enabled = unredditApplication.dynamicColor,
+            amoled = unredditApplication.appTheme == R.style.AmoledAppTheme
+        )
         super.onCreate(savedInstanceState)
         applySecureScreen()
 

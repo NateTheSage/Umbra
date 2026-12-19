@@ -24,6 +24,8 @@ class PreferencesViewModel @Inject constructor(
         .shareIn(viewModelScope, SharingStarted.WhileSubscribed(), 1)
     val secureScreen: SharedFlow<Boolean> = preferencesRepository.getSecureScreen()
         .shareIn(viewModelScope, SharingStarted.WhileSubscribed(), 1)
+    val dynamicColor: SharedFlow<Boolean> = preferencesRepository.getDynamicColor()
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(), 1)
     val rememberRead: SharedFlow<Boolean> = preferencesRepository.getRememberRead()
         .shareIn(viewModelScope, SharingStarted.WhileSubscribed(), 1)
 
@@ -38,6 +40,13 @@ class PreferencesViewModel @Inject constructor(
     fun setSecureScreen(enabled: Boolean, onSaved: () -> Unit) {
         viewModelScope.launch {
             preferencesRepository.setSecureScreen(enabled)
+            onSaved()
+        }
+    }
+
+    fun setDynamicColor(enabled: Boolean, onSaved: () -> Unit) {
+        viewModelScope.launch {
+            preferencesRepository.setDynamicColor(enabled)
             onSaved()
         }
     }

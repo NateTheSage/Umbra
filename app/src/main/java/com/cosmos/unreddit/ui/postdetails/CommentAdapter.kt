@@ -18,6 +18,7 @@ import com.cosmos.unreddit.data.local.mapper.CommentMapper2
 import com.cosmos.unreddit.data.model.Comment
 import com.cosmos.unreddit.data.model.Comment.CommentEntity
 import com.cosmos.unreddit.data.model.Comment.MoreEntity
+import com.cosmos.unreddit.data.model.PosterType
 import com.cosmos.unreddit.data.model.db.PostEntity
 import com.cosmos.unreddit.data.repository.PostListRepository
 import com.cosmos.unreddit.databinding.ItemCommentBinding
@@ -317,7 +318,7 @@ class CommentAdapter(
             binding.bindComment(comment)
 
             binding.commentAuthor.apply {
-                setTextColor(ContextCompat.getColor(context, comment.posterType.color))
+                setTextColor(PosterType.authorColor(context, comment.posterType))
             }
 
             binding.commentScore.blurText(comment.scoreHidden)

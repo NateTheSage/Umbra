@@ -14,7 +14,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         android:textAppearance="@style/TextAppearancePostAuthor"
-        android:textColor="@color/colorPrimary"
+        android:textColor="?attr/colorPrimary"
         tools:text="author"/>
 
     <com.cosmos.unreddit.ui.common.widget.RedditFlairView
@@ -67,7 +67,7 @@
         app:layout_constraintTop_toBottomOf="@id/text_subreddit"
         app:layout_constraintHorizontal_chainStyle="packed"
         app:layout_constraintHorizontal_bias="0"
-        android:textColor="@color/colorPrimary"
+        android:textColor="?attr/colorPrimary"
         android:textAppearance="@style/TextAppearancePostInfo"
         android:text="@string/post_crosspost"/>
 

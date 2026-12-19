@@ -17,7 +17,7 @@
         android:scaleType="centerCrop"
         app:shapeAppearanceOverlay="@style/RoundedImageViewStyle"
         app:strokeWidth="2dp"
-        app:strokeColor="@color/colorPrimary"
+        app:strokeColor="?attr/colorPrimary"
         tools:src="@tools:sample/avatars"/>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

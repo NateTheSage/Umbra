@@ -28,16 +28,13 @@
     <color name="icon_tint">#212121</color>
 
     <color name="chip_background_color">#EBEBFF</color>
-    <color name="chip_selected_text_color">@color/colorPrimary</color>
 
     <color name="icon_navigation_color_unpressed">#D1C4E9</color>
 
     <color name="card_background_color">#F3EFFF</color>
 
-    <color name="switch_thumb_disabled_color">#D1C4E9</color>
     <color name="switch_track_disabled_color">#EDE7F6</color>
     <color name="switch_track_checked_color">#E1BEE7</color>
-    <color name="switch_track_unchecked_color">#D1C4E9</color>
 
     <color name="regular_gradient_start">#673AB7</color>
     <color name="regular_gradient_end">#B085F5</color>
@@ -73,8 +70,6 @@
     <color name="comment_indicator_7">#FFB74D</color>
     <color name="comment_indicator_8">#E0E0E0</color>
 
-    <color name="exoplayer_buffered_color">#809A67EA</color>
-    <color name="exoplayer_unplayed_color">#1A9A67EA</color>
 
     <color name="profile_dialog_background">#80000000</color>
     <color name="profile_new_background">#808080</color>
@@ -89,6 +84,9 @@
     <color name="profile_background_8">#FF5722</color>
     <color name="profile_background_9">#795548</color>
     <color name="profile_background_10">#607D8B</color>
+
+    <color name="exoplayer_buffered_color">#809A67EA</color>
+    <color name="exoplayer_unplayed_color">#1A9A67EA</color>
 
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>

@@ -21,7 +21,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@id/app_bar"
-            android:background="@color/colorPrimaryLight">
+            android:background="?attr/appColorPrimaryLight">
 
             <TextView
                 android:layout_width="wrap_content"

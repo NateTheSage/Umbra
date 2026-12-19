@@ -54,6 +54,7 @@ class UnredditApplication : Application(), SingletonImageLoader.Factory, Configu
     /** Read at start, before any screen draws; screens are recreated when they change. */
     var textScalePercent: Int = UiPreferences.TextScale.DEFAULT
     var secureScreen: Boolean = false
+    var dynamicColor: Boolean = false
 
     var appTheme: Int = -1
         set(mode) {
@@ -75,6 +76,7 @@ class UnredditApplication : Application(), SingletonImageLoader.Factory, Configu
             appTheme = nightMode
             textScalePercent = preferencesRepository.getTextScale().first()
             secureScreen = preferencesRepository.getSecureScreen().first()
+            dynamicColor = preferencesRepository.getDynamicColor().first()
         }
 
         Thread.setDefaultUncaughtExceptionHandler(

@@ -53,6 +53,13 @@ class PreferencesRepository @Inject constructor(
     fun getSecureScreen(): Flow<Boolean> =
         preferencesDatastore.getValue(UiPreferences.PreferencesKeys.SECURE_SCREEN, false)
 
+    suspend fun setDynamicColor(enabled: Boolean) {
+        preferencesDatastore.setValue(UiPreferences.PreferencesKeys.DYNAMIC_COLOR, enabled)
+    }
+
+    fun getDynamicColor(): Flow<Boolean> =
+        preferencesDatastore.getValue(UiPreferences.PreferencesKeys.DYNAMIC_COLOR, false)
+
     suspend fun setRememberRead(enabled: Boolean) {
         preferencesDatastore.setValue(UiPreferences.PreferencesKeys.REMEMBER_READ, enabled)
     }

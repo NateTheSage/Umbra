@@ -40,10 +40,10 @@
         app:layout_constraintEnd_toStartOf="@id/exo_duration"
         app:layout_constraintBottom_toBottomOf="parent"
         android:layout_marginBottom="16dp"
-        app:buffered_color="@color/exoplayer_buffered_color"
-        app:played_color="@color/colorPrimaryLight"
-        app:scrubber_color="@color/colorPrimaryLight"
-        app:unplayed_color="@color/exoplayer_unplayed_color" />
+        app:buffered_color="?attr/appColorPlayerBuffered"
+        app:played_color="?attr/appColorPrimaryLight"
+        app:scrubber_color="?attr/appColorPrimaryLight"
+        app:unplayed_color="?attr/appColorPlayerUnplayed" />
 
     <TextView android:id="@id/exo_duration"
         android:layout_width="wrap_content"

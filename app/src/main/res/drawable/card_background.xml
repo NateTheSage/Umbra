@@ -4,5 +4,5 @@
         android:type="linear"
         android:angle="0"
         android:startColor="?attr/colorSurface"
-        android:endColor="@color/card_background_color" />
+        android:endColor="?attr/appColorCard" />
 </shape>

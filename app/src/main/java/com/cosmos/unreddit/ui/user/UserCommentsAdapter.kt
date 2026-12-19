@@ -5,7 +5,6 @@ import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
 import androidx.paging.PagingDataAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
@@ -17,6 +16,7 @@ import com.cosmos.unreddit.ui.common.widget.RedditView
 import com.cosmos.unreddit.util.DateUtil
 import com.cosmos.unreddit.util.extension.blurText
 import com.cosmos.unreddit.ui.common.bindComment
+import com.google.android.material.color.MaterialColors
 
 class UserCommentsAdapter(
     context: Context,
@@ -31,7 +31,7 @@ class UserCommentsAdapter(
     }
 
     private val colorPrimary by lazy {
-        ColorStateList.valueOf(ContextCompat.getColor(context, R.color.colorPrimary))
+        ColorStateList.valueOf(MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, 0))
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CommentViewHolder {

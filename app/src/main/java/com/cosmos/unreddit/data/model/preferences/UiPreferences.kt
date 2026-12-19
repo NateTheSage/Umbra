@@ -18,6 +18,9 @@ data class UiPreferences(
         /** Hide content in recent apps and block screenshots (FLAG_SECURE). */
         val SECURE_SCREEN = booleanPreferencesKey("secure_screen")
 
+        /** Use the wallpaper's colors (Android 12+) instead of the app's palette. */
+        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+
         /** Remember opened posts so they show as read. */
         val REMEMBER_READ = booleanPreferencesKey("remember_read")
     }

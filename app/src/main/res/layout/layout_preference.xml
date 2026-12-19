@@ -30,7 +30,7 @@
             app:layout_constraintTop_toBottomOf="@android:id/title"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            android:textColor="@color/text_color_secondary"
+            android:textColor="?attr/appColorTextSecondary"
             android:maxLines="10"
             style="@style/PreferenceSummaryTextStyle"/>
 

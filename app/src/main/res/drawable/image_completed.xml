@@ -26,7 +26,7 @@
       android:fillColor="#fff"/>
   <path
       android:pathData="M100.54,114.02h61.72v14.89h-61.72z"
-      android:fillColor="@color/colorPrimary"/>
+      android:fillColor="?attr/colorPrimary"/>
   <path
       android:pathData="M97.6,178.01h67.59v14.89h-67.59z"
       android:fillColor="#e5e5e5"/>
@@ -66,7 +66,7 @@
       android:fillAlpha="0.2"/>
   <path
       android:pathData="M131.47,342.18m-43.23,0a43.23,43.23 0,1 1,86.46 0a43.23,43.23 0,1 1,-86.46 0"
-      android:fillColor="@color/colorPrimary"/>
+      android:fillColor="?attr/colorPrimary"/>
   <path
       android:pathData="M127.35,360.42l-12.94,-16.64l7.52,-5.85l6.13,7.88l20.7,-21.85l6.92,6.56l-28.33,29.9z"
       android:fillColor="#fff"/>
