@@ -51,12 +51,6 @@ abstract class ListFragment<T : Adapter<out ViewHolder>> : BaseFragment(),
         binding.pullRefresh.enablePullToRefresh = enablePullToRefresh
     }
 
-    override fun onClick(post: PostEntity) {
-        activity?.currentNavigationFragment?.let { currentFragment ->
-            onClick(currentFragment.parentFragmentManager, post)
-        }
-    }
-
     protected open fun initRecyclerView() {
         adapter = createAdapter().apply {
             stateRestorationPolicy = PREVENT_WHEN_EMPTY

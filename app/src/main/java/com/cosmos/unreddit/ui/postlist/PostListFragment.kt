@@ -30,14 +30,12 @@ import com.cosmos.unreddit.util.DateUtil
 import com.cosmos.unreddit.util.extension.applyMarginWindowInsets
 import com.cosmos.unreddit.util.extension.applyWindowInsets
 import com.cosmos.unreddit.util.extension.betterSmoothScrollToPosition
-import com.cosmos.unreddit.util.extension.clearNavigationListener
 import com.cosmos.unreddit.util.extension.clearSortingListener
 import com.cosmos.unreddit.util.extension.clearWindowInsetsListener
 import com.cosmos.unreddit.util.extension.safeInsets
 import com.cosmos.unreddit.util.extension.getFloatValue
 import com.cosmos.unreddit.util.extension.launchRepeat
 import com.cosmos.unreddit.util.extension.onRefreshFromNetwork
-import com.cosmos.unreddit.util.extension.setNavigationListener
 import com.cosmos.unreddit.util.extension.setSortingListener
 import com.google.android.material.appbar.AppBarLayout
 import dagger.hilt.android.AndroidEntryPoint
@@ -280,10 +278,6 @@ class PostListFragment : BaseFragment(), PullToRefreshLayout.OnRefreshListener {
 
     private fun initResultListener() {
         setSortingListener { sorting -> sorting?.let { viewModel.setSorting(it) } }
-
-        setNavigationListener { showNavigation ->
-            uiViewModel.setNavigationVisibility(showNavigation && onOffsetChangedListener.visible)
-        }
     }
 
     fun scrollToTop() {
@@ -339,7 +333,6 @@ class PostListFragment : BaseFragment(), PullToRefreshLayout.OnRefreshListener {
     override fun onStop() {
         super.onStop()
         clearSortingListener()
-        clearNavigationListener()
     }
 
     override fun onDestroyView() {

@@ -36,6 +36,11 @@
             app:argType="com.cosmos.unreddit.data.model.MediaType"/>
     </action>
 
+    <!-- Arguments come from PostDetailsFragment.open(); deep links go to the post graph directly. -->
+    <action
+        android:id="@+id/openPost"
+        app:destination="@id/post" />
+
     <action
         android:id="@+id/openSubreddit"
         app:destination="@id/subreddit">

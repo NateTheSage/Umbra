@@ -69,17 +69,7 @@ class ProfileSavedFragment : ListFragment<ProfileSavedAdapter>(),
     }
 
     override fun onClick(comment: Comment.CommentEntity) {
-        activity?.currentNavigationFragment
-            ?.parentFragmentManager
-            ?.beginTransaction()
-            ?.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
-            ?.add(
-                R.id.fragment_container,
-                PostDetailsFragment.newInstance(comment.permalink),
-                PostDetailsFragment.TAG
-            )
-            ?.addToBackStack(null)
-            ?.commit()
+        PostDetailsFragment.open(this, comment.permalink)
     }
 
     override fun onLongClick(comment: Comment.CommentEntity) {

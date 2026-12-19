@@ -1,5 +1,8 @@
 package com.cosmos.unreddit.ui.postdetails
 
+import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
+import androidx.navigation.NavOptions
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -74,8 +77,6 @@ class PostDetailsFragment : BaseFragment(),
         resources.getDimension(R.dimen.subreddit_content_elevation)
     }
 
-    private var isLegacyNavigation: Boolean = false
-
     private lateinit var contentPreferences: ContentPreferences
 
     /** The post shown in the header, with a counter so in-place changes (saved) show too. */
@@ -86,8 +87,6 @@ class PostDetailsFragment : BaseFragment(),
 
     private val scrollToTop = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
-    private val isOnlyPostOpen: Boolean
-        get() = parentFragmentManager.fragments.count { it is PostDetailsFragment } == 1
 
     @Inject
     lateinit var preferencesRepository: PreferencesRepository
@@ -103,7 +102,6 @@ class PostDetailsFragment : BaseFragment(),
             handleArguments()
         }
 
-        isLegacyNavigation = (args.name == null || args.id == null)
     }
 
     override fun onCreateView(
@@ -119,8 +117,6 @@ class PostDetailsFragment : BaseFragment(),
         super.onViewCreated(view, savedInstanceState)
 
         binding.layoutRoot.applyWindowInsets(bottom = false)
-
-        showNavigation(false)
 
         binding.root.addListener(this)
 
@@ -326,10 +322,6 @@ class PostDetailsFragment : BaseFragment(),
         )
     }
 
-    private fun showNavigation(show: Boolean) {
-        setFragmentResult(REQUEST_KEY_NAVIGATION, bundleOf(BUNDLE_KEY_NAVIGATION to show))
-    }
-
     private fun showMenu() {
         PopupMenu(requireContext(), binding.appBar.moreCard)
             .apply {
@@ -347,19 +339,6 @@ class PostDetailsFragment : BaseFragment(),
             }
         }
         return true
-    }
-
-    override fun onBackPressed() {
-        if (isOnlyPostOpen) {
-            showNavigation(true)
-        }
-
-        if (isLegacyNavigation) {
-            // Prevent onBackPressed event to be passed to PostDetailsFragment and show bottom nav
-            parentFragmentManager.popBackStack()
-        } else {
-            super.onBackPressed()
-        }
     }
 
     override fun onDestroyView() {
@@ -386,24 +365,29 @@ class PostDetailsFragment : BaseFragment(),
     companion object {
         const val TAG = "PostDetailsFragment"
 
-        const val REQUEST_KEY_NAVIGATION = "REQUEST_KEY_NAVIGATION"
-        const val BUNDLE_KEY_NAVIGATION = "BUNDLE_KEY_NAVIGATION"
 
         private const val KEY_POST_ENTITY = "KEY_POST_ENTITY"
 
         private const val KEY_THREAD_PERMALINK = "KEY_THREAD_PERMALINK"
 
-        @JvmStatic
-        fun newInstance(post: PostEntity) = PostDetailsFragment().apply {
-            arguments = bundleOf(
-                KEY_POST_ENTITY to post
-            )
-        }
+        private val navOptions = NavOptions.Builder()
+            .setEnterAnim(R.anim.nav_enter_anim)
+            .setExitAnim(R.anim.nav_exit_anim)
+            .setPopEnterAnim(R.anim.nav_enter_anim)
+            .setPopExitAnim(R.anim.nav_exit_anim)
+            .build()
 
-        fun newInstance(threadPermalink: String) = PostDetailsFragment().apply {
-            arguments = bundleOf(
-                KEY_THREAD_PERMALINK to threadPermalink
-            )
-        }
+        /**
+         * Opens a post through the Navigation component. Upstream added this fragment to the
+         * navigation host by hand; current Navigation rejects back-stack entries it didn't
+         * create ("unknown to the FragmentNavigator"), which crashed on every post tap.
+         */
+        fun open(from: Fragment, post: PostEntity) =
+            from.findNavController().navigate(R.id.openPost, bundleOf(KEY_POST_ENTITY to post), navOptions)
+
+        /** Opens the thread a comment belongs to (saved and user comments). */
+        fun open(from: Fragment, threadPermalink: String) =
+            from.findNavController()
+                .navigate(R.id.openPost, bundleOf(KEY_THREAD_PERMALINK to threadPermalink), navOptions)
     }
 }

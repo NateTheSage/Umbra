@@ -42,15 +42,7 @@ class UserCommentFragment : PagingListFragment<UserCommentsAdapter, Comment>(),
     }
 
     override fun onClick(comment: Comment.CommentEntity) {
-        requireActivity().supportFragmentManager.beginTransaction()
-            .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
-            .add(
-                R.id.fragment_container,
-                PostDetailsFragment.newInstance(comment.permalink),
-                PostDetailsFragment.TAG
-            )
-            .addToBackStack(null)
-            .commit()
+        PostDetailsFragment.open(this, comment.permalink)
     }
 
     override fun onLongClick(comment: Comment.CommentEntity) {

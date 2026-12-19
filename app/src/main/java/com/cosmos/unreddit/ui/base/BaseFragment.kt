@@ -73,24 +73,7 @@ open class BaseFragment : Fragment(), PostListAdapter.PostClickListener,
     }
 
     override fun onClick(post: PostEntity) {
-        onClick(parentFragmentManager, post)
-    }
-
-    protected open fun onClick(fragmentManager: FragmentManager, post: PostEntity) {
-        fragmentManager.beginTransaction()
-            .setCustomAnimations(
-                R.anim.nav_enter_anim,
-                R.anim.nav_exit_anim,
-                R.anim.nav_enter_anim,
-                R.anim.nav_exit_anim
-            )
-            .add(
-                R.id.fragment_container,
-                PostDetailsFragment.newInstance(post),
-                PostDetailsFragment.TAG
-            )
-            .addToBackStack(null)
-            .commit()
+        PostDetailsFragment.open(this, post)
     }
 
     override fun onLongClick(post: PostEntity) {

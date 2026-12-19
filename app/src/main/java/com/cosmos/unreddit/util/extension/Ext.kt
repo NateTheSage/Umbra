@@ -98,17 +98,6 @@ fun Fragment.clearCommentListener() {
     childFragmentManager.clearFragmentResultListener(CommentMenuFragment.REQUEST_KEY_COMMENT)
 }
 
-fun Fragment.setNavigationListener(result: (Boolean) -> Unit) {
-    setFragmentResultListener(PostDetailsFragment.REQUEST_KEY_NAVIGATION) { _, bundle ->
-        val showNavigation = bundle.getBoolean(PostDetailsFragment.BUNDLE_KEY_NAVIGATION)
-        result(showNavigation)
-    }
-}
-
-fun Fragment.clearNavigationListener() {
-    clearFragmentResultListener(PostDetailsFragment.REQUEST_KEY_NAVIGATION)
-}
-
 fun Fragment.openExternalLink(url: String) {
     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
 
