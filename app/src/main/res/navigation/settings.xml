@@ -29,8 +29,7 @@
 
     <fragment
         android:id="@+id/sourcesFragment"
-        android:name="com.cosmos.unreddit.ui.sources.SourcesFragment"
-        tools:layout="@layout/fragment_sources"/>
+        android:name="com.cosmos.unreddit.ui.sources.SourcesFragment"/>
 
     <fragment
         android:id="@+id/aboutFragment"

@@ -1,20 +1,26 @@
 package com.cosmos.unreddit.ui.sources
 
 import android.app.Application
-import android.view.LayoutInflater
-import androidx.appcompat.view.ContextThemeWrapper
-import androidx.test.core.app.ApplicationProvider
-import com.cosmos.unreddit.R
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.cosmos.unreddit.ui.compose.theme.StealthTheme
 import com.cosmos.unreddit.data.model.preferences.DataPreferences.RedditSource
 import com.cosmos.unreddit.data.remote.api.reddit.oauth.RateLimitTracker
 import com.cosmos.unreddit.data.remote.api.reddit.source.SourceDiagnostics
 import com.cosmos.unreddit.data.remote.api.reddit.source.SourceKind
 import com.cosmos.unreddit.data.remote.api.redlib.RedlibInstances
-import com.cosmos.unreddit.databinding.FragmentSourcesBinding
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -86,12 +92,33 @@ class SourcesReportTest {
         assertFalse(report, report.contains("device"))
     }
 
+    @get:Rule
+    val compose = createComposeRule()
+
     @Test
-    fun screenInflates() {
-        val context = ContextThemeWrapper(ApplicationProvider.getApplicationContext(), R.style.AppTheme)
-        val binding = FragmentSourcesBinding.inflate(LayoutInflater.from(context))
-        assertNotNull(binding.switchLegacy)
-        assertNotNull(binding.buttonResetIdentity)
-        assertNotNull(binding.appBar.label)
+    fun screenShowsControlsAndReportsTaps() {
+        val calls = mutableListOf<String>()
+        val actions = object : SourcesActions {
+            override fun onBack() { calls += "back" }
+            override fun onLegacyInAutoChange(enabled: Boolean) { calls += "legacy=$enabled" }
+            override fun onScraperInAutoChange(enabled: Boolean) { calls += "scraper=$enabled" }
+            override fun onChooseRotation() { calls += "rotation" }
+            override fun onResetIdentity() { calls += "reset" }
+            override fun onCopyReport() { calls += "copy" }
+            override fun onCopyCrashLog() { calls += "crash" }
+            override fun onClearLog() { calls += "clear" }
+        }
+        compose.setContent {
+            StealthTheme { SourcesScreen(snapshot = snapshot, hasCrashLog = false, actions = actions) }
+        }
+
+        compose.onNodeWithText("Use Reddit's public JSON pages").assertIsOff().performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("RESET DEVICE IDENTITY").performScrollTo().performClick()
+        compose.onNodeWithText("COPY REPORT").performScrollTo().performClick()
+        // No crash log saved: no button for it.
+        compose.onAllNodesWithText("COPY LAST CRASH LOG").assertCountEquals(0)
+
+        assertEquals(listOf("legacy=true", "back", "reset", "copy"), calls)
     }
 }

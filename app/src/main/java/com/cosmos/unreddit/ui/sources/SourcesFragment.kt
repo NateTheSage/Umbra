@@ -9,25 +9,20 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.core.view.isVisible
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.fragment.app.viewModels
-import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cosmos.unreddit.R
-import com.cosmos.unreddit.databinding.FragmentSourcesBinding
 import com.cosmos.unreddit.ui.base.BaseFragment
+import com.cosmos.unreddit.ui.compose.composeScreen
 import com.cosmos.unreddit.util.CrashLogs
-import com.cosmos.unreddit.util.extension.applyWindowInsets
-import com.cosmos.unreddit.util.extension.launchRepeat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.filterNotNull
 
 /** Settings → Sources & diagnostics. */
 @AndroidEntryPoint
 class SourcesFragment : BaseFragment() {
-
-    private var _binding: FragmentSourcesBinding? = null
-    private val binding get() = _binding!!
 
     private val sourcesViewModel: SourcesViewModel by viewModels()
 
@@ -35,51 +30,24 @@ class SourcesFragment : BaseFragment() {
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View {
-        _binding = FragmentSourcesBinding.inflate(inflater, container, false)
-        return binding.root
+    ): View = composeScreen {
+        val snapshot by sourcesViewModel.snapshot.collectAsStateWithLifecycle()
+        val hasCrashLog = remember { CrashLogs.latest(requireContext()) != null }
+        SourcesScreen(snapshot = snapshot, hasCrashLog = hasCrashLog, actions = actions)
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
+    // The screen pads for the system bars itself.
+    override fun applyInsets(view: View) = Unit
 
-        binding.appBar.run {
-            label.setText(R.string.fragment_sources_label)
-            backCard.setOnClickListener { onBackPressed() }
-        }
-        binding.scroll.applyWindowInsets(left = false, top = false, right = false)
-
-        binding.switchLegacy.setOnCheckedChangeListener { button, checked ->
-            if (button.isPressed) sourcesViewModel.setLegacyInAuto(checked)
-        }
-        binding.switchScraper.setOnCheckedChangeListener { button, checked ->
-            if (button.isPressed) sourcesViewModel.setScraperInAuto(checked)
-        }
-        binding.buttonResetIdentity.setOnClickListener { confirmReset() }
-        binding.textRotation.setOnClickListener { chooseRotation() }
-        binding.buttonClear.setOnClickListener { sourcesViewModel.clearLog() }
-        binding.buttonCopy.setOnClickListener { copyReport() }
-        binding.buttonCopyCrash.isVisible = CrashLogs.latest(requireContext()) != null
-        binding.buttonCopyCrash.setOnClickListener { copyCrashLog() }
-
-        launchRepeat(Lifecycle.State.STARTED) {
-            sourcesViewModel.snapshot.filterNotNull().collect { snapshot ->
-                binding.textStatus.text = SourcesReport.status(snapshot)
-                binding.textLog.text = SourcesReport.log(snapshot)
-                binding.switchLegacy.isChecked = snapshot.legacyInAuto
-                binding.switchScraper.isChecked = snapshot.scraperInAuto
-                binding.textRotation.text = getString(
-                    R.string.sources_identity_rotation,
-                    getString(rotationLabel(snapshot.identityRotationDays))
-                )
-            }
-        }
-    }
-
-    private fun rotationLabel(days: Int) = when (days) {
-        7 -> R.string.sources_identity_rotation_weekly
-        30 -> R.string.sources_identity_rotation_monthly
-        else -> R.string.sources_identity_rotation_never
+    private val actions = object : SourcesActions {
+        override fun onBack() = onBackPressed()
+        override fun onLegacyInAutoChange(enabled: Boolean) = sourcesViewModel.setLegacyInAuto(enabled)
+        override fun onScraperInAutoChange(enabled: Boolean) = sourcesViewModel.setScraperInAuto(enabled)
+        override fun onChooseRotation() = chooseRotation()
+        override fun onResetIdentity() = confirmReset()
+        override fun onCopyReport() = copyReport()
+        override fun onCopyCrashLog() = copyCrashLog()
+        override fun onClearLog() = sourcesViewModel.clearLog()
     }
 
     private fun chooseRotation() {
@@ -127,10 +95,5 @@ class SourcesFragment : BaseFragment() {
     private fun copyCrashLog() {
         val log = CrashLogs.latest(requireContext())?.readText() ?: return
         copy("Stealth crash log", log)
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
     }
 }

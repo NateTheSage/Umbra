@@ -9,71 +9,46 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.addCallback
 import androidx.annotation.StringRes
-import androidx.core.view.children
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
-import androidx.preference.Preference
-import androidx.preference.PreferenceFragmentCompat
-import androidx.preference.SwitchPreferenceCompat
-import androidx.recyclerview.widget.RecyclerView
 import coil3.SingletonImageLoader
 import com.cosmos.unreddit.R
-import com.cosmos.unreddit.data.model.preferences.ContentPreferences.PreferencesKeys
-import com.cosmos.unreddit.data.model.preferences.DataPreferences
 import com.cosmos.unreddit.data.model.preferences.DataPreferences.RedditSource
 import com.cosmos.unreddit.data.model.preferences.UiPreferences
 import com.cosmos.unreddit.data.remote.ProxyConfig
 import com.cosmos.unreddit.data.remote.api.redlib.RedlibInstances
 import com.cosmos.unreddit.databinding.DialogRedlibInstancesBinding
-import com.cosmos.unreddit.databinding.LayoutPreferenceListBinding
+import com.cosmos.unreddit.ui.compose.composeScreen
 import com.cosmos.unreddit.ui.policydisclaimer.PolicyDisclaimerDialogFragment
 import com.cosmos.unreddit.util.DynamicTheme
 import com.cosmos.unreddit.util.ExoPlayerHelper
-import com.cosmos.unreddit.util.extension.applyWindowInsets
 import com.cosmos.unreddit.util.extension.getNavOptions
 import com.cosmos.unreddit.util.extension.latest
-import com.cosmos.unreddit.util.extension.launchRepeat
 import com.cosmos.unreddit.util.extension.unredditApplication
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
 
+/** Settings. The screen is [SettingsScreen]; this fragment owns its dialogs and navigation. */
 @AndroidEntryPoint
-class PreferencesFragment : PreferenceFragmentCompat() {
-
-    private var _binding: LayoutPreferenceListBinding? = null
-    private val binding get() = _binding!!
+class PreferencesFragment : Fragment() {
 
     private val viewModel: PreferencesViewModel by activityViewModels()
-
-    private var nightModePreference: Preference? = null
-    private var leftHandedModePreference: SwitchPreferenceCompat? = null
-    private var showNsfwPreference: SwitchPreferenceCompat? = null
-    private var showNsfwPreviewPreference: SwitchPreferenceCompat? = null
-    private var showSpoilerPreviewPreference: SwitchPreferenceCompat? = null
-    private var backupPreference: Preference? = null
-    private var sourcePreference: Preference? = null
-    private var redlibPreference: Preference? = null
-    private var proxyPreference: Preference? = null
-    private var textScalePreference: Preference? = null
-    private var secureScreenPreference: SwitchPreferenceCompat? = null
-    private var dynamicColorPreference: SwitchPreferenceCompat? = null
-    private var rememberReadPreference: SwitchPreferenceCompat? = null
-    private var redlibInAutoPreference: SwitchPreferenceCompat? = null
-    private var imagesViaRedlibPreference: SwitchPreferenceCompat? = null
-    private var videosViaRedlibPreference: SwitchPreferenceCompat? = null
-    private var privacyEnhancerPreference: Preference? = null
-    private var aboutPreference: Preference? = null
-    private var policyDisclaimerPreference: Preference? = null
 
     private val navOptions: NavOptions by lazy { getNavOptions() }
 
@@ -86,337 +61,140 @@ class PreferencesFragment : PreferenceFragmentCompat() {
         }
     }
 
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        setPreferencesFromResource(R.xml.preferences, rootKey)
-        initPreferences()
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View = composeScreen {
+        SettingsScreen(state = settingsState(), actions = actions)
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        view.applyWindowInsets(bottom = false)
+    /** The screen's state, from the stored preferences. */
+    @Composable
+    private fun settingsState(): SettingsState {
+        val nightMode by viewModel.nightMode.collectAsStateWithLifecycle(null)
+        val leftHandedMode by viewModel.leftHandedMode.collectAsStateWithLifecycle(false)
+        val textScale by viewModel.textScale.collectAsStateWithLifecycle(null)
+        val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle(false)
+        val showNsfw by viewModel.showNsfw.collectAsStateWithLifecycle(false)
+        val showNsfwPreview by viewModel.showNsfwPreview.collectAsStateWithLifecycle(false)
+        val showSpoilerPreview by viewModel.showSpoilerPreview.collectAsStateWithLifecycle(false)
+        val rememberRead by viewModel.rememberRead.collectAsStateWithLifecycle(false)
+        val secureScreen by viewModel.secureScreen.collectAsStateWithLifecycle(false)
+        val redditSource by viewModel.redditSource.collectAsStateWithLifecycle(null)
+        val proxy by viewModel.proxy.collectAsStateWithLifecycle(null)
+        val privacyEnhancer by viewModel.privacyEnhancerEnabled.collectAsStateWithLifecycle(null)
+        val redlibInstances by viewModel.redlibInstances.collectAsStateWithLifecycle(null)
+        val redlibInAuto by viewModel.redlibInAuto.collectAsStateWithLifecycle(false)
+        val imagesViaRedlib by viewModel.imagesViaRedlib.collectAsStateWithLifecycle(false)
+        val videosViaRedlib by viewModel.videosViaRedlib.collectAsStateWithLifecycle(false)
 
-        _binding = LayoutPreferenceListBinding.bind(view)
-
-        // Retrieve the preference list to configure the RecyclerView
-        val list = binding.listContainer.children.find { it is RecyclerView } as RecyclerView?
-        list?.apply {
-            applyWindowInsets(left = false, top = false, right = false)
-            isVerticalScrollBarEnabled = false
-            clipToPadding = false
-        }
-
-        bindViewModel()
+        val instances = redlibInstances?.let(RedlibInstances::parseList)
+        return SettingsState(
+            nightModeSummary = nightMode?.let(UiPreferences.NightMode::asIndex)?.let { index ->
+                stringArrayResource(R.array.pref_night_mode_labels).getOrNull(index)
+            },
+            leftHandedMode = leftHandedMode,
+            textScaleSummary = textScale?.let { stringResource(textScaleLabel(it)) },
+            dynamicColorAvailable = DynamicTheme.isAvailable,
+            dynamicColor = dynamicColor,
+            showNsfw = showNsfw,
+            showNsfwPreview = showNsfwPreview,
+            showSpoilerPreview = showSpoilerPreview,
+            rememberRead = rememberRead,
+            secureScreen = secureScreen,
+            redditSourceSummary = redditSource?.let { stringResource(RedditSource.fromValue(it).label) },
+            proxySummary = proxy?.let { proxySummary(ProxyConfig.parse(it)) },
+            privacyEnhancerSummary = privacyEnhancer?.let {
+                stringResource(
+                    if (it) R.string.preference_privacy_enhancer_enabled
+                    else R.string.preference_privacy_enhancer_disabled
+                )
+            },
+            redlibSummary = instances?.let {
+                if (it.isEmpty()) {
+                    stringResource(R.string.preference_redlib_instances_none)
+                } else {
+                    it.joinToString(", ") { instance -> instance.host }
+                }
+            },
+            hasRedlibInstance = !instances.isNullOrEmpty(),
+            redlibInAuto = redlibInAuto,
+            imagesViaRedlib = imagesViaRedlib,
+            videosViaRedlib = videosViaRedlib
+        )
     }
 
-    private fun initPreferences() {
-        nightModePreference = findPreference<Preference>(
-            UiPreferences.PreferencesKeys.NIGHT_MODE.name
-        )?.apply {
-            setOnPreferenceClickListener {
-                viewModel.nightMode.latest?.let { mode ->
-                    UiPreferences.NightMode.asIndex(mode)?.let { index ->
-                        showNightModeDialog(index)
-                    }
-                }
-                true
+    private fun proxySummary(config: ProxyConfig): String = when {
+        config.type == ProxyConfig.Type.NONE -> getString(R.string.preference_proxy_none)
+        config == ProxyConfig.ORBOT -> getString(R.string.preference_proxy_orbot)
+        else -> "${proxyLabel(config.type)}: ${config.host}:${config.port}"
+    }
+
+    private val actions = object : SettingsActions {
+        override fun onNightMode() {
+            viewModel.nightMode.latest?.let { mode ->
+                UiPreferences.NightMode.asIndex(mode)?.let(::showNightModeDialog)
             }
         }
 
-        leftHandedModePreference = findPreference<SwitchPreferenceCompat>(
-            UiPreferences.PreferencesKeys.LEFT_HANDED_MODE.name
-        )?.apply {
-            setOnPreferenceChangeListener { _, newValue ->
-                viewModel.setLeftHandedMode(newValue as Boolean)
-                true
+        override fun onLeftHandedMode(enabled: Boolean) = viewModel.setLeftHandedMode(enabled)
+
+        override fun onTextScale() = showTextScaleDialog()
+
+        override fun onDynamicColor(enabled: Boolean) {
+            viewModel.setDynamicColor(enabled) {
+                unredditApplication?.dynamicColor = enabled
+                activity?.recreate()
             }
         }
 
-        showNsfwPreference = findPreference<SwitchPreferenceCompat>(
-            PreferencesKeys.SHOW_NSFW.name
-        )?.apply {
-            setOnPreferenceChangeListener { _, newValue ->
-                viewModel.setShowNsfw(newValue as Boolean)
-                true
+        override fun onShowNsfw(enabled: Boolean) = viewModel.setShowNsfw(enabled)
+
+        override fun onShowNsfwPreview(enabled: Boolean) = viewModel.setShowNsfwPreview(enabled)
+
+        override fun onShowSpoilerPreview(enabled: Boolean) = viewModel.setShowSpoilerPreview(enabled)
+
+        override fun onRememberRead(enabled: Boolean) = viewModel.setRememberRead(enabled)
+
+        override fun onSecureScreen(enabled: Boolean) {
+            viewModel.setSecureScreen(enabled) {
+                unredditApplication?.secureScreen = enabled
+                activity?.recreate()
             }
         }
 
-        showNsfwPreviewPreference = findPreference<SwitchPreferenceCompat>(
-            PreferencesKeys.SHOW_NSFW_PREVIEW.name
-        )?.apply {
-            setOnPreferenceChangeListener { _, newValue ->
-                viewModel.setShowNsfwPreview(newValue as Boolean)
-                true
+        override fun onClearData() = confirmClearData()
+
+        override fun onRedditSource() {
+            viewModel.redditSource.latest?.let { source ->
+                showRedditSourceDialog(RedditSource.fromValue(source))
             }
         }
 
-        showSpoilerPreviewPreference = findPreference<SwitchPreferenceCompat>(
-            PreferencesKeys.SHOW_SPOILER_PREVIEW.name
-        )?.apply {
-            setOnPreferenceChangeListener { _, newValue ->
-                viewModel.setShowSpoilerPreview(newValue as Boolean)
-                true
-            }
-        }
+        override fun onOpenLinks() = openLinkSettings()
 
-        backupPreference = findPreference<Preference>("backup")?.apply {
-            setOnPreferenceClickListener {
-                openBackup()
-                true
-            }
-        }
+        override fun onProxy() = showProxyDialog()
 
-        sourcePreference = findPreference<Preference?>(
-            DataPreferences.PreferencesKeys.REDDIT_SOURCE.name
-        )?.apply {
-            setOnPreferenceClickListener {
-                viewModel.redditSource.latest?.let { source ->
-                    showRedditSourceDialog(RedditSource.fromValue(source))
-                }
-                true
-            }
-        }
-
-        redlibPreference = findPreference<Preference?>(
-            DataPreferences.PreferencesKeys.REDLIB_INSTANCES.name
-        )?.apply {
-            setOnPreferenceClickListener {
-                showRedlibInstancesDialog()
-                true
-            }
-        }
-
-        redlibInAutoPreference = findPreference<SwitchPreferenceCompat>(
-            DataPreferences.PreferencesKeys.REDLIB_IN_AUTO.name
-        )?.apply {
-            setOnPreferenceChangeListener { _, newValue ->
-                viewModel.setRedlibInAuto(newValue as Boolean)
-                true
-            }
-        }
-
-        imagesViaRedlibPreference = findPreference<SwitchPreferenceCompat>(
-            DataPreferences.PreferencesKeys.IMAGES_VIA_REDLIB.name
-        )?.apply {
-            setOnPreferenceChangeListener { _, newValue ->
-                viewModel.setImagesViaRedlib(newValue as Boolean)
-                true
-            }
-        }
-
-        videosViaRedlibPreference = findPreference<SwitchPreferenceCompat>(
-            DataPreferences.PreferencesKeys.VIDEOS_VIA_REDLIB.name
-        )?.apply {
-            setOnPreferenceChangeListener { _, newValue ->
-                viewModel.setVideosViaRedlib(newValue as Boolean)
-                true
-            }
-        }
-
-        textScalePreference = findPreference<Preference>(UiPreferences.PreferencesKeys.TEXT_SCALE.name)?.apply {
-            setOnPreferenceClickListener {
-                showTextScaleDialog()
-                true
-            }
-        }
-
-        dynamicColorPreference = findPreference<SwitchPreferenceCompat>(
-            UiPreferences.PreferencesKeys.DYNAMIC_COLOR.name
-        )?.apply {
-            // Wallpaper colors need Android 12; older devices don't see the option.
-            isVisible = DynamicTheme.isAvailable
-            setOnPreferenceChangeListener { _, newValue ->
-                val enabled = newValue as Boolean
-                viewModel.setDynamicColor(enabled) {
-                    unredditApplication?.dynamicColor = enabled
-                    activity?.recreate()
-                }
-                true
-            }
-        }
-
-        secureScreenPreference = findPreference<SwitchPreferenceCompat>(
-            UiPreferences.PreferencesKeys.SECURE_SCREEN.name
-        )?.apply {
-            setOnPreferenceChangeListener { _, newValue ->
-                val enabled = newValue as Boolean
-                viewModel.setSecureScreen(enabled) {
-                    unredditApplication?.secureScreen = enabled
-                    activity?.recreate()
-                }
-                true
-            }
-        }
-
-        rememberReadPreference = findPreference<SwitchPreferenceCompat>(
-            UiPreferences.PreferencesKeys.REMEMBER_READ.name
-        )?.apply {
-            setOnPreferenceChangeListener { _, newValue ->
-                viewModel.setRememberRead(newValue as Boolean)
-                true
-            }
-        }
-
-        findPreference<Preference>("clear_data")?.setOnPreferenceClickListener {
-            confirmClearData()
-            true
-        }
-
-        findPreference<Preference>("open_links")?.setOnPreferenceClickListener {
-            openLinkSettings()
-            true
-        }
-
-        proxyPreference = findPreference<Preference>("proxy")?.apply {
-            setOnPreferenceClickListener {
-                showProxyDialog()
-                true
-            }
-        }
-
-        findPreference<Preference>("sources_status")?.setOnPreferenceClickListener {
+        override fun onSourcesStatus() {
             findNavController().navigate(PreferencesFragmentDirections.openSources(), navOptions)
-            true
         }
 
-        privacyEnhancerPreference = findPreference<Preference?>(
-            DataPreferences.PreferencesKeys.PRIVACY_ENHANCER.name
-        )?.apply {
-            setOnPreferenceClickListener {
-                openPrivacyEnhancer()
-                true
-            }
-        }
+        override fun onPrivacyEnhancer() = openPrivacyEnhancer()
 
-        aboutPreference = findPreference<Preference>("about")?.apply {
-            setOnPreferenceClickListener {
-                openAbout()
-                true
-            }
-        }
+        override fun onBackup() = openBackup()
 
-        policyDisclaimerPreference = findPreference<Preference>("policy_disclaimer")?.apply {
-            setOnPreferenceClickListener {
-                showPolicyDisclaimer()
-                true
-            }
-        }
-    }
+        override fun onRedlibInstances() = showRedlibInstancesDialog()
 
-    private fun bindViewModel() {
-        launchRepeat(Lifecycle.State.STARTED) {
-            launch {
-                viewModel.nightMode.collect {
-                    UiPreferences.NightMode.asIndex(it)?.let { index ->
-                        val nightModeArray =
-                            resources.getStringArray(R.array.pref_night_mode_labels)
-                        nightModePreference?.summary = nightModeArray.getOrNull(index)
-                    }
-                }
-            }
+        override fun onRedlibInAuto(enabled: Boolean) = viewModel.setRedlibInAuto(enabled)
 
-            launch {
-                viewModel.leftHandedMode.collect { leftHandedMode ->
-                    leftHandedModePreference?.isChecked = leftHandedMode
-                }
-            }
+        override fun onImagesViaRedlib(enabled: Boolean) = viewModel.setImagesViaRedlib(enabled)
 
-            launch {
-                viewModel.showNsfw.collect { showNsfw ->
-                    showNsfwPreference?.isChecked = showNsfw
-                    showNsfwPreviewPreference?.isEnabled = showNsfw
-                }
-            }
+        override fun onVideosViaRedlib(enabled: Boolean) = viewModel.setVideosViaRedlib(enabled)
 
-            launch {
-                viewModel.showNsfwPreview.collect { showNsfwPreview ->
-                    showNsfwPreviewPreference?.isChecked = showNsfwPreview
-                }
-            }
+        override fun onAbout() = openAbout()
 
-            launch {
-                viewModel.showSpoilerPreview.collect { showSpoilerPreview ->
-                    showSpoilerPreviewPreference?.isChecked = showSpoilerPreview
-                }
-            }
-
-            launch {
-                viewModel.redditSource.collect { value ->
-                    sourcePreference?.summary = getString(RedditSource.fromValue(value).label)
-                }
-            }
-
-            launch {
-                viewModel.textScale.collect { percent ->
-                    textScalePreference?.summary = getString(textScaleLabel(percent))
-                }
-            }
-
-            launch {
-                viewModel.secureScreen.collect { secureScreenPreference?.isChecked = it }
-            }
-
-            launch {
-                viewModel.dynamicColor.collect { dynamicColorPreference?.isChecked = it }
-            }
-
-            launch {
-                viewModel.rememberRead.collect { rememberReadPreference?.isChecked = it }
-            }
-
-            launch {
-                viewModel.proxy.collect { stored ->
-                    val config = ProxyConfig.parse(stored)
-                    proxyPreference?.summary = when {
-                        config.type == ProxyConfig.Type.NONE -> getString(R.string.preference_proxy_none)
-                        config == ProxyConfig.ORBOT -> getString(R.string.preference_proxy_orbot)
-                        else -> "${proxyLabel(config.type)}: ${config.host}:${config.port}"
-                    }
-                }
-            }
-
-            launch {
-                viewModel.redlibInstances.collect { stored ->
-                    val instances = RedlibInstances.parseList(stored)
-                    redlibPreference?.summary = if (instances.isEmpty()) {
-                        getString(R.string.preference_redlib_instances_none)
-                    } else {
-                        instances.joinToString(", ") { it.host }
-                    }
-                    // The switches only mean something once there is an instance to use.
-                    listOf(redlibInAutoPreference, imagesViaRedlibPreference, videosViaRedlibPreference)
-                        .forEach { preference ->
-                            preference?.isEnabled = instances.isNotEmpty()
-                            preference?.summaryOff = if (instances.isEmpty()) {
-                                getString(R.string.preference_redlib_needs_instance)
-                            } else {
-                                null
-                            }
-                        }
-                }
-            }
-
-            launch {
-                viewModel.redlibInAuto.collect { redlibInAutoPreference?.isChecked = it }
-            }
-
-            launch {
-                viewModel.imagesViaRedlib.collect { imagesViaRedlibPreference?.isChecked = it }
-            }
-
-            launch {
-                viewModel.videosViaRedlib.collect { videosViaRedlibPreference?.isChecked = it }
-            }
-
-            launch {
-                viewModel.privacyEnhancerEnabled.collect { enabled ->
-                    privacyEnhancerPreference?.summary = if (enabled) {
-                        getString(R.string.preference_privacy_enhancer_enabled)
-                    } else {
-                        getString(R.string.preference_privacy_enhancer_disabled)
-                    }
-                }
-            }
-        }
+        override fun onPolicyDisclaimer() = showPolicyDisclaimer()
     }
 
     private fun showNightModeDialog(checkedItem: Int) {
@@ -746,11 +524,6 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             PreferencesFragmentDirections.openPrivacyEnhancer(),
             navOptions
         )
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
     }
 
     companion object {
