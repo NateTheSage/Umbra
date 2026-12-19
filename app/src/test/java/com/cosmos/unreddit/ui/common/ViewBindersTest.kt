@@ -49,7 +49,7 @@ class ViewBindersTest {
             "FragmentCommentMenu", "FragmentLinkMenu", "FragmentPostMenu",
             "FragmentPrivacyEnhancerService", "FragmentProfile", "FragmentSort",
             "FragmentSubreddit", "FragmentUser", "IncludePostFlairs", "IncludePostInfo",
-            "IncludePostMetrics", "IncludePostTitle", "ItemBackupType", "ItemComment",
+            "IncludePostMetrics", "ItemBackupType", "ItemComment",
             "ItemContributor", "ItemCredit", "ItemMore", "ItemProfile", "ItemProfileHome",
             "ItemSearchSubreddit", "ItemSearchUser", "ItemSubscription", "ItemUserComment",
             "LayoutSubredditAbout", "LayoutSubredditContent"

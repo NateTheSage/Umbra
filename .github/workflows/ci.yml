@@ -36,9 +36,8 @@ jobs:
       - name: Build debug APK and run unit tests
         run: ./gradlew --no-daemon --stacktrace assembleDebug testDebugUnitTest
 
-      # Non-blocking: lint only reports missing translations (de, es) for now.
+      # Blocking: lint errors (for example a string added in English only) fail the build.
       - name: Lint
-        continue-on-error: true
         run: ./gradlew --no-daemon lintDebug
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

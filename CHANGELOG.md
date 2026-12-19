@@ -18,12 +18,14 @@ Entries below this release are Stealth's own history.
 - Optional rotation of the anonymous identity
 - Text size, "Hide content in recent apps", "Remember read posts", "Clear history and caches"
 - Wallpaper (dynamic) colors on Android 12+, off by default
+- German and Spanish translations for everything new
 
 ### Changed
 - Material 3, keeping the original look; Settings, Sources and comments rebuilt with Compose
 - Targets Android 16; edge-to-edge and predictive back
 - Tracking parameters are removed from shared and copied links
 - Teddit and Gfycat removed (both shut down)
+- The 2023 "API policy change" notice is gone
 - Privacy enhancer: current instance lists for every service; dead ones (Bibliogram, Teddit,
   Libreddit, LBRY) replaced or removed; Twitter rule also covers x.com
 - Copied diagnostics and crash logs are marked sensitive (kept out of clipboard history)

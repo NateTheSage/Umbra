@@ -42,7 +42,7 @@ jobs:
       - name: Report
         if: failure()
         env:
-          GH_TOKEN: ${{ github.token }}
+          FORGE_TOKEN: ${{ github.token }}
           CHECK: Reddit app API
           DETAIL: >-
             The anonymous app-token request or the /r/popular request failed. If the log shows
@@ -93,7 +93,7 @@ jobs:
       - name: Report
         if: failure()
         env:
-          GH_TOKEN: ${{ github.token }}
+          FORGE_TOKEN: ${{ github.token }}
           CHECK: Redlib instances
           DETAIL: >-
             Pages from at least one Redlib instance in UMBRA_REDLIB_INSTANCES could not be
@@ -132,7 +132,7 @@ jobs:
       - name: Report
         if: failure()
         env:
-          GH_TOKEN: ${{ github.token }}
+          FORGE_TOKEN: ${{ github.token }}
           CHECK: Redlib templates changed
           DETAIL: >-
             redlib-org/redlib changed templates/ after the commit in
@@ -162,7 +162,7 @@ jobs:
       - name: Report
         if: failure()
         env:
-          GH_TOKEN: ${{ github.token }}
+          FORGE_TOKEN: ${{ github.token }}
           CHECK: Dependency vulnerabilities
           DETAIL: OSV-Scanner found known vulnerabilities in a pinned dependency. See the log.
         run: .github/scripts/report-live-check.sh

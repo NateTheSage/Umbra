@@ -108,3 +108,19 @@ Then update the commit in `THIRD_PARTY_NOTICES.md`.
   scan again for new advisories. A failure opens an issue labelled `live-check` (or comments
   on the open one). Reddit often refuses GitHub's IPs, so confirm a Reddit API failure from a
   home connection before changing code.
+
+## Gitea or Forgejo
+
+The workflows also run on Gitea/Forgejo Actions. Releases and live-check issues go through
+`.github/scripts/forge.sh`, which calls the GitHub or the Gitea REST API (it detects Gitea from
+`GITEA_ACTIONS` / `FORGEJO_ACTIONS`). Differences from GitHub:
+
+- Register a runner whose labels include `ubuntu-24.04`, or change `runs-on`. Its image needs
+  `curl`, `jq` and Node (for the actions); the `catthehacker/ubuntu` images have them.
+- The emulator smoke job needs a runner with `/dev/kvm`. A container runner usually lacks it;
+  run that job on a host runner, or skip it there.
+- If the automatic token can't create releases, add a `RELEASE_TOKEN` secret (a token with
+  repository write access). The live checks use the automatic token for issues.
+- Gitea has no deployment environments, so `environment: release` doesn't protect the signing
+  secrets. Keep them as repository secrets and limit who can push tags.
+- Obtainium can follow Gitea/Forgejo releases directly.

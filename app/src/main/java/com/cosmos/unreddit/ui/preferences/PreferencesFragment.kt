@@ -33,7 +33,6 @@ import com.cosmos.unreddit.data.remote.ProxyConfig
 import com.cosmos.unreddit.data.remote.api.redlib.RedlibInstances
 import com.cosmos.unreddit.databinding.DialogRedlibInstancesBinding
 import com.cosmos.unreddit.ui.compose.composeScreen
-import com.cosmos.unreddit.ui.policydisclaimer.PolicyDisclaimerDialogFragment
 import com.cosmos.unreddit.util.DynamicTheme
 import com.cosmos.unreddit.util.ExoPlayerHelper
 import com.cosmos.unreddit.util.extension.getNavOptions
@@ -193,8 +192,6 @@ class PreferencesFragment : Fragment() {
         override fun onVideosViaRedlib(enabled: Boolean) = viewModel.setVideosViaRedlib(enabled)
 
         override fun onAbout() = openAbout()
-
-        override fun onPolicyDisclaimer() = showPolicyDisclaimer()
     }
 
     private fun showNightModeDialog(checkedItem: Int) {
@@ -513,10 +510,6 @@ class PreferencesFragment : Fragment() {
 
     private fun openAbout() {
         findNavController().navigate(PreferencesFragmentDirections.openAbout(), navOptions)
-    }
-
-    private fun showPolicyDisclaimer() {
-        PolicyDisclaimerDialogFragment.show(parentFragmentManager)
     }
 
     private fun openPrivacyEnhancer() {

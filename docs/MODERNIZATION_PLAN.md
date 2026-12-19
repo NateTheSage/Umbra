@@ -168,13 +168,13 @@ Order matters. Do each step as its own PR with the app running at the end.
 ### Phase 3: Media hosts (3–5 days)
 **Status 2026-12-18: done in code; hosts not verified live** (the environment refused v.redd.it, api.redgifs.com and api.streamable.com). Gfycat removed (saved posts keep their type; tapping one offers the Internet Archive copy). Reddit video plays from its HLS playlist (video and audio together) with the MP4 as a silent fallback and as the download. Redgifs: token renewed after 20 h or when rejected, no more empty tokens, SD when there's no HD, current user agent. Streamable: `mp4-mobile` and schemeless URLs handled; plain `streamable.com` links detected. HTTP 451 gets a "not available in your region" message. Downloads share one OkHttp client and close responses. Not done: muxing audio into downloaded Reddit videos (needs Media3 Transformer), and an Imgur fallback via a Redlib media proxy (Redlib doesn't proxy Imgur). **To verify on a device:** HLS without query parameters, Redgifs token and media fetch, Streamable response shape, and whether Imgur's UK block really answers 451.
 
-- [ ] Delete Gfycat (shut down 2023): API, models, link detection. Redirect `gfycat.com` links to the Wayback Machine or show a "media no longer available" placeholder.
-- [ ] Reddit video: DASH/HLS through Media3, with audio (prefer the HLS playlist; it fixes the old audio issues).
-- [ ] Redgifs: re-check the temporary-token flow (fixed in 2.3.1; verify still OK) and force HTTPS.
-- [ ] Imgur: HTTPS only. Handle the regional block (e.g. UK) with a clear error message and an optional fallback through the Redlib media proxy.
-- [ ] Streamable: verify the API still returns file URLs.
-- [ ] Reddit galleries, `i.redd.it`, `preview.redd.it` and `external-preview` (signed URLs; don't strip their query parameters).
-- [ ] Shared media `OkHttpClient` (fixes per-download `OkHttpClient()` in `MediaDownloadWorker`). Downloads go to MediaStore; no storage permission needed on API 29+.
+- [x] Delete Gfycat (shut down 2023): API, models, link detection. Redirect `gfycat.com` links to the Wayback Machine or show a "media no longer available" placeholder.
+- [x] Reddit video: DASH/HLS through Media3, with audio (prefer the HLS playlist; it fixes the old audio issues).
+- [x] Redgifs: re-check the temporary-token flow (fixed in 2.3.1; verify still OK) and force HTTPS.
+- [x] Imgur: HTTPS only. Handle the regional block (e.g. UK) with a clear error message and an optional fallback through the Redlib media proxy. *(Message done; no fallback: Redlib doesn't proxy Imgur.)*
+- [x] Streamable: verify the API still returns file URLs. *(Handled in code; live check still to do on a device.)*
+- [x] Reddit galleries, `i.redd.it`, `preview.redd.it` and `external-preview` (signed URLs; don't strip their query parameters).
+- [x] Shared media `OkHttpClient` (fixes per-download `OkHttpClient()` in `MediaDownloadWorker`). Downloads go to MediaStore; no storage permission needed on API 29+.
 
 ### Phase 4: Security & privacy hardening
 > Findings to fix are listed in [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md) (S-01 to S-18).
@@ -274,3 +274,10 @@ About **8–9 weeks to 1.0** for one developer. M2 alone (about 4.5 weeks in) al
 ## Rename (2026-12-19)
 
 The fork is now **Umbra**: app ID `io.github.natethesage.umbra`, version 3.0.0 (versionCode 30000; `major×10000 + minor×100 + patch`). Existing Stealth Revived test installs are a different app and need a reinstall; Stealth backups still restore. Release assets are `umbra-<version>.apk`; CI secrets and variables use the `UMBRA_` prefix. The Kotlin package stays `com.cosmos.unreddit`. The launcher icon is still Stealth's.
+
+## Pre-release cleanup (2026-12-19)
+
+- German and Spanish: the 193 missing strings are filled in (machine-drafted, marked in the files for a native speaker to review). Lint has no errors left, so the CI lint step now blocks.
+- Removed upstream's 2023 "Reddit's API policy change" snackbar and dialog. It appeared on every new install, named Stealth and pointed at the old.reddit scraper as the fix.
+- Removed the resources lint reported as unused (old post layouts, icons, colors, dimensions, the pre-Android 12 splash image, dead strings).
+- Release and live-check scripts use `.github/scripts/forge.sh` (curl + jq) instead of the `gh` CLI, so they work on GitHub and on Gitea/Forgejo. Tested against a local mock of both APIs only.

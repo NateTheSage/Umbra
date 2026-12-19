@@ -66,7 +66,6 @@ interface SettingsActions {
     fun onImagesViaRedlib(enabled: Boolean)
     fun onVideosViaRedlib(enabled: Boolean)
     fun onAbout()
-    fun onPolicyDisclaimer()
 }
 
 @Composable
@@ -271,12 +270,6 @@ private fun LazyListScope.settings(state: SettingsState, actions: SettingsAction
     category(R.string.preference_category_misc)
     entry("about") {
         PreferenceItem(title = stringResource(R.string.preference_about), onClick = actions::onAbout)
-    }
-    entry("policy_disclaimer") {
-        PreferenceItem(
-            title = stringResource(R.string.preference_policy_disclaimer),
-            onClick = actions::onPolicyDisclaimer
-        )
     }
 }
 
