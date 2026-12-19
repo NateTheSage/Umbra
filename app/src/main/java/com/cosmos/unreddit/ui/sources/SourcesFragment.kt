@@ -1,9 +1,11 @@
 package com.cosmos.unreddit.ui.sources
 
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
+import android.os.PersistableBundle
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -85,7 +87,7 @@ class SourcesFragment : BaseFragment() {
 
     private fun copy(label: String, text: String) {
         val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+        clipboard.setPrimaryClip(sensitiveClip(label, text))
         // Android 13+ shows its own confirmation.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             Toast.makeText(requireContext(), R.string.sources_report_copied, Toast.LENGTH_SHORT).show()
@@ -97,3 +99,22 @@ class SourcesFragment : BaseFragment() {
         copy("Stealth crash log", log)
     }
 }
+
+/**
+ * Plain-text clip marked sensitive, which keeps it out of the copy preview and keyboards'
+ * clipboard history (S-23). The constant is Android 13+; older keyboards that honour the flag
+ * read the same key.
+ */
+internal fun sensitiveClip(label: String, text: String): ClipData =
+    ClipData.newPlainText(label, text).apply {
+        description.extras = PersistableBundle().apply {
+            putBoolean(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    ClipDescription.EXTRA_IS_SENSITIVE
+                } else {
+                    "android.content.extra.IS_SENSITIVE"
+                },
+                true
+            )
+        }
+    }

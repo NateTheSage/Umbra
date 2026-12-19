@@ -21,6 +21,9 @@ original (new app ID). Requires Android 7.0 or later.
 - Targets Android 16; edge-to-edge and predictive back
 - Tracking parameters are removed from shared and copied links
 - Teddit and Gfycat removed (both shut down)
+- Privacy enhancer: current instance lists for every service; dead ones (Bibliogram, Teddit,
+  Libreddit, LBRY) replaced or removed; Twitter rule also covers x.com
+- Copied diagnostics and crash logs are marked sensitive (kept out of clipboard history)
 
 ### Fixed
 - Reddit videos play with sound; Redgifs and Streamable links

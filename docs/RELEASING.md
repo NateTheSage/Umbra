@@ -85,6 +85,18 @@ The release APK is reproducible: two clean builds of the same commit are byte-id
 the APK (`vcsInfo.include = false`), and dependency metadata is disabled
 (`dependenciesInfo`), so a build from a source archive matches a build from a checkout.
 
+## Privacy enhancer instances
+
+`app/src/main/res/raw/instances.json` comes from LibRedirect's instance list. Before a
+release, refresh it and review the diff (the hosts are third-party data):
+
+```bash
+curl -sSLo /tmp/libredirect.json https://raw.githubusercontent.com/libredirect/instances/main/data.json
+python3 -I scripts/update-privacy-instances.py /tmp/libredirect.json
+```
+
+Then update the commit in `THIRD_PARTY_NOTICES.md`.
+
 ## Checks that run without a release
 
 - **CI** (every push and pull request): debug build, unit tests (including the smoke test on

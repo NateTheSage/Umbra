@@ -37,8 +37,8 @@ the rest are open.
 | S-20 | Low | Navigation's deep-link extras from other apps reach the navigation host | **Hardened** (not reproduced) |
 | S-21 | Low | An invalid privacy-enhancer instance crashed every matching link tap | **Fixed** |
 | S-22 | Info | Debug builds export two test-helper activities from Compose libraries | Accepted |
-| S-23 | Info | Copied diagnostics and crash logs aren't marked sensitive on the clipboard | Open |
-| S-24 | Info | Privacy-enhancer lists point to shut-down services | Open |
+| S-23 | Info | Copied diagnostics and crash logs aren't marked sensitive on the clipboard | **Fixed** |
+| S-24 | Info | Privacy-enhancer lists point to shut-down services | **Fixed** |
 | S-18 | Info | Impersonating the official app is a terms-of-service risk | Decision recorded |
 
 ---
@@ -397,15 +397,23 @@ anything. Accepted; don't hand out debug APKs (CI keeps them as 14-day artifacts
 "Copy report" and "Copy last crash log" put text on the clipboard without
 `ClipDescription.EXTRA_IS_SENSITIVE`, so Android 13+ shows it in the copy preview and
 keyboards may keep it in clipboard history. The report is redacted; a crash log may name
-subreddits or posts. Unchanged by the refactor. Suggested: set the flag (one line each).
+subreddits or posts. Unchanged by the refactor. **Fixed:** both are copied with the flag
+(`sensitiveClip`), under the same key on Android 12 and older, where some keyboards honour
+it. Test: `SensitiveClipTest` (Android 14 and 9).
 
 ## S-24 · Info · Privacy-enhancer lists point to shut-down services
 
 The bundled `res/raw/instances.json` (upstream's) redirects Instagram to Bibliogram and
 Reddit links to Teddit or Libreddit, all shut down, plus many Nitter instances that no longer
-work. Following such a redirect fails or lands on whoever now owns the domain. Suggested:
-refresh the list or drop dead services, and point the Reddit rule at the user's Redlib
-instances instead.
+work. Following such a redirect fails or lands on whoever now owns the domain. The two
+CloudTube entries were written with `https://`, so they weren't valid hosts at all (S-21).
+**Fixed:** the lists now come from LibRedirect's maintained instance data, reduced to plain
+HTTPS hosts by `scripts/update-privacy-instances.py`. Instagram uses Kittygram and
+Proxigram, Reddit pages the app can't show go to Redlib, Wikipedia adds Wikimore, YouTube
+Music keeps Hyperpipe, Medium adds LibMedium; LBRY/Odysee is gone (no frontend left). The
+Twitter rule also matches `x.com`. `LinkRedirectorTest` checks that every bundled instance
+is a usable host. Rules a user saved earlier keep their stored host (only relevant to a
+restored backup, as the fork has its own app ID).
 
 ## Checked in the refactor, not issues
 

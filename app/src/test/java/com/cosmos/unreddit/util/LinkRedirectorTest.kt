@@ -39,7 +39,7 @@ class LinkRedirectorTest {
         val hosts = mapOf(
             "youtube" to listOf("youtube.com", "www.youtube.com", "youtu.be"),
             "youtubeMusic" to listOf("music.youtube.com"),
-            "twitter" to listOf("twitter.com", "mobile.twitter.com"),
+            "twitter" to listOf("twitter.com", "mobile.twitter.com", "x.com", "www.x.com"),
             "instagram" to listOf("instagram.com", "www.instagram.com"),
             "imgur" to listOf("imgur.com", "i.imgur.com"),
             "medium" to listOf("medium.com", "blog.medium.com"),
@@ -49,7 +49,7 @@ class LinkRedirectorTest {
             "quora" to listOf("www.quora.com"),
             "reuters" to listOf("www.reuters.com"),
             "tiktok" to listOf("www.tiktok.com"),
-            "lbry" to listOf("odysee.com")
+            "reddit" to listOf("www.reddit.com", "redd.it")
         )
         for ((service, list) in hosts) for (host in list) {
             assertEquals(host, "https://alt.example/", redirect("https://$host/", rules(only = service))?.redirect?.toString())
@@ -64,8 +64,26 @@ class LinkRedirectorTest {
             "https://evil-twitter.com/",
             "https://medium.com.evil.example/",
             "https://wikipedia.org.evil.example/",
-            "https://imgur.com.evil.example/a"
+            "https://imgur.com.evil.example/a",
+            "https://box.com/",
+            "https://x.com.evil.example/"
         ).forEach { assertNull(it, redirect(it)) }
+    }
+
+    /** S-24: every bundled instance is a plain host the redirect can move a link to. */
+    @Test
+    fun everyBundledInstanceIsAUsableHost() {
+        val instances = bundled.flatMap { service -> service.redirect.flatMap { it.instances } }
+        assert(instances.isNotEmpty())
+        for (instance in instances) {
+            val redirect = Redirect("", instance, "test", RedirectMode.ON)
+            assertEquals(
+                instance,
+                "https://$instance/a?b=c",
+                LinkRedirector.findRedirect("https://example.com/a?b=c".toHttpUrl(), mapOf(Regex("example\\.com") to redirect))
+                    ?.redirect?.toString()
+            )
+        }
     }
 
     @Test
