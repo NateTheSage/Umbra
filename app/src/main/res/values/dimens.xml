@@ -105,13 +105,11 @@
     <dimen name="flair_background_radius">4dp</dimen>
     <dimen name="flair_image_size">16dp</dimen>
 
-    <dimen name="comment_offset">8dp</dimen>
     <dimen name="comment_padding_horizontal">16dp</dimen>
     <dimen name="comment_padding_vertical">8dp</dimen>
     <dimen name="comment_icon_size">16dp</dimen>
 
     <dimen name="award_image_size">16dp</dimen>
-    <dimen name="award_overlap_margin">-8dp</dimen>
     <dimen name="award_chip_padding_vertical">2dp</dimen>
     <dimen name="award_chip_padding_vertical_post">4dp</dimen>
     <dimen name="award_chip_padding_horizontal">4dp</dimen>

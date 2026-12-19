@@ -9,7 +9,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.preferences.DataPreferences.RedditSource
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.cosmos.unreddit.data.model.Comment
+import com.cosmos.unreddit.data.model.Resource
 import com.cosmos.unreddit.ui.compose.theme.StealthTheme
+import com.cosmos.unreddit.ui.postdetails.CommentList
+import com.cosmos.unreddit.ui.postdetails.CommentListActions
+import com.cosmos.unreddit.ui.postdetails.CommentRow
+import com.cosmos.unreddit.ui.postdetails.comment
+import com.cosmos.unreddit.ui.postdetails.more
 import com.cosmos.unreddit.ui.preferences.SettingsActions
 import com.cosmos.unreddit.ui.preferences.SettingsScreen
 import com.cosmos.unreddit.ui.preferences.SettingsState
@@ -154,9 +162,41 @@ class ComposeRenderTest {
             arrayOf(SettingsActions::class.java)
         ) { _, _, _ -> null } as SettingsActions
 
+        val sampleComments: List<Comment> by lazy {
+            val deep = comment("c3", depth = 2, text = "A reply to a reply.")
+            val reply = comment("c2", depth = 1, replies = listOf(deep), text = "A reply, with its own reply below.")
+                .apply { isExpanded = true }
+            val first = comment(
+                "c1", replies = listOf(reply), author = "original_poster", isSubmitter = true,
+                text = "Top comment from the person who posted."
+            ).apply { isExpanded = true }
+            val collapsed = comment(
+                "c4", replies = listOf(comment("c5", depth = 1), comment("c6", depth = 1)),
+                text = "Collapsed: its two replies are hidden."
+            )
+            listOf(first, reply, deep, collapsed, more("m1", depth = 0, parent = "t3_post", children = listOf("a", "b", "c")))
+        }
+
+        val noCommentActions = object : CommentListActions {
+            override fun onToggle(key: String) = Unit
+            override fun onLoadMore(key: String) = Unit
+            override fun onCommentLongPress(comment: Comment.CommentEntity) = Unit
+            override fun onRetry() = Unit
+        }
+
         val screens: List<Pair<String, @Composable () -> Unit>> = listOf(
             "sources" to { SourcesScreen(snapshot = sampleSnapshot, hasCrashLog = true, actions = noActions) },
-            "settings" to { SettingsScreen(state = sampleSettings, actions = noSettingsActions) }
+            "settings" to { SettingsScreen(state = sampleSettings, actions = noSettingsActions) },
+            "comments" to {
+                CommentList(
+                    header = {},
+                    status = Resource.Success(sampleComments),
+                    rows = sampleComments.map(CommentRow::of),
+                    linkListener = null,
+                    actions = noCommentActions,
+                    state = rememberLazyListState()
+                )
+            }
         )
     }
 }

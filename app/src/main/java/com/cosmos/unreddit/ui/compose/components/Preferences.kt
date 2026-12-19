@@ -44,7 +44,7 @@ private fun PreferenceCard(
     title: String,
     summary: String?,
     enabled: Boolean,
-    interaction: Modifier,
+    interactionModifier: Modifier,
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null
 ) {
@@ -56,7 +56,7 @@ private fun PreferenceCard(
             .heightIn(min = 64.dp)
             .clip(AppShapes.card)
             .background(Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.surface, colors.card)))
-            .then(interaction)
+            .then(interactionModifier)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -92,7 +92,7 @@ fun PreferenceItem(
         title = title,
         summary = summary,
         enabled = enabled,
-        interaction = Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        interactionModifier = Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         modifier = modifier
     )
 }
@@ -115,7 +115,7 @@ fun SwitchPreferenceItem(
         title = title,
         summary = if (!checked && summaryOff != null) summaryOff else summary,
         enabled = enabled,
-        interaction = Modifier.toggleable(
+        interactionModifier = Modifier.toggleable(
             value = checked,
             enabled = enabled,
             role = Role.Switch,

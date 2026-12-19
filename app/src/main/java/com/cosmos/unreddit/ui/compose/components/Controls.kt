@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -32,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -190,12 +193,20 @@ private val TextButtonPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp
 
 /** Widget.App.Button: filled, 4dp corners, raised, all-caps label. 36dp tall, 48dp to touch. */
 @Composable
-fun AppButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun AppButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = AppShapes.small,
+    containerColor: Color = MaterialTheme.colorScheme.primary
+) {
     Button(
         onClick = onClick,
         modifier = modifier.heightIn(min = 36.dp).widthIn(min = 64.dp),
         enabled = enabled,
-        shape = AppShapes.small,
+        shape = shape,
+        colors = ButtonDefaults.buttonColors(containerColor = containerColor),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp, pressedElevation = 8.dp),
         contentPadding = ButtonPadding
     ) {
@@ -230,4 +241,17 @@ fun AppOutlinedButton(text: String, onClick: () -> Unit, modifier: Modifier = Mo
     ) {
         Text(text.uppercase(), style = AppTypography.button)
     }
+}
+
+/** ButtonStyle: the pill-shaped button in the light primary color (Retry, Next...). */
+@Composable
+fun AppPillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    AppButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        shape = RoundedCornerShape(percent = 50),
+        containerColor = StealthColors.app.primaryLight
+    )
 }

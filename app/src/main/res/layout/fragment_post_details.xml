@@ -39,17 +39,15 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"/>
 
-        <androidx.recyclerview.widget.RecyclerView
+        <!-- The post and its comments: CommentList, in Compose. -->
+        <androidx.compose.ui.platform.ComposeView
             android:id="@+id/list_comments"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@id/single_thread_layout"
-            app:layout_constraintBottom_toBottomOf="parent"
-            android:clipToPadding="false"
-            android:overScrollMode="never"
-            android:scrollbars="none"/>
+            app:layout_constraintBottom_toBottomOf="parent"/>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </com.cosmos.unreddit.ui.common.ElasticDragDismissFrameLayout>

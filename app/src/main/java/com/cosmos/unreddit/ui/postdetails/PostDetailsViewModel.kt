@@ -5,6 +5,7 @@ import com.cosmos.unreddit.data.local.mapper.CommentMapper2
 import com.cosmos.unreddit.data.local.mapper.PostMapper2
 import com.cosmos.unreddit.data.model.Comment
 import com.cosmos.unreddit.data.model.Comment.CommentEntity
+import com.cosmos.unreddit.data.model.Comment.MoreEntity
 import com.cosmos.unreddit.data.model.Resource
 import com.cosmos.unreddit.data.model.Sort
 import com.cosmos.unreddit.data.model.Sorting
@@ -16,6 +17,7 @@ import com.cosmos.unreddit.ui.base.BaseViewModel
 import com.cosmos.unreddit.util.PostUtil
 import com.cosmos.unreddit.util.extension.updateValue
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
@@ -23,7 +25,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
@@ -69,18 +72,80 @@ class PostDetailsViewModel @Inject constructor(
         }
     }.flowOn(defaultDispatcher)
 
-    val comments: Flow<Resource<List<Comment>>> = combine(
-        _comments,
-        savedCommentIds
-    ) { comments, savedIds ->
-        comments.apply {
-            if (this is Resource.Success) {
-                data.forEach { comment ->
-                    (comment as? CommentEntity)?.saved = savedIds.contains(comment.name)
-                }
+    /** Loading, error or loaded; the comments themselves are in [commentRows]. */
+    val commentsStatus: StateFlow<Resource<List<Comment>>> = _comments
+
+    /** The visible comments, in order; see [CommentTree]. Only touched on the main thread. */
+    private val tree = mutableListOf<Comment>()
+    private var savedIds: Set<String> = emptySet()
+
+    private val _commentRows = MutableStateFlow<List<CommentRow>>(emptyList())
+    val commentRows: StateFlow<List<CommentRow>> = _commentRows
+
+    init {
+        viewModelScope.launch {
+            savedCommentIds.collect { ids ->
+                savedIds = ids.toSet()
+                tree.forEach { (it as? CommentEntity)?.saved = it.name in savedIds }
+                publishComments()
             }
         }
-    }.distinctUntilChanged().flowOn(defaultDispatcher)
+    }
+
+    private fun setTree(comments: List<Comment>) {
+        tree.clear()
+        tree.addAll(comments)
+        tree.forEach { (it as? CommentEntity)?.saved = it.name in savedIds }
+        publishComments()
+    }
+
+    /** Copies the tree's mutable state into immutable rows for the UI. */
+    private fun publishComments() {
+        _commentRows.value = tree.map(CommentRow::of)
+    }
+
+    /** Expands or collapses the replies of the comment with [key]. */
+    fun toggleComment(key: String) {
+        val index = tree.indexOfFirst { CommentRow.keyOf(it) == key }
+        if (index >= 0 && CommentTree.toggle(tree, index)) publishComments()
+    }
+
+    /** Loads the next batch of the "load more" row with [key]. */
+    fun loadMoreComments(key: String) {
+        val more = tree.firstOrNull { CommentRow.keyOf(it) == key } as? MoreEntity ?: return
+        val post = (_post.value as? Resource.Success)?.data ?: return
+        if (more.isLoading) return
+
+        val children = more.more.take(CommentTree.LOAD_MORE_LIMIT).joinToString(",")
+        more.isLoading = true
+        more.isError = false
+        publishComments()
+
+        viewModelScope.launch {
+            try {
+                val fetched = repository.getMoreChildren(children, post.id)
+                    .map { commentMapper.dataToEntities(it.json.data.things, null) }
+                    .flowOn(defaultDispatcher)
+                    .first()
+                more.isLoading = false
+                // Only now drop the loaded IDs, so a failed load can be retried.
+                val (_, hasRest) = CommentTree.takeBatch(more)
+                val index = tree.indexOfFirst { it === more }
+                if (index >= 0) {
+                    CommentTree.insertLoaded(tree, index, more, fetched, hasRest, post, savedIds)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                more.isLoading = false
+                more.isError = true
+            }
+            publishComments()
+        }
+    }
+
+    /** Whether the comment with [name] is saved in the current profile. */
+    fun isCommentSaved(name: String): Boolean = name in savedIds
 
     private suspend fun getComments(list: List<Comment>, depthLimit: Int): List<Comment> =
         withContext(defaultDispatcher) {
@@ -148,7 +213,9 @@ class PostDetailsViewModel @Inject constructor(
                         getComments(list, DEPTH_LIMIT)
                     }
                     _post.value = Resource.Success(post.await())
-                    _comments.value = Resource.Success(comments.await())
+                    val loaded = comments.await()
+                    setTree(loaded)
+                    _comments.value = Resource.Success(loaded)
                 }
         }
     }
@@ -163,10 +230,6 @@ class PostDetailsViewModel @Inject constructor(
 
     fun setSingleThread(singleThread: Boolean) {
         _singleThread.updateValue(singleThread)
-    }
-
-    fun setComments(comments: List<Comment>) {
-        _comments.updateValue(Resource.Success(comments))
     }
 
     companion object {

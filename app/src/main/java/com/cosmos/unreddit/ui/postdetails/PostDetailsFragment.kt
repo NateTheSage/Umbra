@@ -6,6 +6,18 @@ import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
@@ -14,27 +26,22 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.navArgs
-import androidx.recyclerview.widget.ConcatAdapter
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
 import androidx.transition.Slide
 import androidx.transition.TransitionManager
 import com.cosmos.unreddit.R
-import com.cosmos.unreddit.data.local.mapper.CommentMapper2
+import com.cosmos.unreddit.data.model.Comment
 import com.cosmos.unreddit.data.model.Resource
 import com.cosmos.unreddit.data.model.db.PostEntity
-import com.cosmos.unreddit.data.repository.PostListRepository
+import com.cosmos.unreddit.data.model.preferences.ContentPreferences
 import com.cosmos.unreddit.data.repository.PreferencesRepository
 import com.cosmos.unreddit.databinding.FragmentPostDetailsBinding
-import com.cosmos.unreddit.di.DispatchersModule.DefaultDispatcher
-import com.cosmos.unreddit.di.DispatchersModule.MainImmediateDispatcher
+import com.cosmos.unreddit.databinding.ItemPostHeaderBinding
+import com.cosmos.unreddit.ui.compose.theme.StealthTheme
 import com.cosmos.unreddit.ui.base.BaseFragment
 import com.cosmos.unreddit.ui.commentmenu.CommentMenuFragment
 import com.cosmos.unreddit.ui.common.ElasticDragDismissFrameLayout
-import com.cosmos.unreddit.ui.loadstate.ResourceStateAdapter
 import com.cosmos.unreddit.ui.sort.SortFragment
 import com.cosmos.unreddit.util.extension.applyWindowInsets
-import com.cosmos.unreddit.util.extension.betterSmoothScrollToPosition
 import com.cosmos.unreddit.util.extension.clearCommentListener
 import com.cosmos.unreddit.util.extension.clearSortingListener
 import com.cosmos.unreddit.util.extension.launchRepeat
@@ -42,7 +49,8 @@ import com.cosmos.unreddit.util.extension.parcelable
 import com.cosmos.unreddit.util.extension.setCommentListener
 import com.cosmos.unreddit.util.extension.setSortingListener
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -68,29 +76,21 @@ class PostDetailsFragment : BaseFragment(),
 
     private var isLegacyNavigation: Boolean = false
 
-    private lateinit var postAdapter: PostAdapter
-    private lateinit var commentAdapter: CommentAdapter
-    private lateinit var resourceStateAdapter: ResourceStateAdapter
+    private lateinit var contentPreferences: ContentPreferences
+
+    /** The post shown in the header, with a counter so in-place changes (saved) show too. */
+    private val shownPost = MutableStateFlow<Pair<PostEntity, Int>?>(null)
+
+    /** The first preview image shown, kept so it doesn't reload when the full post arrives. */
+    private var headerPreview: String? = null
+
+    private val scrollToTop = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     private val isOnlyPostOpen: Boolean
         get() = parentFragmentManager.fragments.count { it is PostDetailsFragment } == 1
 
     @Inject
-    lateinit var repository: PostListRepository
-
-    @Inject
     lateinit var preferencesRepository: PreferencesRepository
-
-    @Inject
-    lateinit var commentMapper: CommentMapper2
-
-    @Inject
-    @MainImmediateDispatcher
-    lateinit var mainImmediateDispatcher: CoroutineDispatcher
-
-    @Inject
-    @DefaultDispatcher
-    lateinit var defaultDispatcher: CoroutineDispatcher
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -126,7 +126,7 @@ class PostDetailsFragment : BaseFragment(),
 
         initResultListener()
         initAppBar()
-        initRecyclerView()
+        initCommentList()
 
         val post = arguments?.parcelable<PostEntity>(KEY_POST_ENTITY)
         post?.let {
@@ -138,33 +138,66 @@ class PostDetailsFragment : BaseFragment(),
         binding.singleThreadLayout.setOnClickListener { loadFullDiscussion() }
     }
 
-    private fun initRecyclerView() {
-        val contentPreferences = runBlocking {
+    private fun initCommentList() {
+        contentPreferences = runBlocking {
             preferencesRepository.getContentPreferences().first()
         }
 
-        postAdapter = PostAdapter(contentPreferences, this, this)
-        commentAdapter = CommentAdapter(
-            requireContext(),
-            mainImmediateDispatcher,
-            defaultDispatcher,
-            repository,
-            commentMapper,
-            this
-        ) {
-            CommentMenuFragment.show(childFragmentManager, it, CommentMenuFragment.MenuType.DETAILS)
-        }.apply {
-            // Wait for data to restore adapter position
-            stateRestorationPolicy = PREVENT_WHEN_EMPTY
-        }
-        resourceStateAdapter = ResourceStateAdapter { retry() }
-
-        val concatAdapter = ConcatAdapter(postAdapter, resourceStateAdapter, commentAdapter)
         binding.listComments.apply {
-            applyWindowInsets(left = false, top = false, right = false)
-            layoutManager = LinearLayoutManager(requireContext())
-            adapter = concatAdapter
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            consumeWindowInsets = false
+            setContent {
+                StealthTheme {
+                    val post by shownPost.collectAsStateWithLifecycle()
+                    val status by viewModel.commentsStatus.collectAsStateWithLifecycle()
+                    val rows by viewModel.commentRows.collectAsStateWithLifecycle()
+                    val listState = rememberLazyListState()
+                    LaunchedEffect(listState) {
+                        scrollToTop.collect { listState.animateScrollToItem(0) }
+                    }
+                    CommentList(
+                        header = { post?.let { (entity, revision) -> PostHeaderItem(entity, revision) } },
+                        status = status,
+                        rows = rows,
+                        linkListener = this@PostDetailsFragment,
+                        actions = commentActions,
+                        state = listState,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
         }
+    }
+
+    /** The post, drawn by the existing View layout (shared with the feeds for now). */
+    @Composable
+    private fun PostHeaderItem(post: PostEntity, revision: Int) {
+        AndroidView(
+            factory = { context ->
+                val binding = ItemPostHeaderBinding.inflate(LayoutInflater.from(context), FrameLayout(context), false)
+                binding.root.tag = PostHeader(binding, contentPreferences, this, this)
+                binding.root
+            },
+            update = { view ->
+                // Read so a new revision of the same post object updates the header.
+                revision.hashCode()
+                (view.tag as PostHeader).show(post, headerPreview)
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+
+    private val commentActions = object : CommentListActions {
+        override fun onToggle(key: String) = viewModel.toggleComment(key)
+
+        override fun onLoadMore(key: String) = viewModel.loadMoreComments(key)
+
+        override fun onCommentLongPress(comment: Comment.CommentEntity) {
+            comment.saved = viewModel.isCommentSaved(comment.name)
+            CommentMenuFragment.show(childFragmentManager, comment, CommentMenuFragment.MenuType.DETAILS)
+        }
+
+        override fun onRetry() = retry()
     }
 
     private fun bindViewModel() {
@@ -189,18 +222,6 @@ class PostDetailsFragment : BaseFragment(),
             }
 
             launch {
-                viewModel.comments.collect {
-                    resourceStateAdapter.resource = it
-                    when (it) {
-                        is Resource.Success -> commentAdapter.submitList(it.data)
-                        else -> {
-                            // ignore
-                        }
-                    }
-                }
-            }
-
-            launch {
                 viewModel.sorting.collect {
                     binding.appBar.sortIcon.setSorting(it)
                 }
@@ -217,11 +238,6 @@ class PostDetailsFragment : BaseFragment(),
                 }
             }
 
-            launch {
-                viewModel.savedCommentIds.collect { savedCommentIds ->
-                    commentAdapter.savedIds = savedCommentIds
-                }
-            }
         }
     }
 
@@ -237,7 +253,7 @@ class PostDetailsFragment : BaseFragment(),
         setSortingListener { sorting ->
             sorting?.let {
                 viewModel.setSorting(sorting)
-                binding.listComments.betterSmoothScrollToPosition(0)
+                scrollToTop.tryEmit(Unit)
             }
         }
         setCommentListener { comment -> comment?.let { viewModel.toggleSaveComment(it) } }
@@ -245,8 +261,8 @@ class PostDetailsFragment : BaseFragment(),
 
     private fun bindPost(post: PostEntity, fromCache: Boolean) {
         binding.appBar.label.text = post.title
-        postAdapter.setPost(post, fromCache)
-        commentAdapter.postEntity = post
+        if (fromCache || headerPreview == null) headerPreview = post.preview
+        shownPost.value = post to ((shownPost.value?.second ?: 0) + 1)
         viewModel.insertPostInHistory(post.id)
     }
 
@@ -346,19 +362,11 @@ class PostDetailsFragment : BaseFragment(),
         }
     }
 
-    override fun onPause() {
-        super.onPause()
-
-        // Save comment hierarchy
-        viewModel.setComments(commentAdapter.currentList)
-    }
-
     override fun onDestroyView() {
         super.onDestroyView()
         clearSortingListener()
         clearCommentListener()
         _binding = null
-        commentAdapter.cleanUp()
     }
 
     override fun onDrag(
