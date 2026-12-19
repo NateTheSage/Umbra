@@ -123,4 +123,8 @@ The workflows also run on Gitea/Forgejo Actions. Releases and live-check issues 
   repository write access). The live checks use the automatic token for issues.
 - Gitea has no deployment environments, so `environment: release` doesn't protect the signing
   secrets. Keep them as repository secrets and limit who can push tags.
+- A self-hosted runner runs whatever a workflow's commit contains, and `ci.yml` runs on
+  pull requests. If the repository accepts pull requests from people you don't trust, make
+  sure fork pull requests need your approval before they run (or don't run at all), and keep
+  the runner in a container or VM with nothing else of value on it, the signing key included.
 - Obtainium can follow Gitea/Forgejo releases directly.

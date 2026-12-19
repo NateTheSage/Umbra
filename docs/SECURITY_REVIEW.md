@@ -39,6 +39,11 @@ the rest are open.
 | S-22 | Info | Debug builds export two test-helper activities from Compose libraries | Accepted |
 | S-23 | Info | Copied diagnostics and crash logs aren't marked sensitive on the clipboard | **Fixed** |
 | S-24 | Info | Privacy-enhancer lists point to shut-down services | **Fixed** |
+| S-25 | Low | Release/issue script put the forge token on curl's command line | **Fixed** |
+| S-26 | Info | Guava 33.3.1 in the APK has a deserialization advisory (not reachable) | **Fixed** |
+| S-27 | Info | Build-tool advisories would fail the OSV scan on every run | Accepted (expires) |
+| S-28 | Info | A self-hosted runner executes pull-request code | Documented |
+| S-29 | Info | About screen linked a credit over plain HTTP | **Fixed** |
 | S-18 | Info | Impersonating the official app is a terms-of-service risk | Decision recorded |
 
 ---
@@ -436,3 +441,76 @@ restored backup, as the fork has its own app ID).
 Also found while writing the smoke test (a crash, not a security issue): every post tap
 crashed under Navigation 2.10, which rejects fragments added to its host by hand. Fixed in
 `4147f9d`.
+
+---
+
+# Pre-release audit (2026-12-19)
+
+Scope: everything since the Compose audit (rename to Umbra, translations, removal of the
+2023 policy notice and unused resources, `forge.sh`), plus a fresh pass over the release APK
+and the dependency tree. Method: release-manifest and dex inspection, a source sweep for
+risky APIs, workflow review, OSV-Scanner with its offline database, and `forge.sh` run
+against a local mock of the GitHub and Gitea APIs. Still nothing run on a device.
+
+## S-25 · Low · Release/issue script put the forge token on curl's command line
+
+**Where:** `.github/scripts/forge.sh` (new in this round, before it was ever run in CI).
+
+The first version passed `-H "Authorization: token …"` as an argument. Command lines are
+visible to every process on the machine, so on a shared self-hosted runner (the planned
+Gitea setup) another job could read a token that can publish releases.
+
+**Fixed:** the header reaches curl through a process-substitution file descriptor. Checked by
+sampling `ps` during uploads: the old form showed the header, the new one doesn't.
+
+## S-26 · Info · Guava in the APK had a deserialization advisory
+
+Media3 brings Guava 33.3.1-android, affected by GHSA-xxph-c9ww-hj94 (huge allocation when
+deserializing crafted `CompactHashMap` data). The app never uses Java serialization
+(`ObjectInputStream` doesn't appear in the source), so it wasn't reachable. **Fixed** anyway:
+a constraint in `app/build.gradle.kts` raises Guava to 33.8.0-android. No other advisory
+matches a library on the release runtime classpath.
+
+## S-27 · Info · Build-tool advisories would fail the OSV scan on every run
+
+OSV-Scanner reads `gradle/verification-metadata.xml`, which also lists the Android Gradle
+Plugin's, lint's and KSP's own libraries. Eleven advisories (Bouncy Castle 1.80.2, jose4j,
+JDOM, HttpClient, commons-lang3, Okio 2, old Guava) match those, none of them on the release
+runtime classpath. They run on the build machine with our own sources and keys as input.
+**Accepted** in `osv-scanner.toml`, each with a reason and an expiry (2027-06-30) so they get
+looked at again; a newer Android Gradle Plugin is the real fix.
+
+## S-28 · Info · A self-hosted runner executes pull-request code
+
+`ci.yml` runs on pull requests. On GitHub's hosted runners that's isolated; on a homelab
+Gitea runner it means a stranger's pull request could run code on your network.
+**Documented** in `RELEASING.md`: require approval for fork pull requests (or turn them off),
+and keep the runner in a container or VM that holds nothing else of value.
+
+## S-29 · Info · About screen linked a credit over plain HTTP
+
+The Mono Icons credit opened `http://icons.mono.company/` in the browser. **Fixed:** HTTPS.
+
+## Checked in this round, not issues
+
+- Release manifest: only `MainActivity` is exported, plus AndroidX's WorkManager and
+  profile-installer components, which are guarded by system permissions. The rename changed
+  the custom broadcast actions to `io.github.natethesage.umbra.*`; the receiver stays
+  unexported. Storage permission is limited to Android 9 and older. Backup rules and the
+  network security config are unchanged.
+- Release dex: no log calls (stripped by R8), no test runner, fakes or fixtures, no Room
+  schemas. Robolectric only appears as library-internal strings.
+- Source sweep: no WebView, no custom trust managers or hostname verifiers, no
+  `Intent.parseUri`, no Java deserialization. The only SQL with string interpolation inserts
+  two constants. `SecureRandom` for backup encryption. All three PendingIntents are immutable on every
+  supported Android version.
+- Removing the policy notice leaves an unused `policy_disclaimer_shown` key in DataStore,
+  which holds nothing sensitive.
+- Translations: all placeholders match English. Strings go through `getString` or `Text`,
+  not HTML, so a translation can't inject markup.
+- Workflows: no `${{ }}` expressions inside scripts; tokens are read-only except
+  `issues: write` on the scheduled live checks and `contents: write` on the release job;
+  signing secrets are scoped to the steps that use them; checkouts don't keep credentials.
+  The Redlib-template check only reads git history from the clone and runs nothing from it.
+- `forge.sh` builds every JSON body with `jq --arg`, so titles and changelog text can't break
+  out of the request.

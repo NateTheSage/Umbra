@@ -136,6 +136,11 @@ listOf("test", "androidTest").forEach {
 }
 
 dependencies {
+    constraints {
+        // Media3 brings Guava 33.3.1, affected by GHSA-xxph-c9ww-hj94 (only reachable through
+        // Java deserialization, which the app doesn't use). Raise it so scanners stay quiet.
+        implementation(libs.guava) { because("GHSA-xxph-c9ww-hj94, fixed in 33.7.2") }
+    }
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
     // Hilt 2.61 reads Kotlin metadata only up to 2.4. Remove once a Hilt release supports

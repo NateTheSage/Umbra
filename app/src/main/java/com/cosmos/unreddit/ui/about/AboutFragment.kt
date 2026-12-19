@@ -165,7 +165,7 @@ class AboutFragment : BaseFragment() {
                     "Mono Icons",
                     "Mono Company BV",
                     "The Mono icon font is a simple, consistent open-source icon set designed to be used in a wide variety of digital products.",
-                    "http://icons.mono.company/",
+                    "https://icons.mono.company/",
                     CreditItem.Credit.LicenseType.MIT,
                     "https://github.com/mono-company/mono-icons/blob/master/LICENSE.md"
                 ),

@@ -21,11 +21,14 @@ fi
 repo="$api/repos/$GITHUB_REPOSITORY"
 
 # call METHOD URL [curl args...]: prints the response body, fails on HTTP errors.
+# The token goes to curl through a file descriptor, not its arguments, so other processes
+# on a shared runner can't read it from the process list.
 call() {
   local method=$1 url=$2
   shift 2
   curl -fsS --retry 3 --retry-all-errors -X "$method" \
-    -H "Authorization: token $FORGE_TOKEN" -H "Accept: application/json" "$@" "$url"
+    -H @<(printf 'Authorization: token %s\n' "$FORGE_TOKEN") \
+    -H "Accept: application/json" "$@" "$url"
 }
 
 json() { call "$1" "$2" -H "Content-Type: application/json" --data-binary @-; }

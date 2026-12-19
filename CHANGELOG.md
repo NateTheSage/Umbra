@@ -34,7 +34,7 @@ Entries below this release are Stealth's own history.
 - Reddit videos play with sound; Redgifs and Streamable links
 - Crash when tapping a link with a non-web address
 - Restoring a collapsed comment thread no longer drops its last reply
-- Security review findings S-01 to S-16 (see docs/SECURITY_REVIEW.md)
+- Fixes from the security reviews; each finding and its status is in docs/SECURITY_REVIEW.md
 
 # 2.3.1 - 2025/06/01
 
