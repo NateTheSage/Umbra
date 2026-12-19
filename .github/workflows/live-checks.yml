@@ -1,0 +1,168 @@
+name: Live checks
+
+# Weekly checks against things outside this repository that can break the app without any
+# change here. A failing check opens (or comments on) an issue labelled "live-check".
+on:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-checks
+  cancel-in-progress: false
+
+jobs:
+  reddit-api:
+    name: Reddit app API (anonymous token, /r/popular)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      # Reddit often refuses datacenter IPs, so a failure here may mean "GitHub's runner was
+      # blocked" rather than "the app is broken". The issue says so; check from a home network.
+      - name: Get a token and load /r/popular
+        env:
+          STEALTH_LIVE_TESTS: "1"
+        run: ./gradlew --no-daemon testDebugUnitTest --tests '*LiveRedditOAuthTest' --rerun
+
+      - name: Report
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK: Reddit app API
+          DETAIL: >-
+            The anonymous app-token request or the /r/popular request failed. If the log shows
+            HTTP 403 or 429 for every request, Reddit may only be refusing GitHub's IPs: run
+            `STEALTH_LIVE_TESTS=1 ./gradlew testDebugUnitTest --tests '*LiveRedditOAuthTest' --rerun`
+            from a home connection before changing anything.
+        run: .github/scripts/report-live-check.sh
+
+  redlib-instances:
+    name: Redlib instances
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+    env:
+      # Space-separated hosts, set as a repository variable. Most public instances refuse
+      # non-browser clients, so use instances you run or know accept scripts.
+      INSTANCES: ${{ vars.STEALTH_REDLIB_INSTANCES }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Parse live pages from each instance
+        run: |
+          if [ -z "$INSTANCES" ]; then
+            echo "::notice::Repository variable STEALTH_REDLIB_INSTANCES is not set; skipping."
+            exit 0
+          fi
+          failed=""
+          for instance in $INSTANCES; do
+            echo "::group::$instance"
+            STEALTH_REDLIB_INSTANCE="$instance" ./gradlew --no-daemon testDebugUnitTest \
+              --tests '*LiveRedlibTest' --rerun || failed="$failed $instance"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::Failed:$failed"
+            exit 1
+          fi
+
+      - name: Report
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK: Redlib instances
+          DETAIL: >-
+            Pages from at least one Redlib instance in STEALTH_REDLIB_INSTANCES could not be
+            parsed (see the log for which). Either the instance is down or blocks scripts, or
+            Redlib changed its pages and RedlibParser needs updating.
+        run: .github/scripts/report-live-check.sh
+
+  redlib-templates:
+    name: Redlib page templates unchanged
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The parser tests use hand-written copies of Redlib's templates. When upstream changes
+      # them, the fixtures (and maybe the parser) need the same change.
+      - name: Compare with the commit the fixtures were written from
+        run: |
+          known=$(cat app/src/test/resources/redlib/TEMPLATES_COMMIT)
+          git clone --quiet --filter=blob:none --no-checkout https://github.com/redlib-org/redlib "$RUNNER_TEMP/redlib"
+          cd "$RUNNER_TEMP/redlib"
+          latest=$(git log -1 --format=%H -- templates)
+          if [ "$latest" != "$known" ]; then
+            echo "::error::Redlib templates changed since $known:"
+            git log --format='%h %cs %s' "$known..$latest" -- templates
+            git diff --stat "$known" "$latest" -- templates
+            exit 1
+          fi
+          echo "Templates unchanged since $known."
+
+      - name: Report
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK: Redlib templates changed
+          DETAIL: >-
+            redlib-org/redlib changed templates/ after the commit in
+            app/src/test/resources/redlib/TEMPLATES_COMMIT. Compare the changes (listed in the
+            log) with the fixtures in that folder, update them and RedlibParser if needed, then
+            record the new commit.
+        run: .github/scripts/report-live-check.sh
+
+  dependencies:
+    name: New vulnerabilities in dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Same scan as CI, weekly, because advisories appear for code that hasn't changed.
+      - uses: google/osv-scanner-action/osv-scanner-action@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
+        with:
+          scan-args: |-
+            --lockfile=gradle/verification-metadata.xml
+
+      - name: Report
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK: Dependency vulnerabilities
+          DETAIL: OSV-Scanner found known vulnerabilities in a pinned dependency. See the log.
+        run: .github/scripts/report-live-check.sh

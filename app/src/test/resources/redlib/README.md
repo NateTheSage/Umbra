@@ -11,3 +11,7 @@ Update them when Redlib changes its templates. `LiveRedlibTest` checks a real in
 
 `search.html` wraps its results in an extra `div.search_results`, as some forks do, to check that
 listings don't depend on where posts sit in the page.
+
+`TEMPLATES_COMMIT` is the last redlib-org/redlib commit that changed `templates/` when these
+fixtures were written (2026-10-21). The weekly "Live checks" workflow opens an issue when
+Redlib's templates change after it; update the fixtures, then the commit.

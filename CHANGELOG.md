@@ -1,3 +1,33 @@
+# Unreleased - Stealth Revived
+
+First release of the Stealth Revived fork, based on Stealth 2.3.1. Installs next to the
+original (new app ID). Requires Android 7.0 or later.
+
+### Added
+- Reddit works again without an account: anonymous requests as the official Android app
+- Redlib as a fallback when Reddit limits or blocks the phone (VPNs), or as the only source
+- Separate choices for loading images and videos through Redlib
+- Sources & diagnostics screen: status of each source, rate limit, copyable report
+- A notice when the main source is down and another one answered
+- Reddit links and shared links open in the app
+- Proxy and Tor (Orbot) support, failing closed
+- Optional passphrase encryption for backups
+- Optional rotation of the anonymous identity
+- Text size, "Hide content in recent apps", "Remember read posts", "Clear history and caches"
+- Wallpaper (dynamic) colors on Android 12+, off by default
+
+### Changed
+- Material 3, keeping the original look; Settings, Sources and comments rebuilt with Compose
+- Targets Android 16; edge-to-edge and predictive back
+- Tracking parameters are removed from shared and copied links
+- Teddit and Gfycat removed (both shut down)
+
+### Fixed
+- Reddit videos play with sound; Redgifs and Streamable links
+- Crash when tapping a link with a non-web address
+- Restoring a collapsed comment thread no longer drops its last reply
+- Security review findings S-01 to S-16 (see docs/SECURITY_REVIEW.md)
+
 # 2.3.1 - 2025/06/01
 
 ### Fixed

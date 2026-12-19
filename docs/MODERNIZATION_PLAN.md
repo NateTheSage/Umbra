@@ -218,6 +218,15 @@ Step 2 (post-1.0):
 - Optional per-profile keyword/domain/user filters (the profiles feature already exists; extend it).
 
 ### Phase 6: Testing & release (ongoing; ~1 week to set up)
+**Status 2026-12-19: set up in code; the workflows have not run on GitHub yet (no repository).**
+Tests: 177 unit tests (token layer, `SourceRouter` fallback and rate-limit pauses, Redlib parser on fixtures, link safety and incoming links, backup crypto, proxy, media hosts, Compose screens and the comment tree) plus:
+- **Smoke test** (`app/src/sharedTest`): the real activity with fake sources (Hilt test module, no network), feed → post with comments → media viewer → back. The same test runs on Robolectric in every unit-test run and on an Android 14 emulator in CI. Writing it found a crash on every post tap (Navigation 2.10 rejects the fragments upstream added by hand), now fixed.
+- **Room migrations**: every path from schema 1 (rebuilt from upstream's history) to 4. The schema hasn't changed since upstream 2.3.1.
+- **Privacy-enhancer rules**: the bundled patterns match their services and no lookalike hosts.
+Weekly live checks (`live-checks.yml`): Reddit app API, Redlib instances from a repository variable, Redlib template drift against the commit the fixtures were written from (instead of fixture sets per Redlib version; the parser handles the known variations), and the dependency scan. Failures open an issue.
+Release: unit tests before signing, changelog file required (≤ 500 characters), one universal APK named `stealth-revived-<version>.apk` (native code is ~70 KB, so no per-ABI split), the R8 mapping, and checksums. `CHANGELOG.md` and the versionCode 24 notes describe the fork's first release.
+Not done: running the workflows on GitHub, choosing the version number scheme and the final app ID/name before the first public tag.
+
 - Unit tests: token providers (mock web server), `SourceRouter` fallback, rate-limit logic, URL validator, privacy-enhancer rules.
 - Redlib parser tests on stored HTML fixtures, one set per supported Redlib version. A scheduled CI job (weekly) fetches live pages from a few instances and opens an issue when parsing fails.
 - Reddit OAuth contract test (scheduled, live, allowed to fail): gets a token, loads `/r/popular`, and reports. It catches Reddit-side changes early.

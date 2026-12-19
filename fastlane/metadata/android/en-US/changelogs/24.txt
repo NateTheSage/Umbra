@@ -1,5 +1,12 @@
-First release of the Stealth Revived fork, based on Stealth 2.3.1.
+First release of Stealth Revived, based on Stealth 2.3.1.
 
-Changed
-- New app ID and name, so it installs next to the original Stealth
-- About page no longer links to the original developer's contact details
+- Reddit works again without an account
+- Redlib fallback when Reddit blocks or limits you, or Redlib only
+- Proxy and Tor support; encrypted backups
+- Sources & diagnostics screen
+- Reddit links open in the app
+- Material 3, optional wallpaper colors, text size
+- Reddit video sound, Redgifs and Streamable fixed
+- Security fixes (docs/SECURITY_REVIEW.md)
+
+Installs next to the original Stealth. Android 7.0+.
