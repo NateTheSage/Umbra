@@ -313,6 +313,8 @@
     <string name="error_refused_vpn">Estás usando una VPN, y Reddit bloquea muchas direcciones de VPN. Excluí Umbra de la VPN (túnel dividido) o apagala, y reintentá.</string>
     <string name="error_rate_limited_vpn_add_redlib">Estás usando una VPN: su dirección la comparten muchas personas, así que Reddit la limita antes. Excluí Umbra de la VPN, esperá unos minutos o agregá una instancia de Redlib en Preferencias › Instancias de Redlib.</string>
     <string name="error_rate_limited_vpn">Estás usando una VPN: su dirección la comparten muchas personas, así que Reddit la limita antes. Excluí Umbra de la VPN o esperá unos minutos.</string>
+    <string name="error_refused_redlib_off">Redlib podría cargarlo, pero está desactivado para el modo Automático. Activá Preferencias › Usar Redlib como alternativa (tenés que haber agregado una instancia).</string>
+    <string name="error_rate_limited_redlib_off">Esperá unos minutos, o activá Preferencias › Usar Redlib como alternativa para que Redlib cargue mientras tanto.</string>
     <string name="error_rate_limited_title">Reddit está limitando las solicitudes</string>
     <string name="error_rate_limited_detail">Esperá unos minutos y reintentá.</string>
     <string name="error_rate_limited_add_redlib">Esperá unos minutos y reintentá. Una instancia de Redlib, agregada en Preferencias › Instancias de Redlib, puede cargar mientras tanto.</string>

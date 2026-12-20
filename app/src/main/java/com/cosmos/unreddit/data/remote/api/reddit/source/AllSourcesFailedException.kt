@@ -13,7 +13,9 @@ import java.io.IOException
 class AllSourcesFailedException(
     val operation: String,
     val attempts: List<Attempt>,
-    cause: Throwable?
+    cause: Throwable?,
+    /** Automatic mode, with "Use Redlib as a fallback" switched off. */
+    val redlibTurnedOff: Boolean = false
 ) : IOException("No source could load $operation", cause) {
 
     /** [reason] is null when the source was skipped because it can't do this. */

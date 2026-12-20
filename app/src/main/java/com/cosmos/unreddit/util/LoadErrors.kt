@@ -39,6 +39,7 @@ object LoadErrors {
     private fun summary(error: AllSourcesFailedException, onVpn: Boolean): LoadErrorMessage {
         val kinds = error.failures.mapNotNull { it.reason }.toSet()
         val redlibHint = when {
+            error.redlibTurnedOff -> RedlibHint.TURNED_OFF
             error.redlibNotSetUp -> RedlibHint.NOT_SET_UP
             error.redlibFailed -> RedlibHint.FAILED
             else -> RedlibHint.NONE
@@ -63,7 +64,7 @@ object LoadErrors {
         return forKind(kind, redlibHint, onVpn)
     }
 
-    private enum class RedlibHint { NOT_SET_UP, FAILED, NONE }
+    private enum class RedlibHint { NOT_SET_UP, TURNED_OFF, FAILED, NONE }
 
     private fun forKind(kind: FailureKind, redlibHint: RedlibHint?, onVpn: Boolean): LoadErrorMessage = when (kind) {
         FailureKind.REFUSED -> LoadErrorMessage(
@@ -71,6 +72,7 @@ object LoadErrors {
             when {
                 // Redlib was tried: its failure is the more useful thing to say.
                 redlibHint == RedlibHint.FAILED -> R.string.error_refused_redlib_failed
+                redlibHint == RedlibHint.TURNED_OFF -> R.string.error_refused_redlib_off
                 redlibHint == RedlibHint.NOT_SET_UP && onVpn -> R.string.error_refused_vpn_add_redlib
                 redlibHint == RedlibHint.NOT_SET_UP -> R.string.error_refused_add_redlib
                 onVpn -> R.string.error_refused_vpn
@@ -80,6 +82,7 @@ object LoadErrors {
         FailureKind.RATE_LIMITED -> LoadErrorMessage(
             R.string.error_rate_limited_title,
             when {
+                redlibHint == RedlibHint.TURNED_OFF -> R.string.error_rate_limited_redlib_off
                 redlibHint == RedlibHint.NOT_SET_UP && onVpn -> R.string.error_rate_limited_vpn_add_redlib
                 redlibHint == RedlibHint.NOT_SET_UP -> R.string.error_rate_limited_add_redlib
                 onVpn -> R.string.error_rate_limited_vpn

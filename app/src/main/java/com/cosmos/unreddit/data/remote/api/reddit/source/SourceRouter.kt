@@ -97,7 +97,8 @@ class SourceRouter internal constructor(
         scrapingSupported: Boolean = true,
         request: suspend BaseRedditSource.() -> T
     ): T {
-        val chain = chain(scrapingSupported)
+        val settings = preferences().first()
+        val chain = chain(settings, scrapingSupported)
         val now = clock()
         val ready = chain.filter { health.getValue(it).retryAtMillis <= now }
         val backingOff = chain - ready.toSet()
@@ -159,11 +160,11 @@ class SourceRouter internal constructor(
         }
         // Always the summary, even for one source: a 403 that got here is Reddit blocking
         // the app (content refusals were thrown above), and must not read as "private".
-        throw AllSourcesFailedException(operation, attempts, lastFailure)
+        val redlibTurnedOff = SourceChoice.fromValue(settings.source) == SourceChoice.AUTO && !settings.redlibInAuto
+        throw AllSourcesFailedException(operation, attempts, lastFailure, redlibTurnedOff)
     }
 
-    private suspend fun chain(scrapingSupported: Boolean): List<BaseRedditSource> {
-        val settings = preferences().first()
+    private fun chain(settings: RoutingPreferences, scrapingSupported: Boolean): List<BaseRedditSource> {
         return when (SourceChoice.fromValue(settings.source)) {
             SourceChoice.AUTO -> listOfNotNull(
                 oauthSource,

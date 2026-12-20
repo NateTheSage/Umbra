@@ -344,6 +344,8 @@
     <string name="error_refused_vpn">Sie nutzen ein VPN, und Reddit blockiert viele VPN-Adressen. Nehmen Sie Umbra vom VPN aus (Split-Tunneling) oder schalten Sie es ab und versuchen Sie es erneut.</string>
     <string name="error_rate_limited_vpn_add_redlib">Sie nutzen ein VPN: Seine Adresse teilen sich viele, daher begrenzt Reddit sie früher. Nehmen Sie Umbra vom VPN aus, warten Sie ein paar Minuten, oder fügen Sie unter Einstellungen › Redlib-Instanzen eine Instanz hinzu.</string>
     <string name="error_rate_limited_vpn">Sie nutzen ein VPN: Seine Adresse teilen sich viele, daher begrenzt Reddit sie früher. Nehmen Sie Umbra vom VPN aus oder warten Sie ein paar Minuten.</string>
+    <string name="error_refused_redlib_off">Redlib könnte es laden, ist aber für den automatischen Modus ausgeschaltet. Schalten Sie Einstellungen › Redlib als Ausweichquelle verwenden ein (eine Instanz muss hinzugefügt sein).</string>
+    <string name="error_rate_limited_redlib_off">Warten Sie ein paar Minuten, oder schalten Sie Einstellungen › Redlib als Ausweichquelle verwenden ein, damit Redlib solange laden kann.</string>
     <string name="error_rate_limited_title">Reddit begrenzt die Anfragen</string>
     <string name="error_rate_limited_detail">Warten Sie ein paar Minuten und versuchen Sie es dann erneut.</string>
     <string name="error_rate_limited_add_redlib">Warten Sie ein paar Minuten und versuchen Sie es dann erneut. Eine Redlib-Instanz (unter Einstellungen › Redlib-Instanzen) kann solange laden.</string>

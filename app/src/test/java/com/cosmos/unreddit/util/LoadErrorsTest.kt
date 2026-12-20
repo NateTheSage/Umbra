@@ -56,6 +56,12 @@ class LoadErrorsTest {
     }
 
     @Test
+    fun redlibSwitchedOffInAutomaticSaysSo() {
+        val blocked = AllSourcesFailedException("post", listOf(appRefused), null, redlibTurnedOff = true)
+        assertEquals(R.string.error_refused_redlib_off, LoadErrors.describe(blocked, onVpn = true).detail)
+    }
+
+    @Test
     fun rateLimitBeatsServerErrors() {
         val message = LoadErrors.describe(
             failed(Attempt(SourceKind.REDDIT_APP, FailureKind.RATE_LIMITED), Attempt(SourceKind.SCRAPER, FailureKind.SERVER_ERROR))

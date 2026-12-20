@@ -181,6 +181,20 @@ class SourceRouterTest {
     }
 
     @Test
+    fun failureSaysRedlibWasSwitchedOffInAutomatic() = runTest {
+        redlibInAuto = false
+        oauth.failWith = http(403)
+        legacy.failWith = http(403)
+        scraping.failWith = http(403)
+        val e = runCatching { fetch() }.exceptionOrNull() as AllSourcesFailedException
+        assertTrue(e.redlibTurnedOff)
+
+        choice = RedditSource.REDDIT_APP
+        val explicit = runCatching { fetch() }.exceptionOrNull() as AllSourcesFailedException
+        assertEquals(false, explicit.redlibTurnedOff)
+    }
+
+    @Test
     fun redlibMoreRepliesGoStraightToRedlib() = runTest {
         redlib.unsupported = false
         router.getMoreChildren("redlib:c1:2", "t3_x")
