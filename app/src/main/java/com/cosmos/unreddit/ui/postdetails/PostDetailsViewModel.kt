@@ -20,6 +20,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -208,18 +209,29 @@ class PostDetailsViewModel @Inject constructor(
                     }
                 }
                 .collect { listings ->
-                    val post = async { postMapper.dataToEntity(PostUtil.getPostData(listings)) }
-                    val comments = async {
-                        val list = commentMapper.dataToEntities(
-                            PostUtil.getCommentsData(listings),
-                            PostUtil.getPostData(listings)
-                        )
-                        getComments(list, DEPTH_LIMIT)
+                    // A reply the mappers can't read must show an error, not crash: .catch
+                    // above only covers the request, not this block.
+                    val loaded = try {
+                        coroutineScope {
+                            val postData = PostUtil.getPostData(listings)
+                            val post = async { postMapper.dataToEntity(postData) }
+                            val comments = async {
+                                val list = commentMapper.dataToEntities(PostUtil.getCommentsData(listings), postData)
+                                getComments(list, DEPTH_LIMIT)
+                            }
+                            post.await() to comments.await()
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        val error = IOException("Couldn't read the post", e)
+                        _post.value = Resource.Error(throwable = error)
+                        _comments.value = Resource.Error(throwable = error)
+                        return@collect
                     }
-                    _post.value = Resource.Success(post.await())
-                    val loaded = comments.await()
-                    setTree(loaded)
-                    _comments.value = Resource.Success(loaded)
+                    _post.value = Resource.Success(loaded.first)
+                    setTree(loaded.second)
+                    _comments.value = Resource.Success(loaded.second)
                 }
         }
     }

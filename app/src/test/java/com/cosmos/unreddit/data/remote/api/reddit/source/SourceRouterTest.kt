@@ -315,6 +315,23 @@ class SourceRouterTest {
     }
 
     @Test
+    fun aReplyWithoutAPostIsNotAnAnswer() = runTest {
+        // The fakes answer getPost with an empty listing, like the scraper on a block page.
+        try {
+            router.getPost("/r/kotlin/comments/abc/title/", null, Sort.BEST)
+            fail()
+        } catch (e: AllSourcesFailedException) {
+            assertEquals(1, oauth.calls)
+            assertEquals(1, legacy.calls)
+            assertEquals(1, scraping.calls)
+            assertEquals(
+                listOf(SourceKind.REDDIT_APP, SourceKind.REDDIT_JSON, SourceKind.SCRAPER),
+                e.failures.map { it.source }
+            )
+        }
+    }
+
+    @Test
     fun explicitBlockIsNotMistakenForAPrivateSubreddit() = runTest {
         choice = RedditSource.REDDIT_APP
         oauth.failWith = http(403)

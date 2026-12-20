@@ -6,6 +6,7 @@ import com.cosmos.unreddit.data.model.preferences.DataPreferences.RedditSource a
 import com.cosmos.unreddit.data.remote.api.reddit.model.Child
 import com.cosmos.unreddit.data.remote.api.reddit.model.Listing
 import com.cosmos.unreddit.data.remote.api.reddit.model.MoreChildren
+import com.cosmos.unreddit.data.remote.api.reddit.model.PostChild
 import com.cosmos.unreddit.data.remote.api.redlib.RedlibParser
 import com.cosmos.unreddit.data.remote.api.redlib.RedlibSource
 import com.cosmos.unreddit.data.repository.PreferencesRepository
@@ -222,7 +223,7 @@ class SourceRouter internal constructor(
     }
 
     override suspend fun getPost(permalink: String, limit: Int?, sort: Sort): List<Listing> =
-        route("post") { getPost(RedditNames.permalink(permalink), limit, sort) }
+        route("post") { getPost(RedditNames.permalink(permalink), limit, sort).also(::requirePost) }
 
     override suspend fun getMoreChildren(children: String, linkId: String): MoreChildren {
         RedditNames.moreChildren(children, linkId)
@@ -290,6 +291,17 @@ class SourceRouter internal constructor(
 
         /** Reddit's reasons for refusing content to everyone, whatever the client. */
         private val CONTENT_REASONS = setOf("private", "banned", "quarantined", "gated")
+
+        /**
+         * A reply with no post in it is the source failing (e.g. old.reddit serving a block
+         * page the scraper reads as empty), not an answer: try the next source.
+         */
+        internal fun requirePost(listings: List<Listing>) {
+            val post = listings.firstOrNull()?.data?.children?.firstOrNull()
+            if (post !is PostChild || listings.size < 2) {
+                throw IOException("The reply had no post in it")
+            }
+        }
 
         /** Whether another source might succeed where this one failed with [e]. */
         internal fun isSourceFailure(e: Throwable): Boolean = when (e) {
