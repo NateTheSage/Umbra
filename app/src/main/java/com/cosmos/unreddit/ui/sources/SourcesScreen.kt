@@ -40,6 +40,7 @@ import com.cosmos.unreddit.ui.compose.theme.StealthColors
 /** What the Sources screen asks its host to do. */
 interface SourcesActions {
     fun onBack()
+    fun onBrowserInAutoChange(enabled: Boolean) = Unit
     fun onLegacyInAutoChange(enabled: Boolean)
     fun onScraperInAutoChange(enabled: Boolean)
     fun onChooseRotation()
@@ -87,6 +88,13 @@ fun SourcesScreen(
             Spacer(Modifier.height(24.dp))
             SectionHeader(stringResource(R.string.sources_section_fallbacks))
             Spacer(Modifier.height(8.dp))
+            SwitchRow(
+                text = stringResource(R.string.sources_fallback_browser),
+                checked = snapshot?.browserInAuto ?: false,
+                enabled = snapshot != null,
+                onCheckedChange = actions::onBrowserInAutoChange
+            )
+            Note(stringResource(R.string.sources_fallback_browser_note), Modifier.padding(bottom = 8.dp))
             SwitchRow(
                 text = stringResource(R.string.sources_fallback_legacy),
                 checked = snapshot?.legacyInAuto ?: false,

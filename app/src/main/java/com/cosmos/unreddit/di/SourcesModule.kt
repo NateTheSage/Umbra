@@ -1,5 +1,6 @@
 package com.cosmos.unreddit.di
 
+import com.cosmos.unreddit.data.remote.api.reddit.source.RedditOAuthBrowserSource
 import com.cosmos.unreddit.data.remote.api.reddit.source.RedditOAuthSource
 import com.cosmos.unreddit.data.remote.api.reddit.source.RedditScrapingSource
 import com.cosmos.unreddit.data.remote.api.reddit.source.RedditSource
@@ -27,6 +28,7 @@ object SourcesModule {
     fun provideSourceRouter(
         preferencesRepository: PreferencesRepository,
         oauthSource: RedditOAuthSource,
+        browserSource: RedditOAuthBrowserSource,
         redlibSource: RedlibSource,
         legacySource: RedditSource,
         scrapingSource: RedditScrapingSource,
@@ -34,6 +36,7 @@ object SourcesModule {
     ): SourceRouter = SourceRouter(
         preferencesRepository,
         oauthSource,
+        browserSource,
         redlibSource,
         legacySource,
         scrapingSource,

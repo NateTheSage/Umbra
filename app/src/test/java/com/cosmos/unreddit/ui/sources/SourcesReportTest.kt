@@ -69,7 +69,7 @@ class SourcesReportTest {
     fun statusDescribesEverySource() {
         val text = SourcesReport.status(snapshot)
         assertTrue(text, text.contains("Mode: Automatic"))
-        assertTrue(text, text.contains("falls back to: Redlib, scraping"))
+        assertTrue(text, text.contains("falls back to: browser-like connection, Redlib, scraping"))
         assertTrue(text, text.contains("Images: through Redlib; videos: from Reddit's CDN"))
         assertTrue(text, text.contains("last worked: 1m 30s ago"))
         assertTrue(text, text.contains("paused for 25s"))

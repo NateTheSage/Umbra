@@ -27,12 +27,15 @@ class SourceRouterTest {
 
     private var now = 0L
     private var choice = RedditSource.AUTO
+    // Off by default here so the older tests keep their source counts; see the browser tests.
+    private var browserInAuto = false
     private var redlibInAuto = true
     private var legacyInAuto = true
     private var scraperInAuto = true
     private val diagnostics = SourceDiagnostics { now }
 
     private val oauth = FakeSource("oauth")
+    private val browser = FakeSource("browser")
     private val redlib = FakeSource("redlib").apply { unsupported = true }
     private val legacy = FakeSource("legacy")
     private val scraping = FakeSource("scraping")
@@ -40,11 +43,12 @@ class SourceRouterTest {
     private val router = SourceRouter(
         { flowOf(SourceRouter.RoutingPreferences(
             source = choice.value,
+            browserInAuto = browserInAuto,
             redlibInAuto = redlibInAuto,
             legacyInAuto = legacyInAuto,
             scraperInAuto = scraperInAuto
         )) },
-        oauth, redlib, legacy, scraping, diagnostics, { now }
+        oauth, browser, redlib, legacy, scraping, diagnostics, { now }
     )
 
     private suspend fun fetch() = router.getSubreddit("pics", Sort.HOT, null)
@@ -192,6 +196,49 @@ class SourceRouterTest {
         choice = RedditSource.REDDIT_APP
         val explicit = runCatching { fetch() }.exceptionOrNull() as AllSourcesFailedException
         assertEquals(false, explicit.redlibTurnedOff)
+    }
+
+    @Test
+    fun browserLikeConnectionIsTriedRightAfterTheAppApi() = runTest {
+        val announced = mutableListOf<SourceDiagnostics.Fallback>()
+        val job = launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) {
+            diagnostics.fallbacks.collect { announced += it }
+        }
+        browserInAuto = true
+        redlib.unsupported = false
+        oauth.failWith = http(403)
+        assertSame(browser.listing, fetch())
+        job.cancel()
+        assertEquals(0, redlib.calls)
+        assertEquals(0, legacy.calls)
+        // Both are Reddit: no "loaded from another source" notice.
+        assertEquals(emptyList<SourceDiagnostics.Fallback>(), announced)
+    }
+
+    @Test
+    fun browserLikeConnectionFailingMovesOnToRedlib() = runTest {
+        browserInAuto = true
+        redlib.unsupported = false
+        oauth.failWith = http(403)
+        browser.failWith = http(403)
+        assertSame(redlib.listing, fetch())
+        assertEquals(1, browser.calls)
+    }
+
+    @Test
+    fun browserLikeConnectionCanBeTurnedOff() = runTest {
+        oauth.failWith = http(403)
+        assertSame(legacy.listing, fetch())
+        assertEquals(0, browser.calls)
+    }
+
+    @Test
+    fun browserLikeConnectionIsOnlyForAutomatic() = runTest {
+        browserInAuto = true
+        choice = RedditSource.REDDIT_APP
+        oauth.failWith = http(403)
+        runCatching { fetch() }
+        assertEquals(0, browser.calls)
     }
 
     @Test

@@ -40,14 +40,14 @@ class FallbackNotice(private val clock: () -> Long = System::currentTimeMillis) 
 
         @StringRes
         private fun sourceName(kind: SourceKind) = when (kind) {
-            SourceKind.REDDIT_APP, SourceKind.REDDIT_JSON -> R.string.fallback_source_reddit
+            SourceKind.REDDIT_APP, SourceKind.REDDIT_APP_BROWSER, SourceKind.REDDIT_JSON -> R.string.fallback_source_reddit
             SourceKind.REDLIB -> R.string.fallback_source_redlib
             SourceKind.SCRAPER -> R.string.fallback_source_old_reddit
         }
 
         @StringRes
         private fun servedBy(kind: SourceKind) = when (kind) {
-            SourceKind.REDDIT_APP -> R.string.fallback_served_reddit
+            SourceKind.REDDIT_APP, SourceKind.REDDIT_APP_BROWSER -> R.string.fallback_served_reddit
             SourceKind.REDLIB -> R.string.fallback_served_redlib
             SourceKind.REDDIT_JSON -> R.string.fallback_served_public_pages
             SourceKind.SCRAPER -> R.string.fallback_served_old_reddit

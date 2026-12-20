@@ -61,6 +61,7 @@ class SourcesViewModel @Inject constructor(
             nowMillis = System.currentTimeMillis(),
             appVersion = BuildConfig.VERSION_NAME,
             choice = RedditSource.fromValue(routing.source),
+            browserInAuto = routing.browserInAuto,
             legacyInAuto = routing.legacyInAuto,
             scraperInAuto = routing.scraperInAuto,
             redlibInAuto = routing.redlibInAuto,
@@ -77,6 +78,10 @@ class SourcesViewModel @Inject constructor(
             attempts = attempts
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setBrowserInAuto(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setAutoUseBrowserTls(enabled) }
+    }
 
     fun setLegacyInAuto(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setAutoUseLegacyJson(enabled) }

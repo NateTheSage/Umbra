@@ -13,6 +13,8 @@ import retrofit2.HttpException
 /** The sources the router can use, for status and diagnostics. */
 enum class SourceKind {
     REDDIT_APP,
+    /** The same API and token, over a handshake closer to Firefox's (BrowserTls). */
+    REDDIT_APP_BROWSER,
     REDLIB,
     REDDIT_JSON,
     SCRAPER

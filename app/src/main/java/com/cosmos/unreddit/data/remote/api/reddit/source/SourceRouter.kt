@@ -19,7 +19,8 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Sends each request to the source the user picked. In [SourceChoice.AUTO] it tries
- * the sources in order (Reddit's app API, the user's Redlib instances, the legacy JSON
+ * the sources in order (Reddit's app API, the same over a browser-like handshake, the
+ * user's Redlib instances, the legacy JSON
  * pages, old.reddit scraping) and moves on when one fails in a way another source might not
  * (blocked, rate-limited, token trouble, unreadable reply), so a Reddit-side change
  * degrades the app instead of breaking it. A source that failed is skipped for a
@@ -33,6 +34,7 @@ import kotlin.coroutines.cancellation.CancellationException
 class SourceRouter internal constructor(
     private val preferences: () -> Flow<RoutingPreferences>,
     private val oauthSource: BaseRedditSource,
+    private val browserSource: BaseRedditSource,
     private val redlibSource: BaseRedditSource,
     private val legacySource: BaseRedditSource,
     private val scrapingSource: BaseRedditSource,
@@ -43,6 +45,7 @@ class SourceRouter internal constructor(
     constructor(
         preferencesRepository: PreferencesRepository,
         oauthSource: RedditOAuthSource,
+        browserSource: RedditOAuthBrowserSource,
         redlibSource: RedlibSource,
         legacySource: RedditSource,
         scrapingSource: RedditScrapingSource,
@@ -50,6 +53,7 @@ class SourceRouter internal constructor(
     ) : this(
         { preferencesRepository.getRoutingPreferences() },
         oauthSource,
+        browserSource,
         redlibSource,
         legacySource,
         scrapingSource,
@@ -60,6 +64,8 @@ class SourceRouter internal constructor(
     /** What the router reads from Settings on every request. */
     data class RoutingPreferences(
         val source: Int,
+        /** In Automatic, retry Reddit's app API over a browser-like handshake. */
+        val browserInAuto: Boolean = true,
         /** In Automatic, fall back to the user's Redlib instances (if any were added). */
         val redlibInAuto: Boolean = true,
         /** In Automatic, fall back to the public www.reddit.com JSON pages. */
@@ -70,6 +76,7 @@ class SourceRouter internal constructor(
 
     private val kinds = mapOf(
         oauthSource to SourceKind.REDDIT_APP,
+        browserSource to SourceKind.REDDIT_APP_BROWSER,
         redlibSource to SourceKind.REDLIB,
         legacySource to SourceKind.REDDIT_JSON,
         scrapingSource to SourceKind.SCRAPER
@@ -83,6 +90,7 @@ class SourceRouter internal constructor(
 
     private val health = mapOf(
         oauthSource to Health(),
+        browserSource to Health(),
         redlibSource to Health(),
         legacySource to Health(),
         scrapingSource to Health()
@@ -117,7 +125,10 @@ class SourceRouter internal constructor(
                         recordSuccess(source)
                         log(SourceDiagnostics.Outcome.OK)
                         firstFailure?.let { (failed, error) ->
-                            diagnostics.reportFallback(kinds.getValue(failed), error, kinds.getValue(source))
+                            // Still Reddit, just another handshake: nothing to tell the user.
+                            if (!(failed === oauthSource && source === browserSource)) {
+                                diagnostics.reportFallback(kinds.getValue(failed), error, kinds.getValue(source))
+                            }
                         }
                     }
                 } catch (e: UnsupportedBySourceException) {
@@ -168,6 +179,7 @@ class SourceRouter internal constructor(
         return when (SourceChoice.fromValue(settings.source)) {
             SourceChoice.AUTO -> listOfNotNull(
                 oauthSource,
+                browserSource.takeIf { settings.browserInAuto },
                 // Skipped too when no instance was added.
                 redlibSource.takeIf { settings.redlibInAuto },
                 legacySource.takeIf { settings.legacyInAuto },

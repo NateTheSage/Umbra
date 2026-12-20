@@ -43,6 +43,7 @@ class SourcesFragment : BaseFragment() {
 
     private val actions = object : SourcesActions {
         override fun onBack() = onBackPressed()
+        override fun onBrowserInAutoChange(enabled: Boolean) = sourcesViewModel.setBrowserInAuto(enabled)
         override fun onLegacyInAutoChange(enabled: Boolean) = sourcesViewModel.setLegacyInAuto(enabled)
         override fun onScraperInAutoChange(enabled: Boolean) = sourcesViewModel.setScraperInAuto(enabled)
         override fun onChooseRotation() = chooseRotation()

@@ -215,6 +215,8 @@
      <string name="fragment_sources_label">Fuentes y diagnóstico</string>
      <string name="sources_section_status">Estado</string>
      <string name="sources_section_fallbacks">Alternativas del modo Automático</string>
+     <string name="sources_fallback_browser">Reintentar Reddit con una conexión parecida a un navegador</string>
+     <string name="sources_fallback_browser_note">Reddit rechaza algunas solicitudes según cómo se ve la conexión de la app. Esto las reintenta, antes de las otras alternativas, con una conexión más parecida a la de Firefox y el mismo token anónimo.</string>
      <string name="sources_fallback_legacy">Usar las páginas JSON públicas de Reddit</string>
      <string name="sources_fallback_scraper">Usar la extracción de old.reddit.com</string>
      <string name="sources_fallbacks_note">Se prueban después de la API de la app de Reddit y de tus instancias de Redlib. Reddit ahora bloquea la mayoría de estas solicitudes; si las desactivás, los errores se muestran antes.</string>

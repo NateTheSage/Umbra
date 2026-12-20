@@ -19,6 +19,7 @@ data class DataPreferences(
 
         /** Whether Automatic may fall back to the legacy JSON pages and to scraping. */
         val AUTO_USE_LEGACY_JSON = booleanPreferencesKey("auto_use_legacy_json")
+        val AUTO_USE_BROWSER_TLS = booleanPreferencesKey("auto_use_browser_tls")
         val AUTO_USE_SCRAPER = booleanPreferencesKey("auto_use_scraper")
 
         /** Days after which the anonymous device identity is replaced; 0: never. */

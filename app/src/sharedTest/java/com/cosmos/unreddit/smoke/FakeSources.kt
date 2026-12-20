@@ -34,7 +34,7 @@ object FakeSourcesModule {
         val fake = FakeRedditSource()
         return SourceRouter(
             { flowOf(RoutingPreferences(DataPreferences.RedditSource.REDDIT_APP.value)) },
-            fake, fake, fake, fake,
+            fake, fake, fake, fake, fake,
             diagnostics,
             System::currentTimeMillis
         )

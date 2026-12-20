@@ -137,6 +137,13 @@ class PreferencesRepository @Inject constructor(
         )
     }
 
+    suspend fun setAutoUseBrowserTls(enabled: Boolean) {
+        preferencesDatastore.setValue(DataPreferences.PreferencesKeys.AUTO_USE_BROWSER_TLS, enabled)
+    }
+
+    fun getAutoUseBrowserTls(): Flow<Boolean> =
+        preferencesDatastore.getValue(DataPreferences.PreferencesKeys.AUTO_USE_BROWSER_TLS, true)
+
     suspend fun setAutoUseLegacyJson(enabled: Boolean) {
         preferencesDatastore.setValue(DataPreferences.PreferencesKeys.AUTO_USE_LEGACY_JSON, enabled)
     }
@@ -153,11 +160,18 @@ class PreferencesRepository @Inject constructor(
 
     fun getRoutingPreferences(): Flow<SourceRouter.RoutingPreferences> = combine(
         getRedditSource(),
+        getAutoUseBrowserTls(),
         getRedlibInAuto(),
         getAutoUseLegacyJson(),
         getAutoUseScraper()
-    ) { source, redlib, legacy, scraper ->
-        SourceRouter.RoutingPreferences(source, redlib, legacy, scraper)
+    ) { source, browser, redlib, legacy, scraper ->
+        SourceRouter.RoutingPreferences(
+            source,
+            browserInAuto = browser,
+            redlibInAuto = redlib,
+            legacyInAuto = legacy,
+            scraperInAuto = scraper
+        )
     }
 
     suspend fun setIdentityRotationDays(days: Int) {

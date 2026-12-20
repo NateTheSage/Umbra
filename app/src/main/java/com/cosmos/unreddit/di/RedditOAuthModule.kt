@@ -19,6 +19,7 @@ import com.cosmos.unreddit.di.NetworkModule.GenericOkHttp
 import com.cosmos.unreddit.di.NetworkModule.RedditMoshi
 import com.squareup.moshi.Moshi
 import com.cosmos.unreddit.data.remote.AppProxySelector
+import com.cosmos.unreddit.data.remote.BrowserTls
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -45,6 +46,14 @@ object RedditOAuthModule {
     @Qualifier
     @Retention(AnnotationRetention.BINARY)
     annotation class RedditOAuthOkHttp
+
+    @Qualifier
+    @Retention(AnnotationRetention.BINARY)
+    annotation class RedditOAuthBrowser
+
+    @Qualifier
+    @Retention(AnnotationRetention.BINARY)
+    annotation class RedditOAuthBrowserOkHttp
 
     @Qualifier
     @Retention(AnnotationRetention.BINARY)
@@ -120,6 +129,29 @@ object RedditOAuthModule {
     fun provideRedditOAuthApi(
         @RedditMoshi moshi: Moshi,
         @RedditOAuthOkHttp okHttpClient: OkHttpClient
+    ): RedditApi {
+        return Retrofit.Builder()
+            .baseUrl(OAUTH_BASE_URL)
+            .addConverterFactory(MoshiConverterFactory.create(moshi))
+            .addConverterFactory(SortingConverterFactory())
+            .client(okHttpClient)
+            .build()
+            .create(RedditApi::class.java)
+    }
+
+    /** Same client (token, proxy, timeouts) with the browser-like handshake. */
+    @RedditOAuthBrowserOkHttp
+    @Provides
+    @Singleton
+    fun provideRedditOAuthBrowserOkHttpClient(@RedditOAuthOkHttp okHttpClient: OkHttpClient): OkHttpClient =
+        BrowserTls.apply(okHttpClient)
+
+    @RedditOAuthBrowser
+    @Provides
+    @Singleton
+    fun provideRedditOAuthBrowserApi(
+        @RedditMoshi moshi: Moshi,
+        @RedditOAuthBrowserOkHttp okHttpClient: OkHttpClient
     ): RedditApi {
         return Retrofit.Builder()
             .baseUrl(OAUTH_BASE_URL)

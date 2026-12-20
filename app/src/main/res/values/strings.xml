@@ -240,6 +240,8 @@
     <string name="fragment_sources_label">Sources &amp; diagnostics</string>
     <string name="sources_section_status">Status</string>
     <string name="sources_section_fallbacks">Automatic mode fallbacks</string>
+    <string name="sources_fallback_browser">Retry Reddit with a browser-like connection</string>
+    <string name="sources_fallback_browser_note">Reddit refuses some requests based on how the app\'s connection looks. This retries them over a connection closer to Firefox\'s, with the same anonymous token, before other fallbacks.</string>
     <string name="sources_fallback_legacy">Use Reddit\'s public JSON pages</string>
     <string name="sources_fallback_scraper">Use old.reddit.com scraping</string>
     <string name="sources_fallbacks_note">Tried after Reddit\'s app API and your Redlib instances. Reddit blocks most of these requests now; turning them off makes failures show sooner.</string>

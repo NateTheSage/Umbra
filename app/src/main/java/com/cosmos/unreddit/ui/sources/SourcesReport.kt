@@ -18,6 +18,7 @@ data class SourcesSnapshot(
     val legacyInAuto: Boolean,
     val scraperInAuto: Boolean,
     val redlibInAuto: Boolean,
+    val browserInAuto: Boolean = true,
     val imagesViaRedlib: Boolean,
     val videosViaRedlib: Boolean,
     val status: Map<SourceKind, SourceDiagnostics.Status>,
@@ -46,6 +47,7 @@ object SourcesReport {
         if (snapshot.choice == RedditSource.AUTO) {
             appendLine(
                 "Automatic falls back to: " + listOfNotNull(
+                    "browser-like connection".takeIf { snapshot.browserInAuto },
                     "Redlib".takeIf { snapshot.redlibInAuto },
                     "legacy JSON".takeIf { snapshot.legacyInAuto },
                     "scraping".takeIf { snapshot.scraperInAuto }
@@ -166,6 +168,7 @@ object SourcesReport {
     private val SourceKind.reportName
         get() = when (this) {
             SourceKind.REDDIT_APP -> "Reddit app API (anonymous token)"
+            SourceKind.REDDIT_APP_BROWSER -> "Reddit app API, browser-like connection"
             SourceKind.REDLIB -> "Redlib"
             SourceKind.REDDIT_JSON -> "Legacy JSON (www.reddit.com)"
             SourceKind.SCRAPER -> "Scraping (old.reddit.com)"
@@ -174,6 +177,7 @@ object SourcesReport {
     private val SourceKind.shortName
         get() = when (this) {
             SourceKind.REDDIT_APP -> "app"
+            SourceKind.REDDIT_APP_BROWSER -> "app-b"
             SourceKind.REDLIB -> "redlib"
             SourceKind.REDDIT_JSON -> "json"
             SourceKind.SCRAPER -> "scrape"
