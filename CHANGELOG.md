@@ -12,6 +12,7 @@ Entries below this release are Stealth's own history.
 - Separate choices for loading images and videos through Redlib
 - Sources & diagnostics screen: status of each source, rate limit, copyable report
 - A notice when the main source is down and another one answered
+- Error messages that say what failed and what to try (VPN, Redlib, connection), not "Something went wrong"
 - Reddit links and shared links open in the app
 - Proxy and Tor (Orbot) support, failing closed
 - Optional passphrase encryption for backups

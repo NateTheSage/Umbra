@@ -39,6 +39,23 @@ class LoadErrorsTest {
     }
 
     @Test
+    fun onAVpnWithoutRedlibNamesTheVpn() {
+        val blocked = failed(appRefused, noRedlib)
+        assertEquals(R.string.error_refused_vpn_add_redlib, LoadErrors.describe(blocked, onVpn = true).detail)
+        assertEquals(R.string.error_refused_vpn, LoadErrors.describe(failed(appRefused), onVpn = true).detail)
+        val limited = failed(Attempt(SourceKind.REDDIT_APP, FailureKind.RATE_LIMITED), noRedlib)
+        assertEquals(R.string.error_rate_limited_vpn_add_redlib, LoadErrors.describe(limited, onVpn = true).detail)
+    }
+
+    @Test
+    fun onAVpnWithRedlibFailingTalksAboutRedlib() {
+        val message = LoadErrors.describe(
+            failed(appRefused, Attempt(SourceKind.REDLIB, FailureKind.SERVER_ERROR)), onVpn = true
+        )
+        assertEquals(R.string.error_refused_redlib_failed, message.detail)
+    }
+
+    @Test
     fun rateLimitBeatsServerErrors() {
         val message = LoadErrors.describe(
             failed(Attempt(SourceKind.REDDIT_APP, FailureKind.RATE_LIMITED), Attempt(SourceKind.SCRAPER, FailureKind.SERVER_ERROR))

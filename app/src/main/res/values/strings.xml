@@ -158,7 +158,7 @@
     <string name="preference_videos_via_redlib">Load videos through Redlib</string>
     <string name="preference_videos_via_redlib_summary">Reddit doesn\'t see your IP for videos. Uses more of the instance\'s bandwidth. Default: on in \"Redlib only\" mode</string>
     <string name="preference_redlib_needs_instance">Add a Redlib instance first</string>
-    <string name="preference_redlib_instances_none">None added. Redlib is skipped.</string>
+    <string name="preference_redlib_instances_none">None added. Redlib is skipped. Recommended if you use a VPN: Reddit blocks many VPN addresses.</string>
     <string name="dialog_redlib_instances_title">Redlib instances</string>
     <string name="dialog_redlib_instances_message">Redlib loads Reddit pages for you, which helps when Reddit limits or blocks your connection, for example on a VPN. Images and videos still load from Reddit\'s media servers. Add one instance address per line; the first is tried first. Your own instance, or a friend\'s, is the most reliable: many public instances turn away apps.</string>
     <string name="dialog_redlib_instances_hint">e.g. redlib.example.org</string>
@@ -380,6 +380,10 @@
     <string name="error_refused_add_redlib">Reddit blocks some requests from apps like this one (most often posts and search), more so on VPNs and some networks. Add a Redlib instance in Preferences › Redlib instances to load them another way.</string>
     <string name="error_refused_redlib_failed">Reddit blocked it, and your Redlib instance couldn\'t load it either. Try another instance, or retry later.</string>
     <string name="error_refused_detail">Reddit blocks some requests from apps like this one, more so on VPNs and some networks. Retry later or from another network, or use a Redlib instance.</string>
+    <string name="error_refused_vpn_add_redlib">You\'re on a VPN, and Reddit blocks many VPN addresses. Exclude Umbra from the VPN (split tunneling) or turn it off, or add a Redlib instance in Preferences › Redlib instances to load this another way.</string>
+    <string name="error_refused_vpn">You\'re on a VPN, and Reddit blocks many VPN addresses. Exclude Umbra from the VPN (split tunneling) or turn it off, then retry.</string>
+    <string name="error_rate_limited_vpn_add_redlib">You\'re on a VPN: its address is shared with many people, so Reddit limits it sooner. Exclude Umbra from the VPN, wait a few minutes, or add a Redlib instance in Preferences › Redlib instances.</string>
+    <string name="error_rate_limited_vpn">You\'re on a VPN: its address is shared with many people, so Reddit limits it sooner. Exclude Umbra from the VPN, or wait a few minutes.</string>
     <string name="error_rate_limited_title">Reddit is limiting requests</string>
     <string name="error_rate_limited_detail">Wait a few minutes, then retry.</string>
     <string name="error_rate_limited_add_redlib">Wait a few minutes, then retry. A Redlib instance, added in Preferences › Redlib instances, can load things meanwhile.</string>

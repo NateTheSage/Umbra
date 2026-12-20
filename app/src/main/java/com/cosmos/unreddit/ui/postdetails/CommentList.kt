@@ -1,6 +1,7 @@
 package com.cosmos.unreddit.ui.postdetails
 
 import android.os.Build
+import com.cosmos.unreddit.util.isOnVpn
 import com.cosmos.unreddit.util.LoadErrors
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
@@ -323,7 +324,7 @@ private fun ResourceState(status: Resource<*>, onRetry: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val message = LoadErrors.describe(status)
+                val message = LoadErrors.describe(status, LocalContext.current.isOnVpn())
                 Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
                     Text(
                         text = stringResource(message.title),

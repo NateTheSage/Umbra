@@ -164,7 +164,7 @@
     <string name="preference_videos_via_redlib">Videos über Redlib laden</string>
     <string name="preference_videos_via_redlib_summary">Reddit sieht bei Videos Ihre IP-Adresse nicht. Verbraucht mehr Bandbreite der Instanz. Standard: an im Modus „Nur Redlib“</string>
     <string name="preference_redlib_needs_instance">Fügen Sie zuerst eine Redlib-Instanz hinzu</string>
-    <string name="preference_redlib_instances_none">Keine hinzugefügt. Redlib wird übersprungen.</string>
+    <string name="preference_redlib_instances_none">Keine hinzugefügt. Redlib wird übersprungen. Empfohlen, wenn Sie ein VPN nutzen: Reddit blockiert viele VPN-Adressen.</string>
     <string name="dialog_redlib_instances_title">Redlib-Instanzen</string>
     <string name="dialog_redlib_instances_message">Redlib lädt Reddit-Seiten für Sie. Das hilft, wenn Reddit Ihre Verbindung begrenzt oder blockiert, zum Beispiel über ein VPN. Bilder und Videos kommen weiterhin von Reddits Medienservern. Geben Sie eine Instanzadresse pro Zeile ein; die erste wird zuerst versucht. Eine eigene Instanz oder die eines Freundes ist am zuverlässigsten: Viele öffentliche Instanzen weisen Apps ab.</string>
     <string name="dialog_redlib_instances_hint">z. B. redlib.example.org</string>
@@ -340,6 +340,10 @@
     <string name="error_refused_add_redlib">Reddit blockiert manche Anfragen von Apps wie dieser (meist Beiträge und Suche), besonders über VPNs und in manchen Netzen. Fügen Sie unter Einstellungen › Redlib-Instanzen eine Instanz hinzu, um sie auf anderem Weg zu laden.</string>
     <string name="error_refused_redlib_failed">Reddit hat es blockiert, und Ihre Redlib-Instanz konnte es auch nicht laden. Versuchen Sie eine andere Instanz oder später erneut.</string>
     <string name="error_refused_detail">Reddit blockiert manche Anfragen von Apps wie dieser, besonders über VPNs und in manchen Netzen. Versuchen Sie es später oder aus einem anderen Netz erneut, oder nutzen Sie eine Redlib-Instanz.</string>
+    <string name="error_refused_vpn_add_redlib">Sie nutzen ein VPN, und Reddit blockiert viele VPN-Adressen. Nehmen Sie Umbra vom VPN aus (Split-Tunneling) oder schalten Sie es ab, oder fügen Sie unter Einstellungen › Redlib-Instanzen eine Instanz hinzu, um dies auf anderem Weg zu laden.</string>
+    <string name="error_refused_vpn">Sie nutzen ein VPN, und Reddit blockiert viele VPN-Adressen. Nehmen Sie Umbra vom VPN aus (Split-Tunneling) oder schalten Sie es ab und versuchen Sie es erneut.</string>
+    <string name="error_rate_limited_vpn_add_redlib">Sie nutzen ein VPN: Seine Adresse teilen sich viele, daher begrenzt Reddit sie früher. Nehmen Sie Umbra vom VPN aus, warten Sie ein paar Minuten, oder fügen Sie unter Einstellungen › Redlib-Instanzen eine Instanz hinzu.</string>
+    <string name="error_rate_limited_vpn">Sie nutzen ein VPN: Seine Adresse teilen sich viele, daher begrenzt Reddit sie früher. Nehmen Sie Umbra vom VPN aus oder warten Sie ein paar Minuten.</string>
     <string name="error_rate_limited_title">Reddit begrenzt die Anfragen</string>
     <string name="error_rate_limited_detail">Warten Sie ein paar Minuten und versuchen Sie es dann erneut.</string>
     <string name="error_rate_limited_add_redlib">Warten Sie ein paar Minuten und versuchen Sie es dann erneut. Eine Redlib-Instanz (unter Einstellungen › Redlib-Instanzen) kann solange laden.</string>

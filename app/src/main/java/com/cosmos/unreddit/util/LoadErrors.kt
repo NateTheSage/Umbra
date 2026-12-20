@@ -22,20 +22,21 @@ data class LoadErrorMessage(@StringRes val title: Int, @StringRes val detail: In
 
 object LoadErrors {
 
-    fun describe(error: Throwable?): LoadErrorMessage = when (error) {
-        is AllSourcesFailedException -> summary(error)
+    /** @param onVpn the device is on a VPN: Reddit blocks many VPN addresses, so say so. */
+    fun describe(error: Throwable?, onVpn: Boolean = false): LoadErrorMessage = when (error) {
+        is AllSourcesFailedException -> summary(error, onVpn)
         is NoRedlibInstanceException -> LoadErrorMessage(R.string.error_no_redlib_title, R.string.error_no_redlib_detail)
         is UnsupportedBySourceException -> LoadErrorMessage(R.string.error_unsupported_title, R.string.error_unsupported_detail)
         is HttpException -> when (error.code()) {
             403 -> LoadErrorMessage(R.string.error_forbidden_title, R.string.error_forbidden_detail)
             404 -> LoadErrorMessage(R.string.error_not_found_title, null)
-            else -> forKind(kindOf(error), redlibHint = null)
+            else -> forKind(kindOf(error), redlibHint = null, onVpn)
         }
         null -> generic()
-        else -> forKind(kindOf(error), redlibHint = null)
+        else -> forKind(kindOf(error), redlibHint = null, onVpn)
     }
 
-    private fun summary(error: AllSourcesFailedException): LoadErrorMessage {
+    private fun summary(error: AllSourcesFailedException, onVpn: Boolean): LoadErrorMessage {
         val kinds = error.failures.mapNotNull { it.reason }.toSet()
         val redlibHint = when {
             error.redlibNotSetUp -> RedlibHint.NOT_SET_UP
@@ -59,24 +60,31 @@ object LoadErrors {
                 LoadErrorMessage(R.string.error_unsupported_title, R.string.error_unsupported_detail)
             }
         }
-        return forKind(kind, redlibHint)
+        return forKind(kind, redlibHint, onVpn)
     }
 
     private enum class RedlibHint { NOT_SET_UP, FAILED, NONE }
 
-    private fun forKind(kind: FailureKind, redlibHint: RedlibHint?): LoadErrorMessage = when (kind) {
+    private fun forKind(kind: FailureKind, redlibHint: RedlibHint?, onVpn: Boolean): LoadErrorMessage = when (kind) {
         FailureKind.REFUSED -> LoadErrorMessage(
             R.string.error_refused_title,
-            when (redlibHint) {
-                RedlibHint.NOT_SET_UP -> R.string.error_refused_add_redlib
-                RedlibHint.FAILED -> R.string.error_refused_redlib_failed
+            when {
+                // Redlib was tried: its failure is the more useful thing to say.
+                redlibHint == RedlibHint.FAILED -> R.string.error_refused_redlib_failed
+                redlibHint == RedlibHint.NOT_SET_UP && onVpn -> R.string.error_refused_vpn_add_redlib
+                redlibHint == RedlibHint.NOT_SET_UP -> R.string.error_refused_add_redlib
+                onVpn -> R.string.error_refused_vpn
                 else -> R.string.error_refused_detail
             }
         )
         FailureKind.RATE_LIMITED -> LoadErrorMessage(
             R.string.error_rate_limited_title,
-            if (redlibHint == RedlibHint.NOT_SET_UP) R.string.error_rate_limited_add_redlib
-            else R.string.error_rate_limited_detail
+            when {
+                redlibHint == RedlibHint.NOT_SET_UP && onVpn -> R.string.error_rate_limited_vpn_add_redlib
+                redlibHint == RedlibHint.NOT_SET_UP -> R.string.error_rate_limited_add_redlib
+                onVpn -> R.string.error_rate_limited_vpn
+                else -> R.string.error_rate_limited_detail
+            }
         )
         FailureKind.UNREACHABLE -> LoadErrorMessage(R.string.error_unreachable_title, R.string.error_unreachable_detail)
         FailureKind.SERVER_ERROR -> LoadErrorMessage(R.string.error_server_title, R.string.error_server_detail)
@@ -88,16 +96,18 @@ object LoadErrors {
     private fun kindOf(error: Throwable): FailureKind = SourceDiagnostics.failureKind(error)
 
     /** For screens that only kept a status code (older code paths). */
-    fun describe(error: Resource.Error<*>): LoadErrorMessage = error.throwable?.let(::describe)
-        ?: when (error.code) {
+    fun describe(error: Resource.Error<*>, onVpn: Boolean = false): LoadErrorMessage =
+        error.throwable?.let { describe(it, onVpn) } ?: when (error.code) {
             403 -> LoadErrorMessage(R.string.error_forbidden_title, R.string.error_forbidden_detail)
             404 -> LoadErrorMessage(R.string.error_not_found_title, null)
             else -> generic()
         }
 
-    fun text(context: Context, error: Throwable?): CharSequence = text(context, describe(error))
+    fun text(context: Context, error: Throwable?): CharSequence =
+        text(context, describe(error, context.isOnVpn()))
 
-    fun text(context: Context, error: Resource.Error<*>): CharSequence = text(context, describe(error))
+    fun text(context: Context, error: Resource.Error<*>): CharSequence =
+        text(context, describe(error, context.isOnVpn()))
 
     /** One block of text: the title in bold, the detail on the next line. */
     fun text(context: Context, message: LoadErrorMessage): CharSequence {

@@ -133,7 +133,7 @@
      <string name="preference_videos_via_redlib">Cargar videos a través de Redlib</string>
      <string name="preference_videos_via_redlib_summary">Reddit no ve tu IP al cargar videos. Usa más ancho de banda de la instancia. Predeterminado: activado en el modo «Solo Redlib»</string>
      <string name="preference_redlib_needs_instance">Primero agregá una instancia de Redlib</string>
-     <string name="preference_redlib_instances_none">No hay ninguna. Se omite Redlib.</string>
+     <string name="preference_redlib_instances_none">No hay ninguna. Se omite Redlib. Recomendado si usás una VPN: Reddit bloquea muchas direcciones de VPN.</string>
      <string name="dialog_redlib_instances_title">Instancias de Redlib</string>
      <string name="dialog_redlib_instances_message">Redlib carga las páginas de Reddit por vos, lo que ayuda cuando Reddit limita o bloquea tu conexión, por ejemplo con una VPN. Las imágenes y los videos siguen cargándose desde los servidores de medios de Reddit. Agregá una dirección de instancia por línea; la primera se prueba primero. Tu propia instancia, o la de un amigo, es la más confiable: muchas instancias públicas rechazan a las apps.</string>
      <string name="dialog_redlib_instances_hint">p. ej., redlib.example.org</string>
@@ -309,6 +309,10 @@
     <string name="error_refused_add_redlib">Reddit bloquea algunas solicitudes de apps como esta (sobre todo publicaciones y búsquedas), más aún con VPN y en algunas redes. Agregá una instancia de Redlib en Preferencias › Instancias de Redlib para cargarlas de otra forma.</string>
     <string name="error_refused_redlib_failed">Reddit lo bloqueó y tu instancia de Redlib tampoco pudo cargarlo. Probá otra instancia o reintentá más tarde.</string>
     <string name="error_refused_detail">Reddit bloquea algunas solicitudes de apps como esta, más aún con VPN y en algunas redes. Reintentá más tarde o desde otra red, o usá una instancia de Redlib.</string>
+    <string name="error_refused_vpn_add_redlib">Estás usando una VPN, y Reddit bloquea muchas direcciones de VPN. Excluí Umbra de la VPN (túnel dividido) o apagala, o agregá una instancia de Redlib en Preferencias › Instancias de Redlib para cargar esto de otra forma.</string>
+    <string name="error_refused_vpn">Estás usando una VPN, y Reddit bloquea muchas direcciones de VPN. Excluí Umbra de la VPN (túnel dividido) o apagala, y reintentá.</string>
+    <string name="error_rate_limited_vpn_add_redlib">Estás usando una VPN: su dirección la comparten muchas personas, así que Reddit la limita antes. Excluí Umbra de la VPN, esperá unos minutos o agregá una instancia de Redlib en Preferencias › Instancias de Redlib.</string>
+    <string name="error_rate_limited_vpn">Estás usando una VPN: su dirección la comparten muchas personas, así que Reddit la limita antes. Excluí Umbra de la VPN o esperá unos minutos.</string>
     <string name="error_rate_limited_title">Reddit está limitando las solicitudes</string>
     <string name="error_rate_limited_detail">Esperá unos minutos y reintentá.</string>
     <string name="error_rate_limited_add_redlib">Esperá unos minutos y reintentá. Una instancia de Redlib, agregada en Preferencias › Instancias de Redlib, puede cargar mientras tanto.</string>
