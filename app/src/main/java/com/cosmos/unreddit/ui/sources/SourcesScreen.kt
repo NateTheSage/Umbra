@@ -89,13 +89,6 @@ fun SourcesScreen(
             SectionHeader(stringResource(R.string.sources_section_fallbacks))
             Spacer(Modifier.height(8.dp))
             SwitchRow(
-                text = stringResource(R.string.sources_fallback_browser),
-                checked = snapshot?.browserInAuto ?: false,
-                enabled = snapshot != null,
-                onCheckedChange = actions::onBrowserInAutoChange
-            )
-            Note(stringResource(R.string.sources_fallback_browser_note), Modifier.padding(bottom = 8.dp))
-            SwitchRow(
                 text = stringResource(R.string.sources_fallback_legacy),
                 checked = snapshot?.legacyInAuto ?: false,
                 enabled = snapshot != null,
@@ -108,6 +101,14 @@ fun SourcesScreen(
                 onCheckedChange = actions::onScraperInAutoChange
             )
             Note(stringResource(R.string.sources_fallbacks_note), Modifier.padding(top = 4.dp))
+            Spacer(Modifier.height(12.dp))
+            SwitchRow(
+                text = stringResource(R.string.sources_fallback_browser),
+                checked = snapshot?.browserInAuto ?: false,
+                enabled = snapshot != null,
+                onCheckedChange = actions::onBrowserInAutoChange
+            )
+            Note(stringResource(R.string.sources_fallback_browser_note), Modifier.padding(top = 4.dp))
 
             Spacer(Modifier.height(24.dp))
             SectionHeader(stringResource(R.string.sources_section_identity))

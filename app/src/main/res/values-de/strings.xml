@@ -246,8 +246,8 @@
     <string name="fragment_sources_label">Quellen &amp; Diagnose</string>
     <string name="sources_section_status">Status</string>
     <string name="sources_section_fallbacks">Ausweichquellen im automatischen Modus</string>
-    <string name="sources_fallback_browser">Reddit mit browserähnlicher Verbindung erneut versuchen</string>
-    <string name="sources_fallback_browser_note">Reddit lehnt manche Anfragen danach ab, wie die Verbindung der App aussieht. Dies versucht sie vor anderen Ausweichquellen erneut über eine Verbindung, die eher wie Firefox aussieht, mit demselben anonymen Token.</string>
+    <string name="sources_fallback_browser">Letzter Ausweg: Reddit mit browserähnlicher Verbindung erneut versuchen</string>
+    <string name="sources_fallback_browser_note">Standardmäßig aus. Wenn alles oben fehlgeschlagen ist, wird Reddits App-API über eine Verbindung, die eher wie Firefox aussieht, mit demselben anonymen Token erneut versucht. Reddit lehnt manche Anfragen danach ab, wie die Verbindung der App aussieht; das hilft manchmal, oft aber nicht.</string>
     <string name="sources_fallback_legacy">Reddits öffentliche JSON-Seiten verwenden</string>
     <string name="sources_fallback_scraper">old.reddit.com auslesen</string>
     <string name="sources_fallbacks_note">Werden nach Reddits App-API und Ihren Redlib-Instanzen versucht. Reddit blockiert die meisten dieser Anfragen inzwischen; wenn Sie sie ausschalten, werden Fehler früher angezeigt.</string>

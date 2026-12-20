@@ -46,7 +46,7 @@ class SourcesReportTest {
                 lastSuccessAtMillis = now - 90_000,
                 lastFailureAtMillis = now - 5_000,
                 lastError = "HTTP 403",
-                pausedUntilMillis = now + 25_000
+                pausedUntil = mapOf("subreddit" to now + 25_000)
             )
         ),
         rateLimit = RateLimitTracker.State(87.0, 13, 420, now - 10_000),
@@ -69,10 +69,10 @@ class SourcesReportTest {
     fun statusDescribesEverySource() {
         val text = SourcesReport.status(snapshot)
         assertTrue(text, text.contains("Mode: Automatic"))
-        assertTrue(text, text.contains("falls back to: browser-like connection, Redlib, scraping"))
+        assertTrue(text, text.contains("falls back to: Redlib, scraping"))
         assertTrue(text, text.contains("Images: through Redlib; videos: from Reddit's CDN"))
         assertTrue(text, text.contains("last worked: 1m 30s ago"))
-        assertTrue(text, text.contains("paused for 25s"))
+        assertTrue(text, text.contains("subreddit paused for 25s"))
         assertTrue(text, text.contains("rate limit: 87 left, resets in 420s"))
         assertTrue(text, text.contains("Android 14"))
         assertTrue(text, text.contains("identity made 48h 0m ago, renewed every 7 days"))

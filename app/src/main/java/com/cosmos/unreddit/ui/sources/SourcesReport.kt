@@ -18,7 +18,7 @@ data class SourcesSnapshot(
     val legacyInAuto: Boolean,
     val scraperInAuto: Boolean,
     val redlibInAuto: Boolean,
-    val browserInAuto: Boolean = true,
+    val browserInAuto: Boolean = false,
     val imagesViaRedlib: Boolean,
     val videosViaRedlib: Boolean,
     val status: Map<SourceKind, SourceDiagnostics.Status>,
@@ -47,10 +47,10 @@ object SourcesReport {
         if (snapshot.choice == RedditSource.AUTO) {
             appendLine(
                 "Automatic falls back to: " + listOfNotNull(
-                    "browser-like connection".takeIf { snapshot.browserInAuto },
                     "Redlib".takeIf { snapshot.redlibInAuto },
                     "legacy JSON".takeIf { snapshot.legacyInAuto },
-                    "scraping".takeIf { snapshot.scraperInAuto }
+                    "scraping".takeIf { snapshot.scraperInAuto },
+                    "browser-like connection".takeIf { snapshot.browserInAuto }
                 ).ifEmpty { listOf("nothing") }.joinToString(", ")
             )
         }
@@ -66,8 +66,8 @@ object SourcesReport {
             if (status?.lastFailureAtMillis != null) {
                 appendLine("  last failed: ${ago(status.lastFailureAtMillis, now)} (${status.lastError ?: "?"})")
             }
-            status?.pausedUntilMillis?.takeIf { it > now }?.let {
-                appendLine("  paused for ${seconds(it - now)}")
+            status?.pausedUntil?.filterValues { it > now }?.toSortedMap()?.forEach { (operation, until) ->
+                appendLine("  $operation paused for ${seconds(until - now)}")
             }
             when (kind) {
                 SourceKind.REDDIT_APP -> {

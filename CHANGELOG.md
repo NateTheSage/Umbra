@@ -9,7 +9,7 @@ Entries below this release are Stealth's own history.
 ### Added
 - Reddit works again without an account: anonymous requests as the official Android app
 - Redlib as a fallback when Reddit limits or blocks the phone (VPNs), or as the only source
-- Automatic mode retries Reddit over a browser-like (Firefox-style) TLS handshake when refused
+- Optional last resort in Automatic: retry Reddit over a browser-like (Firefox-style) TLS handshake
 - Separate choices for loading images and videos through Redlib
 - Sources & diagnostics screen: status of each source, rate limit, copyable report
 - A notice when the main source is down and another one answered

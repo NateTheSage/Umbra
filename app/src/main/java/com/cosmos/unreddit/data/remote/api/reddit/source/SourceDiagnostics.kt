@@ -56,9 +56,15 @@ class SourceDiagnostics(private val clock: () -> Long = System::currentTimeMilli
         val lastSuccessAtMillis: Long? = null,
         val lastFailureAtMillis: Long? = null,
         val lastError: String? = null,
-        /** While in the future, the router skips this source unless nothing else is left. */
-        val pausedUntilMillis: Long? = null
-    )
+        /**
+         * Per operation ("post", "subreddit"…): while in the future, the router skips this
+         * source for that kind of request unless nothing else is left.
+         */
+        val pausedUntil: Map<String, Long> = emptyMap()
+    ) {
+        /** The latest pause, whatever the operation. */
+        val pausedUntilMillis: Long? get() = pausedUntil.values.maxOrNull()
+    }
 
     /** Why a source was passed over, in terms a user can act on. */
     enum class FailureKind { RATE_LIMITED, REFUSED, UNREACHABLE, SERVER_ERROR, OTHER }
@@ -105,10 +111,14 @@ class SourceDiagnostics(private val clock: () -> Long = System::currentTimeMilli
                 Outcome.FAILED -> previous.copy(
                     lastFailureAtMillis = now,
                     lastError = detail,
-                    pausedUntilMillis = pausedUntilMillis
+                    pausedUntil = if (pausedUntilMillis != null) {
+                        previous.pausedUntil + (operation to pausedUntilMillis)
+                    } else {
+                        previous.pausedUntil - operation
+                    }
                 )
                 // Content errors prove the source itself works.
-                else -> previous.copy(lastSuccessAtMillis = now, pausedUntilMillis = null)
+                else -> previous.copy(lastSuccessAtMillis = now, pausedUntil = previous.pausedUntil - operation)
             }
             all + (source to updated)
         }

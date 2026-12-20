@@ -142,7 +142,7 @@ class PreferencesRepository @Inject constructor(
     }
 
     fun getAutoUseBrowserTls(): Flow<Boolean> =
-        preferencesDatastore.getValue(DataPreferences.PreferencesKeys.AUTO_USE_BROWSER_TLS, true)
+        preferencesDatastore.getValue(DataPreferences.PreferencesKeys.AUTO_USE_BROWSER_TLS, false)
 
     suspend fun setAutoUseLegacyJson(enabled: Boolean) {
         preferencesDatastore.setValue(DataPreferences.PreferencesKeys.AUTO_USE_LEGACY_JSON, enabled)

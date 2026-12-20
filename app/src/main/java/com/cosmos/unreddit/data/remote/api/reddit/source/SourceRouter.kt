@@ -19,12 +19,12 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Sends each request to the source the user picked. In [SourceChoice.AUTO] it tries
- * the sources in order (Reddit's app API, the same over a browser-like handshake, the
- * user's Redlib instances, the legacy JSON
- * pages, old.reddit scraping) and moves on when one fails in a way another source might not
+ * the sources in order (Reddit's app API, the user's Redlib instances, the legacy JSON
+ * pages, old.reddit scraping, and if
+ * turned on Reddit's app API over a browser-like handshake) and moves on when one fails in a way another source might not
  * (blocked, rate-limited, token trouble, unreadable reply), so a Reddit-side change
  * degrades the app instead of breaking it. A source that failed is skipped for a
- * while, with a growing delay, unless no other source is left.
+ * while for that kind of request, with a growing delay, unless no other source is left.
  *
  * Errors about the content itself (not found, private or banned subreddit) are passed
  * straight to the caller: another source would only say the same.
@@ -64,8 +64,8 @@ class SourceRouter internal constructor(
     /** What the router reads from Settings on every request. */
     data class RoutingPreferences(
         val source: Int,
-        /** In Automatic, retry Reddit's app API over a browser-like handshake. */
-        val browserInAuto: Boolean = true,
+        /** In Automatic, as a last resort, retry Reddit's app API over a browser-like handshake. */
+        val browserInAuto: Boolean = false,
         /** In Automatic, fall back to the user's Redlib instances (if any were added). */
         val redlibInAuto: Boolean = true,
         /** In Automatic, fall back to the public www.reddit.com JSON pages. */
@@ -88,13 +88,11 @@ class SourceRouter internal constructor(
         var lastKind: SourceDiagnostics.FailureKind = SourceDiagnostics.FailureKind.OTHER
     }
 
-    private val health = mapOf(
-        oauthSource to Health(),
-        browserSource to Health(),
-        redlibSource to Health(),
-        legacySource to Health(),
-        scrapingSource to Health()
-    )
+    /** Per source and operation: Reddit may refuse posts while feeds still work. */
+    private val health = HashMap<Pair<BaseRedditSource, String>, Health>()
+
+    private fun health(source: BaseRedditSource, operation: String): Health =
+        synchronized(health) { health.getOrPut(source to operation) { Health() } }
 
     /**
      * @param scrapingSupported false for operations the old.reddit scraper doesn't
@@ -108,7 +106,7 @@ class SourceRouter internal constructor(
         val settings = preferences().first()
         val chain = chain(settings, scrapingSupported)
         val now = clock()
-        val ready = chain.filter { health.getValue(it).retryAtMillis <= now }
+        val ready = chain.filter { health(it, operation).retryAtMillis <= now }
         val backingOff = chain - ready.toSet()
 
         var lastFailure: Throwable? = null
@@ -122,7 +120,7 @@ class SourceRouter internal constructor(
                     diagnostics.record(kinds.getValue(source), operation, outcome, clock() - started, error, pausedUntil)
                 try {
                     return source.request().also {
-                        recordSuccess(source)
+                        recordSuccess(source, operation)
                         log(SourceDiagnostics.Outcome.OK)
                         firstFailure?.let { (failed, error) ->
                             // Still Reddit, just another handshake: nothing to tell the user.
@@ -146,7 +144,7 @@ class SourceRouter internal constructor(
                         throw e
                     }
                     attempted = true
-                    log(SourceDiagnostics.Outcome.FAILED, e, recordFailure(source, e))
+                    log(SourceDiagnostics.Outcome.FAILED, e, recordFailure(source, operation, e))
                     lastFailure = e
                     attempts += AllSourcesFailedException.Attempt(
                         kinds.getValue(source), SourceDiagnostics.failureKind(e)
@@ -165,7 +163,7 @@ class SourceRouter internal constructor(
             // Paused sources weren't tried this time; report why they were paused.
             backingOff.forEach { source ->
                 attempts += AllSourcesFailedException.Attempt(
-                    kinds.getValue(source), synchronized(health) { health.getValue(source).lastKind }
+                    kinds.getValue(source), synchronized(health) { health(source, operation).lastKind }
                 )
             }
         }
@@ -179,11 +177,12 @@ class SourceRouter internal constructor(
         return when (SourceChoice.fromValue(settings.source)) {
             SourceChoice.AUTO -> listOfNotNull(
                 oauthSource,
-                browserSource.takeIf { settings.browserInAuto },
                 // Skipped too when no instance was added.
                 redlibSource.takeIf { settings.redlibInAuto },
                 legacySource.takeIf { settings.legacyInAuto },
-                scrapingSource.takeIf { scrapingSupported && settings.scraperInAuto }
+                scrapingSource.takeIf { scrapingSupported && settings.scraperInAuto },
+                // Last resort: it rarely gets further than the usual connection.
+                browserSource.takeIf { settings.browserInAuto }
             )
             SourceChoice.REDDIT_APP -> listOf(oauthSource)
             SourceChoice.REDLIB -> listOf(redlibSource)
@@ -194,16 +193,16 @@ class SourceRouter internal constructor(
         }
     }
 
-    private fun recordSuccess(source: BaseRedditSource) = synchronized(health) {
-        health.getValue(source).apply {
+    private fun recordSuccess(source: BaseRedditSource, operation: String) = synchronized(health) {
+        health(source, operation).apply {
             failures = 0
             retryAtMillis = 0
         }
     }
 
     /** Returns when the source may be tried again. */
-    private fun recordFailure(source: BaseRedditSource, error: Throwable): Long = synchronized(health) {
-        health.getValue(source).run {
+    private fun recordFailure(source: BaseRedditSource, operation: String, error: Throwable): Long = synchronized(health) {
+        health(source, operation).run {
             failures++
             lastKind = SourceDiagnostics.failureKind(error)
             val delay = (BASE_BACKOFF_MILLIS shl (failures - 1).coerceAtMost(5))

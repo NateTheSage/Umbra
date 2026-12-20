@@ -27,8 +27,7 @@ class SourceRouterTest {
 
     private var now = 0L
     private var choice = RedditSource.AUTO
-    // Off by default here so the older tests keep their source counts; see the browser tests.
-    private var browserInAuto = false
+    private var browserInAuto = false // off by default, as in the app
     private var redlibInAuto = true
     private var legacyInAuto = true
     private var scraperInAuto = true
@@ -199,30 +198,29 @@ class SourceRouterTest {
     }
 
     @Test
-    fun browserLikeConnectionIsTriedRightAfterTheAppApi() = runTest {
+    fun browserLikeConnectionIsTheLastResort() = runTest {
         val announced = mutableListOf<SourceDiagnostics.Fallback>()
         val job = launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) {
             diagnostics.fallbacks.collect { announced += it }
         }
         browserInAuto = true
-        redlib.unsupported = false
         oauth.failWith = http(403)
+        legacy.failWith = http(403)
+        scraping.failWith = http(403)
         assertSame(browser.listing, fetch())
         job.cancel()
-        assertEquals(0, redlib.calls)
-        assertEquals(0, legacy.calls)
-        // Both are Reddit: no "loaded from another source" notice.
+        assertEquals(1, scraping.calls)
+        // Still Reddit: no "loaded from another source" notice.
         assertEquals(emptyList<SourceDiagnostics.Fallback>(), announced)
     }
 
     @Test
-    fun browserLikeConnectionFailingMovesOnToRedlib() = runTest {
+    fun browserLikeConnectionWaitsForEverythingElse() = runTest {
         browserInAuto = true
         redlib.unsupported = false
         oauth.failWith = http(403)
-        browser.failWith = http(403)
         assertSame(redlib.listing, fetch())
-        assertEquals(1, browser.calls)
+        assertEquals(0, browser.calls)
     }
 
     @Test
@@ -239,6 +237,17 @@ class SourceRouterTest {
         oauth.failWith = http(403)
         runCatching { fetch() }
         assertEquals(0, browser.calls)
+    }
+
+    @Test
+    fun aRefusedPostDoesNotPauseFeeds() = runTest {
+        oauth.failWith = http(403)
+        runCatching { router.getPost("/r/kotlin/comments/abc/title/", null, Sort.BEST) }
+        oauth.failWith = null
+        // Same moment: the app API is paused for posts, not for subreddit feeds.
+        assertSame(oauth.listing, fetch())
+        val paused = diagnostics.status.value.getValue(SourceKind.REDDIT_APP).pausedUntil
+        assertEquals(setOf("post"), paused.keys)
     }
 
     @Test
