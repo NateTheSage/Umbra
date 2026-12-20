@@ -194,16 +194,16 @@ class PostDetailsViewModel @Inject constructor(
                 .catch { e ->
                     when (e) {
                         is IOException -> {
-                            _post.value = Resource.Error(message = e.message)
-                            _comments.value = Resource.Error(message = e.message)
+                            _post.value = Resource.Error(message = e.message, throwable = e)
+                            _comments.value = Resource.Error(message = e.message, throwable = e)
                         }
                         is HttpException -> {
-                            _post.value = Resource.Error(e.code(), e.message())
-                            _comments.value = Resource.Error(e.code(), e.message())
+                            _post.value = Resource.Error(e.code(), e.message(), e)
+                            _comments.value = Resource.Error(e.code(), e.message(), e)
                         }
                         else -> {
-                            _post.value = Resource.Error()
-                            _comments.value = Resource.Error()
+                            _post.value = Resource.Error(throwable = e)
+                            _comments.value = Resource.Error(throwable = e)
                         }
                     }
                 }

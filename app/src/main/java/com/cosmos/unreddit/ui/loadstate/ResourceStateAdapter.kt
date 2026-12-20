@@ -1,6 +1,7 @@
 package com.cosmos.unreddit.ui.loadstate
 
 import android.view.LayoutInflater
+import com.cosmos.unreddit.util.LoadErrors
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
@@ -65,6 +66,9 @@ class ResourceStateAdapter(
             binding.loadingCradle.isVisible = resource is Resource.Loading
             binding.buttonRetry.isVisible = resource is Resource.Error
             binding.textError.isVisible = resource is Resource.Error
+            if (resource is Resource.Error) {
+                binding.textError.text = LoadErrors.text(binding.root.context, resource)
+            }
 
             val isEmpty = isEmpty(resource)
             binding.emptyData.isVisible = isEmpty

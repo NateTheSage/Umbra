@@ -99,6 +99,11 @@ class InfoBarView @JvmOverloads constructor(
         transition.slideEdge = slideEdge
     }
 
+    /** Replaces the message for this showing; null goes back to the one from the layout. */
+    fun setMessage(text: CharSequence?) {
+        message.text = text ?: textMessage
+    }
+
     fun setActionClickListener(action: () -> Unit) {
         this.action.setOnClickListener {
             action.invoke()

@@ -303,4 +303,26 @@
      <string name="menu_refresh">Actualizar</string>
      <string name="last_refresh">Última actualización: %s</string>
      <string name="toast_clipboard_copied_email">Correo copiado al portapapeles</string>
+
+    <!-- Load errors -->
+    <string name="error_refused_title">Reddit rechazó la solicitud</string>
+    <string name="error_refused_add_redlib">Reddit bloquea algunas solicitudes de apps como esta (sobre todo publicaciones y búsquedas), más aún con VPN y en algunas redes. Agregá una instancia de Redlib en Preferencias › Instancias de Redlib para cargarlas de otra forma.</string>
+    <string name="error_refused_redlib_failed">Reddit lo bloqueó y tu instancia de Redlib tampoco pudo cargarlo. Probá otra instancia o reintentá más tarde.</string>
+    <string name="error_refused_detail">Reddit bloquea algunas solicitudes de apps como esta, más aún con VPN y en algunas redes. Reintentá más tarde o desde otra red, o usá una instancia de Redlib.</string>
+    <string name="error_rate_limited_title">Reddit está limitando las solicitudes</string>
+    <string name="error_rate_limited_detail">Esperá unos minutos y reintentá.</string>
+    <string name="error_rate_limited_add_redlib">Esperá unos minutos y reintentá. Una instancia de Redlib, agregada en Preferencias › Instancias de Redlib, puede cargar mientras tanto.</string>
+    <string name="error_unreachable_title">No se pudo conectar</string>
+    <string name="error_unreachable_detail">Revisá tu conexión, VPN o proxy.</string>
+    <string name="error_server_title">Reddit tiene problemas</string>
+    <string name="error_server_detail">Reintentá en unos minutos.</string>
+    <string name="error_no_redlib_title">No agregaste ninguna instancia de Redlib</string>
+    <string name="error_no_redlib_detail">Agregá una en Preferencias › Instancias de Redlib, o poné la fuente en Automático.</string>
+    <string name="error_unsupported_title">La fuente elegida no puede cargar esto</string>
+    <string name="error_unsupported_detail">Elegí otra fuente en Preferencias.</string>
+    <string name="error_forbidden_title">No disponible</string>
+    <string name="error_forbidden_detail">Es privado, está suspendido o restringido.</string>
+    <string name="error_not_found_title">No encontrado</string>
+    <string name="error_generic_title">No se pudo cargar</string>
+    <string name="error_generic_detail">Preferencias › Fuentes y diagnóstico muestra qué respondió cada fuente.</string>
 </resources>

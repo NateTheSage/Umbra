@@ -77,6 +77,7 @@ class SourceRouter internal constructor(
     private class Health {
         var failures = 0
         var retryAtMillis = 0L
+        var lastKind: SourceDiagnostics.FailureKind = SourceDiagnostics.FailureKind.OTHER
     }
 
     private val health = mapOf(
@@ -103,6 +104,7 @@ class SourceRouter internal constructor(
         var lastFailure: Throwable? = null
         var firstFailure: Pair<BaseRedditSource, Throwable>? = null
         var attempted = false
+        val attempts = mutableListOf<AllSourcesFailedException.Attempt>()
         suspend fun tryAll(sources: List<BaseRedditSource>): T? {
             for (source in sources) {
                 val started = clock()
@@ -120,6 +122,9 @@ class SourceRouter internal constructor(
                     // Not a failure: this source never does this. Try the next one.
                     log(SourceDiagnostics.Outcome.UNSUPPORTED, e)
                     if (lastFailure == null) lastFailure = e
+                    attempts += AllSourcesFailedException.Attempt(
+                        kinds.getValue(source), null, skippedForNoInstance = e is NoRedlibInstanceException
+                    )
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
@@ -128,8 +133,11 @@ class SourceRouter internal constructor(
                         throw e
                     }
                     attempted = true
-                    log(SourceDiagnostics.Outcome.FAILED, e, recordFailure(source))
+                    log(SourceDiagnostics.Outcome.FAILED, e, recordFailure(source, e))
                     lastFailure = e
+                    attempts += AllSourcesFailedException.Attempt(
+                        kinds.getValue(source), SourceDiagnostics.failureKind(e)
+                    )
                     if (firstFailure == null) firstFailure = source to e
                 }
             }
@@ -138,8 +146,19 @@ class SourceRouter internal constructor(
 
         tryAll(ready)?.let { return it }
         // No ready source could even try: better a source that failed a moment ago than none.
-        if (!attempted) tryAll(backingOff)?.let { return it }
-        throw lastFailure ?: IOException("No source available")
+        if (!attempted) {
+            tryAll(backingOff)?.let { return it }
+        } else {
+            // Paused sources weren't tried this time; report why they were paused.
+            backingOff.forEach { source ->
+                attempts += AllSourcesFailedException.Attempt(
+                    kinds.getValue(source), synchronized(health) { health.getValue(source).lastKind }
+                )
+            }
+        }
+        // Always the summary, even for one source: a 403 that got here is Reddit blocking
+        // the app (content refusals were thrown above), and must not read as "private".
+        throw AllSourcesFailedException(operation, attempts, lastFailure)
     }
 
     private suspend fun chain(scrapingSupported: Boolean): List<BaseRedditSource> {
@@ -169,9 +188,10 @@ class SourceRouter internal constructor(
     }
 
     /** Returns when the source may be tried again. */
-    private fun recordFailure(source: BaseRedditSource): Long = synchronized(health) {
+    private fun recordFailure(source: BaseRedditSource, error: Throwable): Long = synchronized(health) {
         health.getValue(source).run {
             failures++
+            lastKind = SourceDiagnostics.failureKind(error)
             val delay = (BASE_BACKOFF_MILLIS shl (failures - 1).coerceAtMost(5))
                 .coerceAtMost(MAX_BACKOFF_MILLIS)
             retryAtMillis = clock() + delay

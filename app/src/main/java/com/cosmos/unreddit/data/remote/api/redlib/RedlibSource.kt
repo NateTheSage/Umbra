@@ -10,6 +10,7 @@ import com.cosmos.unreddit.data.remote.api.reddit.model.ListingData
 import com.cosmos.unreddit.data.remote.api.reddit.model.MoreChildren
 import com.cosmos.unreddit.data.remote.api.reddit.oauth.await
 import com.cosmos.unreddit.data.remote.api.reddit.source.BaseRedditSource
+import com.cosmos.unreddit.data.remote.api.reddit.source.NoRedlibInstanceException
 import com.cosmos.unreddit.data.remote.api.reddit.source.UnsupportedBySourceException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -49,7 +50,7 @@ class RedlibSource(
         parse: RedlibParser.(Document) -> T
     ): T {
         val candidates = instances.candidates().take(MAX_INSTANCES_PER_REQUEST)
-        if (candidates.isEmpty()) throw UnsupportedBySourceException("No Redlib instance added")
+        if (candidates.isEmpty()) throw NoRedlibInstanceException()
         var lastFailure: Exception? = null
 
         for (instance in candidates) {

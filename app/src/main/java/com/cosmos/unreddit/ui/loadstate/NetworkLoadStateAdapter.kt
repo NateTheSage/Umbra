@@ -1,6 +1,7 @@
 package com.cosmos.unreddit.ui.loadstate
 
 import android.view.LayoutInflater
+import com.cosmos.unreddit.util.LoadErrors
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.paging.LoadState
@@ -38,6 +39,9 @@ class NetworkLoadStateAdapter(
             binding.loadingCradle.isVisible = loadState is LoadState.Loading
             binding.buttonRetry.isVisible = loadState !is LoadState.Loading
             binding.textError.isVisible = loadState !is LoadState.Loading
+            if (loadState is LoadState.Error) {
+                binding.textError.text = LoadErrors.text(binding.root.context, loadState.error)
+            }
         }
 
         fun unbind() {

@@ -1,6 +1,7 @@
 package com.cosmos.unreddit.ui.postlist
 
 import android.graphics.Color
+import com.cosmos.unreddit.util.LoadErrors
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -244,6 +245,7 @@ class PostListFragment : BaseFragment(), PullToRefreshLayout.OnRefreshListener {
 
                 val errorState = loadState.source.refresh as? LoadState.Error
                 errorState?.let {
+                    binding.infoRetry.setMessage(LoadErrors.text(requireContext(), it.error))
                     binding.infoRetry.show()
                 }
             }

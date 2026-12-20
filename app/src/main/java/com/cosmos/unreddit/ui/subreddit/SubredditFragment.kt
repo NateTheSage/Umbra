@@ -1,6 +1,7 @@
 package com.cosmos.unreddit.ui.subreddit
 
 import android.content.DialogInterface
+import com.cosmos.unreddit.util.LoadErrors
 import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -169,7 +170,7 @@ class SubredditFragment : BaseFragment(), PopupMenu.OnMenuItemClickListener,
                 viewModel.about.collect {
                     when (it) {
                         is Resource.Success -> bindInfo(it.data)
-                        is Resource.Error -> handleError(it.code)
+                        is Resource.Error -> handleError(it)
                         is Resource.Loading -> {
                             // ignore
                         }
@@ -296,9 +297,9 @@ class SubredditFragment : BaseFragment(), PopupMenu.OnMenuItemClickListener,
         }
     }
 
-    private fun handleError(code: Int?) {
+    private fun handleError(error: Resource.Error<*>) {
         isSubscribeEnabled = true
-        when (code) {
+        when (error.code) {
             403 -> {
                 viewModel.isSubredditReachable = false
                 showUnauthorizedDialog()
@@ -307,7 +308,10 @@ class SubredditFragment : BaseFragment(), PopupMenu.OnMenuItemClickListener,
                 viewModel.isSubredditReachable = false
                 showNotFoundDialog()
             }
-            else -> showRetryBar()
+            else -> {
+                bindingContent.loadingState.infoRetry.setMessage(LoadErrors.text(requireContext(), error))
+                showRetryBar()
+            }
         }
     }
 

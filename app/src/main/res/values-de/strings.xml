@@ -334,4 +334,26 @@
     <string name="menu_refresh">Aktualisieren</string>
     <string name="last_refresh">Zuletzt aktualisiert: %s</string>
     <string name="toast_clipboard_copied_email">E-Mail-Adresse in die Zwischenablage kopiert</string>
+
+    <!-- Load errors -->
+    <string name="error_refused_title">Reddit hat die Anfrage abgelehnt</string>
+    <string name="error_refused_add_redlib">Reddit blockiert manche Anfragen von Apps wie dieser (meist Beiträge und Suche), besonders über VPNs und in manchen Netzen. Fügen Sie unter Einstellungen › Redlib-Instanzen eine Instanz hinzu, um sie auf anderem Weg zu laden.</string>
+    <string name="error_refused_redlib_failed">Reddit hat es blockiert, und Ihre Redlib-Instanz konnte es auch nicht laden. Versuchen Sie eine andere Instanz oder später erneut.</string>
+    <string name="error_refused_detail">Reddit blockiert manche Anfragen von Apps wie dieser, besonders über VPNs und in manchen Netzen. Versuchen Sie es später oder aus einem anderen Netz erneut, oder nutzen Sie eine Redlib-Instanz.</string>
+    <string name="error_rate_limited_title">Reddit begrenzt die Anfragen</string>
+    <string name="error_rate_limited_detail">Warten Sie ein paar Minuten und versuchen Sie es dann erneut.</string>
+    <string name="error_rate_limited_add_redlib">Warten Sie ein paar Minuten und versuchen Sie es dann erneut. Eine Redlib-Instanz (unter Einstellungen › Redlib-Instanzen) kann solange laden.</string>
+    <string name="error_unreachable_title">Keine Verbindung</string>
+    <string name="error_unreachable_detail">Prüfen Sie Ihre Verbindung, Ihr VPN oder Ihren Proxy.</string>
+    <string name="error_server_title">Reddit hat Probleme</string>
+    <string name="error_server_detail">Versuchen Sie es in ein paar Minuten erneut.</string>
+    <string name="error_no_redlib_title">Keine Redlib-Instanz hinzugefügt</string>
+    <string name="error_no_redlib_detail">Fügen Sie unter Einstellungen › Redlib-Instanzen eine hinzu oder stellen Sie die Quelle auf Automatisch.</string>
+    <string name="error_unsupported_title">Die gewählte Quelle kann dies nicht laden</string>
+    <string name="error_unsupported_detail">Wählen Sie in den Einstellungen eine andere Quelle.</string>
+    <string name="error_forbidden_title">Nicht verfügbar</string>
+    <string name="error_forbidden_detail">Dies ist privat, gesperrt oder eingeschränkt.</string>
+    <string name="error_not_found_title">Nicht gefunden</string>
+    <string name="error_generic_title">Konnte nicht geladen werden</string>
+    <string name="error_generic_detail">Einstellungen › Quellen &amp; Diagnose zeigt, was jede Quelle geantwortet hat.</string>
 </resources>

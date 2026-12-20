@@ -1,6 +1,7 @@
 package com.cosmos.unreddit.ui.mediaviewer
 
 import android.Manifest
+import com.cosmos.unreddit.util.LoadErrors
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -144,7 +145,7 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
                     binding.loadingCradle.isVisible = it is Resource.Loading
                     when (it) {
                         is Resource.Success -> bindMedia(it.data)
-                        is Resource.Error -> handleError(it.code)
+                        is Resource.Error -> handleError(it)
                         is Resource.Loading -> {
                             // ignore
                         }
@@ -318,11 +319,14 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
         }
     }
 
-    private fun handleError(code: Int?) {
-        when (code) {
+    private fun handleError(error: Resource.Error<*>) {
+        when (error.code) {
             403, 404 -> showNotFoundDialog()
             451 -> showBlockedInRegionDialog()
-            else -> showRetryBar()
+            else -> {
+                binding.infoRetry.setMessage(LoadErrors.text(requireContext(), error))
+                showRetryBar()
+            }
         }
     }
 

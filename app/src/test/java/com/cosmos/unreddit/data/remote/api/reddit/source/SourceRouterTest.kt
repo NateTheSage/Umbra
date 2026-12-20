@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import retrofit2.HttpException
@@ -113,8 +114,10 @@ class SourceRouterTest {
         try {
             fetch()
             fail()
-        } catch (e: HttpException) {
-            assertEquals(500, e.code())
+        } catch (e: AllSourcesFailedException) {
+            assertEquals(500, (e.cause as HttpException).code())
+            assertEquals(3, e.failures.size)
+            assertTrue(e.failures.all { it.reason == SourceDiagnostics.FailureKind.SERVER_ERROR })
         }
 
         oauth.failWith = null
@@ -128,7 +131,7 @@ class SourceRouterTest {
         try {
             router.searchPost("kotlin", null, null)
             fail()
-        } catch (e: HttpException) {
+        } catch (e: AllSourcesFailedException) {
             assertEquals(0, scraping.calls)
         }
     }
@@ -264,12 +267,62 @@ class SourceRouterTest {
         assertEquals(RedditSource.AUTO, RedditSource.fromValue(42))
     }
 
+    /** Content errors come through as-is; source failures inside the summary. */
     private suspend fun expectFailure(code: Int) {
         try {
             fetch()
             fail("Expected HTTP $code")
         } catch (e: HttpException) {
             assertEquals(code, e.code())
+        } catch (e: AllSourcesFailedException) {
+            assertEquals(code, (e.cause as HttpException).code())
+        }
+    }
+
+    @Test
+    fun blockedEverywhereSaysSoAndThatRedlibIsNotSetUp() = runTest {
+        oauth.failWith = http(403)
+        redlib.unsupported = true
+        legacy.failWith = http(403)
+        scraping.failWith = http(403)
+        try {
+            fetch()
+            fail()
+        } catch (e: AllSourcesFailedException) {
+            assertEquals(
+                listOf(SourceKind.REDDIT_APP, SourceKind.REDDIT_JSON, SourceKind.SCRAPER),
+                e.failures.map { it.source }
+            )
+            assertTrue(e.failures.all { it.reason == SourceDiagnostics.FailureKind.REFUSED })
+            assertTrue(e.redlibNotSetUp)
+        }
+    }
+
+    @Test
+    fun pausedSourcesAreReportedWithWhyTheyWerePaused() = runTest {
+        oauth.failWith = http(429)
+        assertSame(legacy.listing, fetch()) // the app API is now paused
+        legacy.failWith = http(500)
+        scraping.failWith = http(500)
+        try {
+            fetch()
+            fail()
+        } catch (e: AllSourcesFailedException) {
+            assertEquals(1, oauth.calls)
+            val app = e.failures.single { it.source == SourceKind.REDDIT_APP }
+            assertEquals(SourceDiagnostics.FailureKind.RATE_LIMITED, app.reason)
+        }
+    }
+
+    @Test
+    fun explicitBlockIsNotMistakenForAPrivateSubreddit() = runTest {
+        choice = RedditSource.REDDIT_APP
+        oauth.failWith = http(403)
+        try {
+            fetch()
+            fail()
+        } catch (e: AllSourcesFailedException) {
+            assertEquals(SourceDiagnostics.FailureKind.REFUSED, e.failures.single().reason)
         }
     }
 
@@ -280,7 +333,7 @@ class SourceRouterTest {
         var calls = 0
 
         private fun answer(): Listing {
-            if (unsupported) throw UnsupportedBySourceException("not set up")
+            if (unsupported) throw NoRedlibInstanceException()
             calls++
             failWith?.let { throw it }
             return listing

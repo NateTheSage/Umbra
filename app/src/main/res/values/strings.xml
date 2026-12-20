@@ -374,4 +374,26 @@
     <string name="toast_clipboard_copied_email">Email copied to clipboard</string>
 
 
+
+    <!-- Load errors -->
+    <string name="error_refused_title">Reddit refused this request</string>
+    <string name="error_refused_add_redlib">Reddit blocks some requests from apps like this one (most often posts and search), more so on VPNs and some networks. Add a Redlib instance in Preferences › Redlib instances to load them another way.</string>
+    <string name="error_refused_redlib_failed">Reddit blocked it, and your Redlib instance couldn\'t load it either. Try another instance, or retry later.</string>
+    <string name="error_refused_detail">Reddit blocks some requests from apps like this one, more so on VPNs and some networks. Retry later or from another network, or use a Redlib instance.</string>
+    <string name="error_rate_limited_title">Reddit is limiting requests</string>
+    <string name="error_rate_limited_detail">Wait a few minutes, then retry.</string>
+    <string name="error_rate_limited_add_redlib">Wait a few minutes, then retry. A Redlib instance, added in Preferences › Redlib instances, can load things meanwhile.</string>
+    <string name="error_unreachable_title">Couldn\'t connect</string>
+    <string name="error_unreachable_detail">Check your connection, VPN or proxy.</string>
+    <string name="error_server_title">Reddit is having problems</string>
+    <string name="error_server_detail">Retry in a few minutes.</string>
+    <string name="error_no_redlib_title">No Redlib instance added</string>
+    <string name="error_no_redlib_detail">Add one in Preferences › Redlib instances, or set the source to Automatic.</string>
+    <string name="error_unsupported_title">The selected source can\'t load this</string>
+    <string name="error_unsupported_detail">Pick another source in Preferences.</string>
+    <string name="error_forbidden_title">Not available</string>
+    <string name="error_forbidden_detail">This is private, suspended or restricted.</string>
+    <string name="error_not_found_title">Not found</string>
+    <string name="error_generic_title">Couldn\'t load this</string>
+    <string name="error_generic_detail">Preferences › Sources &amp; diagnostics shows what each source answered.</string>
 </resources>

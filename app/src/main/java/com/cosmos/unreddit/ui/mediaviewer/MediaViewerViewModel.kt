@@ -185,9 +185,9 @@ class MediaViewerViewModel
 
     private fun catchError(throwable: Throwable) {
         when (throwable) {
-            is IOException -> _media.value = Resource.Error(message = throwable.message)
-            is HttpException -> _media.value = Resource.Error(throwable.code(), throwable.message())
-            else -> _media.value = Resource.Error()
+            is IOException -> _media.value = Resource.Error(message = throwable.message, throwable = throwable)
+            is HttpException -> _media.value = Resource.Error(throwable.code(), throwable.message(), throwable)
+            else -> _media.value = Resource.Error(throwable = throwable)
         }
     }
 

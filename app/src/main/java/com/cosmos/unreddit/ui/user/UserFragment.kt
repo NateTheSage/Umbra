@@ -1,6 +1,7 @@
 package com.cosmos.unreddit.ui.user
 
 import android.os.Bundle
+import com.cosmos.unreddit.util.LoadErrors
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -91,7 +92,7 @@ class UserFragment : BaseFragment() {
                 viewModel.about.collect {
                     when (it) {
                         is Resource.Success -> bindInfo(it.data)
-                        is Resource.Error -> handleError(it.code)
+                        is Resource.Error -> handleError(it)
                         is Resource.Loading -> {
                             // ignore
                         }
@@ -169,11 +170,14 @@ class UserFragment : BaseFragment() {
         }
     }
 
-    private fun handleError(code: Int?) {
-        when (code) {
+    private fun handleError(error: Resource.Error<*>) {
+        when (error.code) {
             403 -> showUnauthorizedDialog()
             404 -> showNotFoundDialog()
-            else -> showRetryBar()
+            else -> {
+                binding.infoRetry.setMessage(LoadErrors.text(requireContext(), error))
+                showRetryBar()
+            }
         }
     }
 

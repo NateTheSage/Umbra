@@ -1,6 +1,7 @@
 package com.cosmos.unreddit.util.extension
 
 import android.content.Context
+import com.cosmos.unreddit.util.LoadErrors
 import android.content.Intent
 import android.content.res.Resources
 import android.net.Uri
@@ -173,6 +174,7 @@ fun PagingDataAdapter<out Any, out RecyclerView.ViewHolder>.addLoadStateListener
 
         val errorState = loadState.source.refresh as? LoadState.Error
         errorState?.let {
+            binding.infoRetry.setMessage(LoadErrors.text(list.context, it.error))
             onError.invoke()
         }
 

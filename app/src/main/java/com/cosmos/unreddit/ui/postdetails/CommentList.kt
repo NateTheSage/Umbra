@@ -1,6 +1,7 @@
 package com.cosmos.unreddit.ui.postdetails
 
 import android.os.Build
+import com.cosmos.unreddit.util.LoadErrors
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -322,11 +323,17 @@ private fun ResourceState(status: Resource<*>, onRetry: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = stringResource(R.string.network_retry_message),
-                    color = StealthColors.app.text,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
+                val message = LoadErrors.describe(status)
+                Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
+                    Text(
+                        text = stringResource(message.title),
+                        color = StealthColors.app.text,
+                        fontWeight = FontWeight.Bold
+                    )
+                    message.detail?.let {
+                        Text(text = stringResource(it), color = StealthColors.app.text)
+                    }
+                }
                 AppPillButton(
                     text = stringResource(R.string.network_retry_action),
                     onClick = onRetry,
