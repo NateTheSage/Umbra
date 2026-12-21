@@ -10,9 +10,7 @@ object Config {
     const val appName = "Umbra"
 
     // Shown on the About screen. Leave a value empty to hide its button.
-    // Set sourceUrl to the repository (e.g. https://github.com/NateTheSage/umbra) once it
-    // is public.
-    const val sourceUrl = ""
+    const val sourceUrl = "https://github.com/NateTheSage/umbra"
     const val matrixUrl = ""
     const val contactEmail = ""
 
