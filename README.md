@@ -1,5 +1,7 @@
 # Umbra
 
+![Umbra: Reddit, without the account.](branding/social-preview.png)
+
 An account-free, privacy-oriented, and feature-rich Reddit client for Android.
 
 Umbra is a fork of [Stealth](https://gitlab.com/cosmosapps/stealth) by CosmosDev, based on its last release (2.3.1) and largely rebuilt: new content sources, Material 3, Compose screens and a security review. It installs alongside Stealth and can restore Stealth backups. Please don't send bug reports for Umbra to the original developer.
