@@ -44,7 +44,7 @@ class SmokeTest {
     private val compose = createAndroidComposeRule<MainActivity>()
 
     @get:Rule
-    val rules: TestRule = RuleChain.outerRule(HangGuard()).around(hilt).around(compose)
+    val rules: TestRule = RuleChain.outerRule(HangGuard()).around(hilt).around(compose).around(HangGuard.LogOutcome())
 
     @Before
     fun noImageNetwork() {
