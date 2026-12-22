@@ -88,6 +88,18 @@ jobs:
             adb logcat -v threadtime > logcat.txt 2>&1 &
             ./gradlew --no-daemon --stacktrace connectedDebugAndroidTest
 
+      # Failures and HangGuard's thread dump in the job log, so a failed run can be read
+      # without downloading the report.
+      - name: Show test failures
+        if: failure()
+        run: |
+          find app/build/outputs/androidTest-results -name 'TEST-*.xml' -print0 |
+            xargs -0 -r grep -h -A60 '<failure' | head -n 400 || true
+          if [ -f logcat.txt ]; then
+            echo "--- logcat: HangGuard, crashes, test runner ---"
+            grep -E ' (HangGuard|AndroidRuntime|TestRunner)' logcat.txt | head -n 600 || true
+          fi
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
