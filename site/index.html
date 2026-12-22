@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Umbra</title>
+<meta name="description" content="A Reddit client for Android that never asks you to log in. Free and open source.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Umbra: Reddit, without the account">
+<meta property="og:description" content="A Reddit client for Android that never asks you to log in. Free and open source.">
+<meta property="og:url" content="@URL@/">
+<meta property="og:image" content="@URL@/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0e0e12">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <img class="mark" src="mark.svg" width="168" height="168" alt="">
+  <h1 aria-label="Umbra">UMBRA</h1>
+  <p class="first">Reddit, without the account</p>
+  <p class="pitch">Browse, search, subscribe and save on Android without ever logging in. What you keep stays on your phone.</p>
+
+  <section class="demo" aria-labelledby="demo-title">
+    <h2 id="demo-title">When Reddit says no</h2>
+    <p id="demo-text">Reddit often refuses to send posts to apps like this one. Add a Redlib instance, a server that fetches Reddit for you, and Umbra tries that next.</p>
+    <input type="checkbox" id="send" aria-describedby="demo-text">
+    <label for="send"><span class="before">Open a post</span><span class="after">Start again</span></label>
+    <svg class="route" viewBox="0 0 340 196" aria-hidden="true">
+      <defs><linearGradient id="g" x1="1" y1="0" x2="0" y2="1"><stop stop-color="#ff5c9a"/><stop offset="1" stop-color="#9e66e0"/></linearGradient></defs>
+      <path class="way" d="M74 92L240 46M74 104L240 150"/>
+      <circle class="stop" cx="48" cy="98" r="25"/><text x="48" y="145">Umbra</text>
+      <g class="reddit"><circle class="stop" cx="268" cy="38" r="25"/><path class="no" d="M259 29l18 18M277 29l-18 18"/><text x="268" y="82">Reddit</text></g>
+      <g class="redlib"><circle class="stop" cx="268" cy="142" r="25"/><path class="yes" d="M257 143l8 8 14-17"/><text x="268" y="186">Redlib</text></g>
+      <g class="plane"><g transform="scale(.62) translate(-54 -54)"><path d="M77.5 30.5L30.5 53l18 6 6.5 20.5z" fill="#ebebff"/><path d="M71.1 36.9L35.1 62.3h10.6v10.6z" fill="url(#g)"/></g></g>
+    </svg>
+    <p class="notice"><span class="before">Press the button to send a request.</span><span class="after">Reddit refused the request. Loaded through Redlib instead.</span></p>
+  </section>
+
+  <section aria-labelledby="more-title">
+    <h2 id="more-title">Made for keeping to yourself</h2>
+    <ul>
+      <li><strong>Separate profiles.</strong> Each has its own subscriptions, history and saved items.</li>
+      <li><strong>Proxy and Tor.</strong> If the proxy goes down, requests stop. They never go out directly instead.</li>
+      <li><strong>Clean links.</strong> Tracking is stripped from the links you share and copy.</li>
+      <li><strong>Private backups.</strong> Lock them with a passphrase if you like. Stealth backups work too.</li>
+    </ul>
+  </section>
+
+  <section class="get" aria-labelledby="get-title">
+    <h2 id="get-title">Get Umbra</h2>
+    <p>The first release, 3.0.0, is still being prepared. It will be a signed APK on GitHub, for Android 7 or later.</p>
+    <a class="button" href="https://github.com/NateTheSage/Umbra">Follow it on GitHub</a>
+  </section>
+
+  <nav aria-label="More links">
+    <a href="https://github.com/NateTheSage/Umbra/blob/main/CHANGELOG.md">What's new</a>
+    <a href="https://github.com/NateTheSage/Umbra#building">Build it yourself</a>
+    <!-- Change to https://natethesage.github.io/ once that site is live -->
+    <a href="https://github.com/NateTheSage">More by NateTheSage</a>
+  </nav>
+  <p class="small">A fork of <a href="https://gitlab.com/cosmosapps/stealth">Stealth</a> by CosmosDev, largely rebuilt. Licensed under the GPLv3. Umbra is not affiliated with or endorsed by Reddit.</p>
+</main>
+</body>
+</html>
