@@ -3,7 +3,8 @@
 Date: 2026-12-18 · Scope: the whole app at commit `919b77e` (upstream 2.3.1 plus this fork's
 changes through Phase 3). Method: source review of network configuration, manifest and
 intents, link handling, HTML rendering, storage and backups, logging, the new Reddit token
-layer, the Redlib source and the media hosts. No dynamic testing on a device yet.
+layer, the Redlib source and the media hosts. No dynamic testing on a device yet (see the
+2026-12-22 addendum for testing since).
 
 Severity: **High**: easy to trigger, real harm. **Medium**: real exposure under ordinary
 use. **Low**: needs unusual conditions or has small impact. **Info**: hardening or a
@@ -514,3 +515,19 @@ The Mono Icons credit opened `http://icons.mono.company/` in the browser. **Fixe
   The Redlib-template check only reads git history from the clone and runs nothing from it.
 - `forge.sh` builds every JSON body with `jq --arg`, so titles and changelog text can't break
   out of the request.
+
+---
+
+# Addendum 2026-12-22: testing on devices
+
+A note on testing, not a new audit.
+
+- **Phone:** the app has been run on a phone since 2026-12-20. That found the startup crash (OkHttp 5 and AndroidX Startup) and the crash on a reply with no post in it. Both are fixed, and neither is a security issue.
+- **Emulator:** since 2026-12-22, CI runs the device tests on an Android 14 emulator. `ExternalIntentTest` passes there, so S-20's hardening holds on a real Android system, not only under Robolectric: navigation extras sent by another app are ignored.
+- **Not reviewed:** these changes since the pre-release audit haven't had a security pass yet:
+  - the error messages, including the VPN check through `ACCESS_NETWORK_STATE`;
+  - the browser-like TLS source;
+  - per-operation backoff;
+  - the `CradleView` fix;
+  - the CI diagnostics.
+

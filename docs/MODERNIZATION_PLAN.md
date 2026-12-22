@@ -218,7 +218,7 @@ Step 2 (post-1.0):
 - Optional per-profile keyword/domain/user filters (the profiles feature already exists; extend it).
 
 ### Phase 6: Testing & release (ongoing; ~1 week to set up)
-**Status 2026-12-19: set up in code; the workflows have not run on GitHub yet (no repository).**
+**Status 2026-12-19: set up in code; the workflows have not run on GitHub yet (no repository).** *(They run there since 2026-12-21, all green since 2026-12-22; see the last section.)*
 Tests: 177 unit tests (token layer, `SourceRouter` fallback and rate-limit pauses, Redlib parser on fixtures, link safety and incoming links, backup crypto, proxy, media hosts, Compose screens and the comment tree) plus:
 - **Smoke test** (`app/src/sharedTest`): the real activity with fake sources (Hilt test module, no network), feed → post with comments → media viewer → back. The same test runs on Robolectric in every unit-test run and on an Android 14 emulator in CI. Writing it found a crash on every post tap (Navigation 2.10 rejects the fragments upstream added by hand), now fixed.
 - **Room migrations**: every path from schema 1 (rebuilt from upstream's history) to 4. The schema hasn't changed since upstream 2.3.1.
@@ -265,15 +265,15 @@ About **8–9 weeks to 1.0** for one developer. M2 alone (about 4.5 weeks in) al
 ---
 
 ## 5. Open questions
-1. App name and application ID for the revived fork?
+1. ~~App name and application ID?~~ Resolved: **Umbra**, `io.github.natethesage.umbra` (see Rename).
 2. ~~Fork backend?~~ Resolved: the fork has no changes of its own.
-3. Minimum Android version: keep 23 (Android 6), or raise to 26 to simplify notifications, storage and Keystore handling? Recommendation: 26.
-4. Should media also go through Redlib by default when the Redlib source is active (more private, slower)?
-5. Compose migration in 1.0, or strictly after? Recommendation: after.
+3. ~~Minimum Android version?~~ Resolved: 24 (Android 7.0), the minimum current AndroidX (Navigation 2.10) requires.
+4. ~~Media through Redlib by default when the Redlib source is active?~~ Resolved: images and videos are separate settings. Left unset, they go through Redlib in "Redlib only" mode and come from Reddit otherwise.
+5. ~~Compose migration in 1.0, or strictly after?~~ Resolved: Settings, Sources and the post screen's comments are Compose; the other screens stay Views for now.
 
 ## Rename (2026-12-19)
 
-The fork is now **Umbra**: app ID `io.github.natethesage.umbra`, version 3.0.0 (versionCode 30000; `major×10000 + minor×100 + patch`). Existing Stealth Revived test installs are a different app and need a reinstall; Stealth backups still restore. Release assets are `umbra-<version>.apk`; CI secrets and variables use the `UMBRA_` prefix. The Kotlin package stays `com.cosmos.unreddit`. The launcher icon is still Stealth's.
+The fork is now **Umbra**: app ID `io.github.natethesage.umbra`, version 3.0.0 (versionCode 30000; `major×10000 + minor×100 + patch`). Existing Stealth Revived test installs are a different app and need a reinstall; Stealth backups still restore. Release assets are `umbra-<version>.apk`; CI secrets and variables use the `UMBRA_` prefix. The Kotlin package stays `com.cosmos.unreddit`. The launcher icon was still Stealth's until the branding below (2026-12-21).
 
 ## Pre-release cleanup (2026-12-19)
 
@@ -282,3 +282,19 @@ The fork is now **Umbra**: app ID `io.github.natethesage.umbra`, version 3.0.0 (
 - Removed the resources lint reported as unused (old post layouts, icons, colors, dimensions, the pre-Android 12 splash image, dead strings).
 - Release and live-check scripts use `.github/scripts/forge.sh` (curl + jq) instead of the `gh` CLI, so they work on GitHub and on Gitea/Forgejo. Tested against a local mock of both APIs only.
 - First device test (2026-12-20): every Reddit response crashed the app. Upstream removed AndroidX Startup's provider in 2021 to configure WorkManager itself; OkHttp 5 initializes through that provider and needs it to parse cookies. The provider is back with only the WorkManager and EmojiCompat initializers removed, and `StartupInitializersTest` covers it. JVM tests couldn't see this (OkHttp reads the list from the classpath there); the emulator smoke test would have, which is another reason to get it running.
+
+## On the phone and on GitHub (2026-12-20 to 2026-12-22)
+
+- **Reddit on the test phone:** feeds load through the app API, but Reddit refuses post pages (403) from every Reddit source. In Automatic with a Redlib instance and "Use Redlib as a fallback" on, feeds come from Reddit and posts from Redlib. safereddit.com puts a browser check (Anubis) in front of its pages, so the app can't use it.
+- **Error messages** say what failed and why for each source, with hints for when Redlib isn't set up, is switched off or failed too, and VPN wording when the phone is on a VPN (`AllSourcesFailedException`, `util/LoadErrors.kt`).
+- **A reply with no post in it** (old.reddit's block page) crashed the post screen; it now counts as that source failing, and the router tries the next one.
+- **Browser-like connection:** an optional source that connects with a browser's TLS cipher order. Last in Automatic and off by default; it didn't get past the 403s in testing.
+- **Backoff per source and operation**, so a source refusing posts keeps serving feeds. The diagnostics show what is paused.
+- **README Troubleshooting:** how sources work, common problems, and what to include in a report.
+- **Repository:** github.com/NateTheSage/Umbra, default branch `main`.
+- **Branding (2026-12-21):** an eclipse with Stealth's paper plane, a themed icon, store graphics and a GitHub social preview. `branding/README.md` has the palette and how to regenerate them.
+- **CI on GitHub (2026-12-22):** two fixes before everything went green.
+  - The dependency verification file lacked 11 BOM and parent POM checksums. A local build never fetched them, because the files were already in its cache.
+  - The emulator smoke test hung. `CradleView` (the loading animation) restarted itself forever: with animations off it looped every frame, so the main thread never went idle. On phones, a cradle in a list item RecyclerView had dropped kept looping in the background. It now animates only while on screen, and shows a still frame with animations off.
+  - `HangGuard` in the device tests fails a test stuck for 3 minutes, with thread and main-looper dumps in the job log.
+
