@@ -18,6 +18,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 
 /**
@@ -28,8 +30,10 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ExternalIntentTest {
 
+    private val hilt = HiltAndroidRule(this)
+
     @get:Rule
-    val hilt = HiltAndroidRule(this)
+    val rules: TestRule = RuleChain.outerRule(HangGuard()).around(hilt)
 
     @Before
     fun noImageNetwork() {

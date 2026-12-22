@@ -75,18 +75,27 @@ jobs:
 
       # SmokeTest (app/src/sharedTest) on a real Android system. It uses fake sources, so it
       # needs no network and does not depend on Reddit accepting the runner's IP.
+      # The tests' HangGuard fails a test stuck for 3 minutes and logs a thread dump; the step
+      # limit is a backstop so the report and logcat are still uploaded.
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        timeout-minutes: 20
         with:
           api-level: 34
           arch: x86_64
           disable-animations: true
-          script: ./gradlew --no-daemon --stacktrace connectedDebugAndroidTest
+          script: |
+            adb logcat -c
+            adb logcat -v threadtime > logcat.txt 2>&1 &
+            ./gradlew --no-daemon --stacktrace connectedDebugAndroidTest
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: always()
         with:
           name: smoke-test-report
-          path: app/build/reports/androidTests/
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+            logcat.txt
           if-no-files-found: ignore
           retention-days: 14
 
